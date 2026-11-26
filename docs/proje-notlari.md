@@ -144,7 +144,19 @@ Gereken çizimler ve ölçüler:
 - **Resmi STEP dosyası olanlar:** Pi 5 ve Touch Display 2. 5" modelin STEP dosyası pip.raspberrypi.com'da olabilir (`raspberry-pi-touch-display-2-step-5inch`, ⚠ doğrulanmadı); 7" için olduğu doğrulandı. Camera Module 3 ve Active Cooler için yalnızca PDF çizim var.
 - **Pi 5 montaj delikleri:** Ø2.7 mm, 58×49 mm aralıklı.
 - **Camera Module 3 delik aralığı:** ~21×12.5 mm. PDF'ten okundu (⚠), basmadan önce kumpasla ölçülmeli.
-- **CAD aracı:** Onshape veya FreeCAD (ikisi de STEP açıyor).
+- **CAD aracı:** Kodla modelleme, **build123d** (Python). Ölçüler parametre; ajan STEP/STL üretir. Pi 5 ve Touch Display 2'nin resmi STEP'leri montaja eklenir.
+- **Parça baskı sınırı:** 190×190×210 mm (X1'in 200×200×220'sinden her eksende 10 mm pay; parametre, yazıcı menüsünden doğrulanınca güncellenir). İki üçüncü taraf kaynak (Aniwaa, Fabbaloo) 200×200×220 diyor.
+- **Kurulum yeri:** Masa/dolap üstü. Toplam yükseklik ≤ 45 cm, ekran ~göğüs hizası.
+- **Kova:** Hazır, kulpsuz, düz kenarlı ~2–3 L teneke kutu (~150–200 AA). Ölçüsü parametre; kutu alınana dek Ø130×180 mm varsayılır.
+- **Yerleşim (kule):** Ön yüzde üstte yatay ekran, altında yarık giriş ağzı, altta iade ağzı. İçeride yukarıdan aşağı: kamera/LED kubbesi → tabla (ray girişten iner) → oluk → hazne + kova. Arkada elektronik bölmesi ve arka panel. Bakım kapağı yanda (Pilmatik duvara dayalıyken de açılır), kova oradan çıkar.
+- **Doğrulama:** pytest ile geometrik testler: her parça baskı sınırına sığar; montajda parçalar birbirine ve resmi Pi 5 / ekran modellerine çarpmaz; kritik ölçüler (tabla–duvar ≥ 5 mm, D pil ağızdan ve raydan geçer, ray 40–45°, lens–tabla 14–15 cm, tabla ±45° dönüşte çarpmaz, kova çıkarken IR2 oluğuna / IR3 ceplerine değmez) assert edilir. Gerçek doğrulama baskıdır: parça işi baskıda denenince kapanır.
+- **Baskı sırası:** 1) Tolerans kuponu (delik, geçme, heat-set / somun yuvası). 2) Mekanizma düzeneği: ray + tabla + servo yuvası + IR1/IR2 cepleri + oluk, kasasız iskelet; prototip sorularını cevaplar. 3) Kasa.
+- **Birleştirme:** M3 ısıtmalı pirinç somun (heat-set) + vida. Kuponda somun yuvası da denenir; seçim parametre.
+- **Kod yeri:** `src` altında ayrı CAD paketi; build123d `cad` bağımlılık grubunda (dizüstünde kurulur, Pi'de değil). ADR: `docs/adr/0002-cad-kodla-build123d.md`.
+- **Çıktılar:** STL/STEP git'e girmez; tek komutla üretilir, çıktı klasörü gitignore'da.
+- **Bölme:** İç modüller + dış paneller. İşlevsel modüller (ağız+ray, tabla, kamera kubbesi, hazne yuvası, elektronik tablası) iç iskelete vidalanır; dış kabuk düz paneller. Mekanizma düzeneği kasaya aynı iç modül olarak girer.
+- **Desteksiz baskı:** Sarkma ≤ 45°, kısa köprüler, her parçada düz taban. İstisna olursa o parçanın işinde gerekçelenir. Baskıda doğrulanır.
+- **Yazılar:** Modelde kabartma/gömme: ön panelde "Pilmatik", giriş ağzının yanında "AA · AAA · C · D · 9V", ağzın altında "Li-ion / şişmiş pil atmayın". Metinler parametre.
 - **Giriş ağzı:**
   - Yuvarlak değil, yarık: ~38 × 66 mm. D pil (Ø34.2 × 61.5 mm) yan yatıp yuvarlanarak girer. 9V pil (48.5 × 26.5 × 17.5 mm) de geçer.
   - Dirsek **yok**. Ø36 mm boruda D pilin boyuna dönebilmesi için ~263 mm bükülme yarıçapı gerekir (61.5² / (8 × 1.8)). Bu kasaya sığmaz.
@@ -178,7 +190,7 @@ Gereken çizimler ve ölçüler:
   - Arka panelde kablo girişi: USB-C kablosu için 3D baskı iki parçalı vidalı kelepçe (bölünmüş gromet; kablo yerleştirilir, üst kapak vidalanır; jak yok), 5 V DC jak (5.5×2.1 mm) yuvası, kablo tutucu
   - Bakım kapağı: içinde kısa USB-A uzatma yuvası (USB'ye yedek için)
   - Duvara vidalı klemens kartı yuvası
-- **Birleştirme:** Bölünen parçalar ve bakım kapağı M3 ısıtmalı pirinç somun (heat-set insert) ya da somun yuvasıyla vidalanır. Doğrudan plastiğe vida, aç-kapa ile yalama olur.
+- **Birleştirme gerekçesi:** Doğrudan plastiğe vida, bakım kapağının aç-kapası ile yalama olur.
 
 ## Açık sorular
 
