@@ -45,6 +45,13 @@ Bakım kapağını kilitleyen anahtarlı fiziksel kilit.
 Bakım kapağının açık mı kapalı mı olduğunu algılayan mikro anahtar.
 _Avoid_: Kapak anahtarı (kilit anahtarıyla karışır)
 
+**Mekanizma düzeneği**:
+Ray, tabla, servo yuvası, IR1/IR2 cepleri ve oluktan oluşan, kasasız basılan deneme iskeleti.
+_Avoid_: Prototip (tek başına; her şey prototip olabilir)
+
+**Tolerans kuponu**:
+Delik, geçme ve somun ölçülerini yazıcıda kalibre etmek için basılan küçük deneme parçası.
+
 ## Atım ve puan
 
 **Pil**:
