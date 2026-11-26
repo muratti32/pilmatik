@@ -44,5 +44,9 @@ def test_student_number_is_unique_and_not_empty(tmp_path: Path) -> None:
             store.execute_raw(
                 "INSERT INTO ogrenci (okul_no, ad_soyad, kayit_zamani) VALUES ('', 'Veli', 'x')"
             )
+        with pytest.raises(sqlite3.IntegrityError):
+            store.execute_raw(
+                "INSERT INTO ogrenci (okul_no, ad_soyad, kayit_zamani) VALUES (NULL, 'Veli', 'x')"
+            )
     finally:
         store.close()

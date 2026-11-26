@@ -8,7 +8,7 @@ from pilmatik.core.models import Atim, AtimSonucu
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ogrenci (
-    okul_no TEXT PRIMARY KEY CHECK (okul_no <> ''),
+    okul_no TEXT NOT NULL PRIMARY KEY CHECK (okul_no <> ''),
     ad_soyad TEXT NOT NULL,
     kayit_zamani TEXT NOT NULL
 );

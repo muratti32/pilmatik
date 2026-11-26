@@ -29,15 +29,16 @@ class Karar(Enum):
 
 
 def karar_ver(frames: tuple[FrameResult, ...], ayarlar: Ayarlar) -> Karar:
+    if len(frames) != ayarlar.frames_per_capture:
+        return Karar.PIL_DEGIL
     confident_pil = sum(
         1 for f in frames if f.label is Etiket.PIL and f.confidence >= ayarlar.min_confidence
     )
     if confident_pil >= ayarlar.min_pil_frames:
         return Karar.PIL
-    not_pil = sum(1 for f in frames if f.label is Etiket.PIL_DEGIL)
-    if not_pil >= ayarlar.min_pil_frames:
-        return Karar.PIL_DEGIL
-    return Karar.TEKRAR
+    if sum(1 for f in frames if f.label is Etiket.BOS) >= ayarlar.min_bos_frames:
+        return Karar.TEKRAR
+    return Karar.PIL_DEGIL
 
 
 @dataclass
@@ -48,6 +49,7 @@ class _Ready:
 @dataclass
 class _Deciding:
     attempt: int
+    deadline: datetime
 
 
 @dataclass
@@ -115,9 +117,12 @@ class Pilmatik:
         self._ir1_blocked = blocked
         servo_moving = self._clock.now() < self._tray_busy_until
         if blocked and isinstance(self._state, _Ready) and not servo_moving:
-            self._message = None
-            self._state = _Deciding(attempt=1)
-            self._camera.request_capture()
+            self._start_decision()
+
+    def _start_decision(self) -> None:
+        self._message = None
+        self._state = _Deciding(1, self._after(self._ayarlar.decision_timeout_s))
+        self._camera.request_capture()
 
     def _on_ir2(self) -> None:
         if isinstance(self._state, _AwaitingDrop):
@@ -141,7 +146,9 @@ class Pilmatik:
                 elif state.attempt >= self._ayarlar.max_capture_attempts:
                     self._reject()
                 else:
-                    self._state = _Deciding(state.attempt + 1)
+                    self._state = _Deciding(
+                        state.attempt + 1, self._after(self._ayarlar.decision_timeout_s)
+                    )
                     self._camera.request_capture()
 
     def _on_tick(self) -> None:
@@ -149,7 +156,13 @@ class Pilmatik:
         if self._message is not None and now >= self._message_until:
             self._message = None
         state = self._state
-        if isinstance(state, _Returning) and now >= state.until:
+        if isinstance(state, _Ready):
+            if self._ir1_blocked and now >= self._tray_busy_until:
+                self._start_decision()
+        elif isinstance(state, _Deciding):
+            if now >= state.deadline:
+                self._reject()
+        elif isinstance(state, _Returning) and now >= state.until:
             self._move_tray(TrayPosition.CENTER)
             self._state = _Ready()
         elif isinstance(state, _AwaitingDrop) and now >= state.deadline:

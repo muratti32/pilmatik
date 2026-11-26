@@ -81,10 +81,57 @@ def test_four_confident_frames_out_of_five_is_battery(rig: Rig) -> None:
     assert rig.hardware.commands[-1] == "tray:ACCEPT"
 
 
-def test_low_confidence_battery_frames_do_not_count(rig: Rig) -> None:
+def test_low_confidence_battery_frames_are_returned(rig: Rig) -> None:
     rig.ir1(True)
     rig.classified(frames(Etiket.PIL, confidence=0.84))
     assert "tray:ACCEPT" not in rig.hardware.commands
+    assert rig.hardware.commands[-1] == "tray:REJECT"
+    assert rig.outcomes() == ["iade"]
+
+
+def test_mixed_result_is_returned_not_retaken(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.classified(frames(Etiket.PIL, count=3) + frames(Etiket.PIL_DEGIL, count=2))
+    assert rig.hardware.commands[-1] == "tray:REJECT"
+    assert rig.outcomes() == ["iade"]
+    assert rig.camera.capture_requests == 1
+
+
+def test_empty_majority_of_three_retakes_photo(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.classified(frames(Etiket.BOS, count=3) + frames(Etiket.PIL_DEGIL, count=2))
+    assert rig.camera.capture_requests == 2
+    assert rig.outcomes() == []
+
+
+def test_result_without_five_frames_is_returned(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.classified(frames(Etiket.PIL, count=4))
+    assert rig.hardware.commands[-1] == "tray:REJECT"
+    assert rig.outcomes() == ["iade"]
+
+
+def test_missing_classification_result_is_returned_after_timeout(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.wait(10)
+    assert rig.hardware.commands[-1] == "tray:REJECT"
+    assert rig.outcomes() == ["iade"]
+
+
+def test_late_classification_result_after_timeout_is_ignored(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.wait(10)
+    rig.classified(frames(Etiket.PIL))
+    assert "tray:ACCEPT" not in rig.hardware.commands
+
+
+def test_object_blocking_ir1_while_servo_moved_is_processed_after_settle(rig: Rig) -> None:
+    rig.ir1(True)
+    rig.classified(frames(Etiket.PIL))
+    rig.ir2()
+    rig.ir1(True)
+    assert rig.camera.capture_requests == 1
+    rig.wait(1)
     assert rig.camera.capture_requests == 2
 
 

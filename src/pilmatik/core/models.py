@@ -40,6 +40,9 @@ class Ayarlar:
     min_pil_frames: int = 4
     min_confidence: float = 0.85
     max_capture_attempts: int = 3
+    frames_per_capture: int = 5
+    min_bos_frames: int = 3
+    decision_timeout_s: float = 5.0
     drop_wait_s: float = 3.0
     shake_count: int = 2
     tray_settle_s: float = 0.6
