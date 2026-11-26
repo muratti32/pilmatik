@@ -1,0 +1,35 @@
+"""Laptop stand-ins for the hardware and camera ports (no GPIO, servo or camera needed)."""
+
+from __future__ import annotations
+
+from pilmatik.core.events import ClassificationResult, Etiket, FrameResult, TrayPosition
+
+
+class MockHardware:
+    def __init__(self) -> None:
+        self.tray = TrayPosition.CENTER
+        self.shakes = 0
+
+    def move_tray(self, position: TrayPosition) -> None:
+        self.tray = position
+
+    def shake_tray(self) -> None:
+        self.shakes += 1
+
+
+class MockCamera:
+    """Answers a capture request with five frames of the label chosen from the keyboard."""
+
+    def __init__(self) -> None:
+        self.next_label = Etiket.PIL
+        self._pending = False
+
+    def request_capture(self) -> None:
+        self._pending = True
+
+    def take_result(self) -> ClassificationResult | None:
+        if not self._pending:
+            return None
+        self._pending = False
+        frames = tuple(FrameResult(self.next_label, 0.95) for _ in range(5))
+        return ClassificationResult(frames)

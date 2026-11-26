@@ -1,0 +1,51 @@
+"""Event input of the Pilmatik core: everything that can happen to it."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Sensor(Enum):
+    IR1 = "ir1"
+    IR2 = "ir2"
+    IR3 = "ir3"
+
+
+class Etiket(Enum):
+    PIL = "pil"
+    PIL_DEGIL = "pil_degil"
+    BOS = "bos"
+
+
+class TrayPosition(Enum):
+    CENTER = 0
+    ACCEPT = 45
+    REJECT = -45
+
+
+@dataclass(frozen=True)
+class FrameResult:
+    label: Etiket
+    confidence: float
+
+
+@dataclass(frozen=True)
+class SensorEdge:
+    """`blocked` is True when the beam is cut, False when it clears."""
+
+    sensor: Sensor
+    blocked: bool
+
+
+@dataclass(frozen=True)
+class ClassificationResult:
+    frames: tuple[FrameResult, ...]
+
+
+@dataclass(frozen=True)
+class Tick:
+    """Clock tick: the core reads the time from the clock port and expires timeouts."""
+
+
+Event = SensorEdge | ClassificationResult | Tick

@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from pilmatik.core.events import Etiket, FrameResult, TrayPosition
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self._now = datetime(2026, 3, 2, 9, 0, 0, tzinfo=UTC)
+
+    def now(self) -> datetime:
+        return self._now
+
+    def advance(self, seconds: float) -> None:
+        self._now += timedelta(seconds=seconds)
+
+
+class FakeHardware:
+    def __init__(self) -> None:
+        self.commands: list[str] = []
+
+    def move_tray(self, position: TrayPosition) -> None:
+        self.commands.append(f"tray:{position.name}")
+
+    def shake_tray(self) -> None:
+        self.commands.append("shake")
+
+
+class FakeCamera:
+    def __init__(self) -> None:
+        self.capture_requests = 0
+
+    def request_capture(self) -> None:
+        self.capture_requests += 1
+
+
+def frames(label: Etiket, confidence: float = 0.95, count: int = 5) -> tuple[FrameResult, ...]:
+    return tuple(FrameResult(label, confidence) for _ in range(count))

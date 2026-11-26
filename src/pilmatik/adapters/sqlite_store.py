@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+
+from pilmatik.core.models import Atim, AtimSonucu
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS ogrenci (
+    okul_no TEXT PRIMARY KEY CHECK (okul_no <> ''),
+    ad_soyad TEXT NOT NULL,
+    kayit_zamani TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS atim (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zaman TEXT NOT NULL,
+    sonuc TEXT NOT NULL CHECK (sonuc IN ('kabul', 'iade', 'sikisma')),
+    ogrenci_no TEXT REFERENCES ogrenci (okul_no),
+    puan_yazildi INTEGER NOT NULL DEFAULT 0 CHECK (puan_yazildi IN (0, 1)),
+    iptal_edildi INTEGER NOT NULL DEFAULT 0 CHECK (iptal_edildi IN (0, 1)),
+    iptal_gerekce TEXT,
+    iptal_zamani TEXT,
+    sikisma_onayi INTEGER NOT NULL DEFAULT 0 CHECK (sikisma_onayi IN (0, 1))
+);
+"""
+
+
+class SqliteStore:
+    def __init__(self, path: Path) -> None:
+        self._db = sqlite3.connect(path)
+        self._db.execute("PRAGMA foreign_keys=ON")
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA synchronous=FULL")
+        self._db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self._db.close()
+
+    def pragma(self, name: str) -> int | str:
+        value: int | str = self._db.execute(f"PRAGMA {name}").fetchone()[0]
+        return value
+
+    def execute_raw(self, sql: str) -> None:
+        with self._db:
+            self._db.execute(sql)
+
+    def kaydet_atim(self, atim: Atim) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO atim (zaman, sonuc, ogrenci_no, puan_yazildi) VALUES (?, ?, ?, ?)",
+                (atim.zaman.isoformat(), atim.sonuc.value, atim.ogrenci_no, int(atim.puan_yazildi)),
+            )
+
+    def atimlar(self) -> list[Atim]:
+        rows = self._db.execute(
+            "SELECT zaman, sonuc, ogrenci_no, puan_yazildi FROM atim ORDER BY id"
+        ).fetchall()
+        return [Atim(datetime.fromisoformat(z), AtimSonucu(s), n, bool(p)) for z, s, n, p in rows]
+
+    def toplam_pil_sayisi(self) -> int:
+        count: int = self._db.execute("SELECT COUNT(*) FROM atim WHERE sonuc = 'kabul'").fetchone()[
+            0
+        ]
+        return count
