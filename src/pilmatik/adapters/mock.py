@@ -32,20 +32,21 @@ class MockCamera:
     def __init__(self, arsiv: KareArsivi | None = None) -> None:
         self.next_label = Etiket.PIL
         self._arsiv = arsiv
-        self._pending = False
+        self._pending: int | None = None
 
-    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
-        self._pending = True
+    def request_capture(self, istek: int, hedef: VeriHedefi | None = None) -> None:
+        self._pending = istek
         if hedef is not None and self._arsiv is not None:
             # no real camera on the laptop: placeholder bytes keep the folder layout testable
             self._arsiv.yaz(hedef, [f"mock-{i}".encode() for i in range(KARE_SAYISI)])
 
     def take_result(self) -> ClassificationResult | None:
-        if not self._pending:
+        if self._pending is None:
             return None
-        self._pending = False
+        istek = self._pending
+        self._pending = None
         frames = tuple(FrameResult(self.next_label, 0.95) for _ in range(KARE_SAYISI))
-        return ClassificationResult(frames)
+        return ClassificationResult(frames, istek)
 
 
 class MockSistem:

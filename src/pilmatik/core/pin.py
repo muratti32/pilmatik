@@ -14,6 +14,10 @@ _P = 1
 _SALT_BYTES = 16
 
 
+class PinOzetiBozuk(Exception):
+    """The stored digest cannot be read: a damaged record, not a wrong PIN."""
+
+
 def gecerli_pin(pin: str) -> bool:
     return _PIN_RE.fullmatch(pin) is not None
 
@@ -29,12 +33,13 @@ def ozet_uret(pin: str, n: int) -> str:
 
 
 def pin_dogru(pin: str, ozet: str) -> bool:
+    """Whether `pin` matches the digest; raises PinOzetiBozuk when the digest is unreadable."""
     try:
         scheme, n_text, salt_hex, hash_hex = ozet.split("$")
         if scheme != _SCHEME:
-            return False
+            raise PinOzetiBozuk(ozet)
         expected = bytes.fromhex(hash_hex)
         actual = _derive(pin, bytes.fromhex(salt_hex), int(n_text))
-    except ValueError:
-        return False
+    except ValueError as hata:
+        raise PinOzetiBozuk(ozet) from hata
     return hmac.compare_digest(actual, expected)

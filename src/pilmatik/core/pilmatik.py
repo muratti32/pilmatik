@@ -3,10 +3,12 @@ from __future__ import annotations
 import csv
 import io
 import re
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta
 from enum import Enum
 from itertools import pairwise
+from typing import Any
 
 from pilmatik.core.events import (
     AdSoyadDuzeltildi,
@@ -51,7 +53,7 @@ from pilmatik.core.models import (
     SupheliSebep,
     VeriHedefi,
 )
-from pilmatik.core.pin import gecerli_pin, ozet_uret, pin_dogru
+from pilmatik.core.pin import PinOzetiBozuk, gecerli_pin, ozet_uret, pin_dogru
 from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store, Usb
 
 __all__ = ["Ekran", "Pilmatik", "ScreenState"]
@@ -61,6 +63,8 @@ MSG_NOT_ME = "Öğretmenine başvur"
 MSG_BAKIMDA = "Bakımda"
 MSG_HAZNE_DOLU = "Hazne dolu, öğretmene haber ver"
 MSG_YANLIS_PIN = "Yanlış PIN"
+MSG_PIN_BOZUK = "PIN kaydı bozuk, kurulumu yeniden yapın"
+MSG_AYAR_BOZUK = "Okunamayan ayar, varsayılan kullanıldı"
 MSG_PIN_BICIMI = "PIN 4-8 haneli rakam olmalı"
 MSG_SAAT_GECERSIZ = "Geçersiz tarih/saat"
 MSG_SINIR = "Bugünkü puan sınırına ulaştın, pilin yine de toplandı"
@@ -88,6 +92,7 @@ KEY_SUPHELI_ADET = "supheli_adet"
 KEY_SUPHELI_ARALIK = "supheli_aralik_s"
 
 
+_CANLI_AYARLAR = frozenset({"gunluk_sinir", "supheli_adet", "supheli_aralik_s"})
 _NESNE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
@@ -119,6 +124,7 @@ class _Ready:
 class _Deciding:
     attempt: int
     deadline: datetime
+    istek: int
 
 
 @dataclass
@@ -166,6 +172,7 @@ class _HazneDolu:
     """IR3 says the tray is full: every object is returned until a cover cycle with IR3 clear."""
 
     iade_sayisi: int = 0
+    ir1_sayildi: bool = False  # the object now at IR1 is already returned and counted
     donus: datetime | None = None
     buzzer_bitis: datetime | None = None
 
@@ -204,6 +211,7 @@ class Pilmatik:
         self._ayarlar = ayarlar or Ayarlar()
         self._state: _State = _Ready()
         self._ir1_blocked = False
+        self._istek_no = 0
         self._ir3_blocked = False
         self._ir3_kesik_since: datetime | None = None
         self._tray_busy_until = clock.now()
@@ -218,7 +226,34 @@ class Pilmatik:
         self._secili: str | None = None
         self._yonetici_deadline = clock.now()
         self._yedek_son_deneme: datetime | None = None
+        self._ayarlari_yukle()
         hardware.move_tray(TrayPosition.CENTER)
+
+    def _ayarlari_yukle(self) -> None:
+        """Replace code defaults with the values stored under each field's name in Ayar.
+
+        The three limits the admin screen edits keep their own readers (`_gunluk_sinir` ...)."""
+        degisen: dict[str, Any] = {}  # int or float, per the field's own type
+        bozuk: list[str] = []
+        for alan in fields(self._ayarlar):
+            if alan.name in _CANLI_AYARLAR:
+                continue
+            ham = self._store.ayar_oku(alan.name)
+            if ham is None:
+                continue
+            tur = type(getattr(self._ayarlar, alan.name))
+            try:
+                deger = tur(ham)
+            except ValueError:
+                bozuk.append(alan.name)
+                continue
+            if not deger >= 0 or deger == float("inf"):
+                bozuk.append(alan.name)
+                continue
+            degisen[alan.name] = deger
+        self._ayarlar = replace(self._ayarlar, **degisen)
+        if bozuk:
+            self._say(f"{MSG_AYAR_BOZUK}: {', '.join(bozuk)}")
 
     @property
     def screen(self) -> ScreenState:
@@ -242,6 +277,8 @@ class Pilmatik:
                 gunluk_sinir=self._gunluk_sinir(),
                 secili_ogrenci=secili[:2] if secili else None,
                 secili_atimlar=secili[2] if secili else (),
+                secili_donem_puani=self._store.donem_puani(secili[0]) if secili else None,
+                secili_toplam_puan=self._store.toplam_puan(secili[0]) if secili else None,
                 supheli_kayitlari=(
                     tuple(self._store.supheli_kayitlari(self._ayarlar.supheli_liste_siniri))
                     if adim is None
@@ -331,7 +368,12 @@ class Pilmatik:
         ):
             return
         ozet = self._store.ayar_oku(KEY_PIN)
-        if ozet is not None and pin_dogru(pin, ozet):
+        try:
+            dogru = ozet is not None and pin_dogru(pin, ozet)
+        except PinOzetiBozuk:
+            self._say(MSG_PIN_BOZUK)
+            return
+        if dogru:
             self._yonetici = True
             self._message = None
             self._touch_yonetici()
@@ -422,6 +464,7 @@ class Pilmatik:
         try:
             aralik = float(deger) if deger is not None else 0.0
         except ValueError:
+            self._say(f"{MSG_AYAR_BOZUK}: {KEY_SUPHELI_ARALIK}")
             aralik = 0.0
         return aralik if aralik > 0 else self._ayarlar.supheli_aralik_s
 
@@ -484,36 +527,49 @@ class Pilmatik:
         self._store.donem_baslat(self._clock.now())
         self._say(MSG_YENI_DONEM)
 
+    def _usbye_yaz(
+        self,
+        dosya_adi: str,
+        icerik: Callable[[], bytes],
+        yazildi: str,
+        hata: str,
+    ) -> bool:
+        """Write onto the stick and tell the user the outcome; False when nothing was written."""
+        if not self._usb.takili():
+            self._say(MSG_USB_YOK)
+            return False
+        try:
+            self._usb.yaz(dosya_adi, icerik())
+        except OSError as sorun:
+            self._say(f"{hata}: {sorun.strerror or sorun}")
+            return False
+        self._say(yazildi)
+        return True
+
     def _on_rapor(self) -> None:
         if not self._yonetici:
             return
         self._touch_yonetici()
-        if not self._usb.takili():
-            self._say(MSG_USB_YOK)
-            return
         now = self._clock.now()
-        try:
-            self._usb.yaz(f"pilmatik-rapor-{now:%Y-%m-%d_%H%M}.csv", self._rapor_csv())
-        except OSError as hata:
-            self._say(f"{MSG_RAPOR_HATA}: {hata.strerror or hata}")
-            return
-        self._say(MSG_RAPOR_YAZILDI)
+        self._usbye_yaz(
+            f"pilmatik-rapor-{now:%Y-%m-%d_%H%M}.csv",
+            self._rapor_csv,
+            MSG_RAPOR_YAZILDI,
+            MSG_RAPOR_HATA,
+        )
 
     def _on_yedek(self) -> None:
         if not self._yonetici:
             return
         self._touch_yonetici()
-        if not self._usb.takili():
-            self._say(MSG_USB_YOK)
-            return
         now = self._clock.now()
-        try:
-            self._usb.yaz(f"pilmatik-yedek-{now:%Y-%m-%d_%H%M}.db", self._store.yedek())
-        except OSError as hata:
-            self._say(f"{MSG_YEDEK_HATA}: {hata.strerror or hata}")
-            return
-        self._yedek_basarili(now)
-        self._say(MSG_YEDEK_YAZILDI)
+        if self._usbye_yaz(
+            f"pilmatik-yedek-{now:%Y-%m-%d_%H%M}.db",
+            self._store.yedek,
+            MSG_YEDEK_YAZILDI,
+            MSG_YEDEK_HATA,
+        ):
+            self._yedek_basarili(now)
 
     def _yedek_basarili(self, now: datetime) -> None:
         self._store.ayar_yaz(KEY_SON_YEDEK, now.isoformat())
@@ -592,8 +648,8 @@ class Pilmatik:
                 self._on_ir3(blocked)
             case KapakDegisti(acik):
                 self._on_kapak(acik)
-            case ClassificationResult(frames):
-                self._on_classified(frames)
+            case ClassificationResult(frames, istek):
+                self._on_classified(frames, istek)
             case Tick():
                 self._on_tick()
             case NumaraGirildi(okul_no):
@@ -667,8 +723,14 @@ class Pilmatik:
 
     def _hazne_nesne(self, state: _HazneDolu) -> None:
         """Hazne dolu: return whatever is at the entrance, never classify or score it."""
-        if self._yonetici or state.donus is not None or self._clock.now() < self._tray_busy_until:
+        if (
+            self._yonetici
+            or state.ir1_sayildi
+            or state.donus is not None
+            or self._clock.now() < self._tray_busy_until
+        ):
             return
+        state.ir1_sayildi = True
         self._move_tray(TrayPosition.REJECT)
         self._record(AtimSonucu.IADE)
         state.iade_sayisi += 1
@@ -687,6 +749,8 @@ class Pilmatik:
             self._veri = None  # the mode ends when the cover closes
             if isinstance(self._state, _Bakimda):
                 self._state = _HazneDolu() if self._ir3_blocked else _Ready()
+                if isinstance(self._state, _HazneDolu):
+                    self._buzzer_cal()
                 self._touch()
 
     def _on_numara(self, okul_no: str) -> None:
@@ -744,16 +808,20 @@ class Pilmatik:
         servo_moving = self._clock.now() < self._tray_busy_until
         if blocked and isinstance(self._state, _Ready) and not servo_moving:
             self._start_decision()
-        elif blocked and isinstance(self._state, _HazneDolu):
-            self._hazne_nesne(self._state)
+        elif isinstance(self._state, _HazneDolu):
+            if blocked:
+                self._hazne_nesne(self._state)
+            else:
+                self._state.ir1_sayildi = False
 
     def _start_decision(self) -> None:
         if self._kurulum_adimi() is not None or self._yonetici:
             return  # no normal use until setup is done; the tray stays still on the admin screen
         self._message = None
         self._puan_eklendi = False
-        self._state = _Deciding(1, self._after(self._ayarlar.decision_timeout_s))
-        self._camera.request_capture(self._veri_hedefi(self._veri) if self._veri else None)
+        istek = self._yeni_istek()
+        self._state = _Deciding(1, self._after(self._ayarlar.decision_timeout_s), istek)
+        self._camera.request_capture(istek, self._veri_hedefi(self._veri) if self._veri else None)
 
     def _on_ir2(self) -> None:
         if isinstance(self._state, _AwaitingDrop):
@@ -768,10 +836,14 @@ class Pilmatik:
                 SupheliSebep.BEKLENMEYEN_IR2, self._oturum.okul_no if self._oturum else None, None
             )
 
-    def _on_classified(self, frames: tuple[FrameResult, ...]) -> None:
+    def _yeni_istek(self) -> int:
+        self._istek_no += 1
+        return self._istek_no
+
+    def _on_classified(self, frames: tuple[FrameResult, ...], istek: int) -> None:
         state = self._state
-        if not isinstance(state, _Deciding):
-            return
+        if not isinstance(state, _Deciding) or istek != state.istek:
+            return  # an answer to an earlier object's capture
         match self._karar(frames):
             case Karar.PIL:
                 self._move_tray(TrayPosition.ACCEPT)
@@ -784,10 +856,11 @@ class Pilmatik:
                 elif state.attempt >= self._ayarlar.max_capture_attempts:
                     self._reject()
                 else:
+                    yeni = self._yeni_istek()
                     self._state = _Deciding(
-                        state.attempt + 1, self._after(self._ayarlar.decision_timeout_s)
+                        state.attempt + 1, self._after(self._ayarlar.decision_timeout_s), yeni
                     )
-                    self._camera.request_capture()
+                    self._camera.request_capture(yeni)
 
     def _karar(self, frames: tuple[FrameResult, ...]) -> Karar:
         if self._veri is not None:  # data collection: the chosen class decides, not the AI
@@ -805,8 +878,8 @@ class Pilmatik:
         state = self._state
         if isinstance(state, _HazneDolu):
             self._tick_hazne_dolu(state, now)
-        if not isinstance(state, _Ready):
-            self._touch()  # the idle timer stands still while a throw is processed
+        if isinstance(state, _Deciding | _AwaitingDrop | _Returning):
+            self._touch()  # the idle timer stands still only while a throw is processed
         elif (self._oturum or self._giris) and now >= self._idle_deadline:
             self._close_session()
         if isinstance(state, _Ready):
@@ -862,6 +935,7 @@ class Pilmatik:
                 sonuc=sonuc,
                 ogrenci_no=ogrenci_no,
                 puan_yazildi=puan,
+                veri_toplama=self._veri is not None,
             )
         )
         if sonuc is AtimSonucu.KABUL and ogrenci_no and self._hizli_ardisik_mi(ogrenci_no):

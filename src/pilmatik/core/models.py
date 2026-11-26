@@ -30,6 +30,7 @@ class Atim:
     iptal_edildi: bool = False
     iptal_gerekce: str | None = None
     iptal_zamani: datetime | None = None
+    veri_toplama: bool = False  # thrown in data collection mode: no points, not school battery
 
 
 class SupheliSebep(Enum):
@@ -97,6 +98,8 @@ class ScreenState:
     gunluk_sinir: int | None = None
     secili_ogrenci: tuple[str, str] | None = None
     secili_atimlar: tuple[Atim, ...] = ()
+    secili_donem_puani: int | None = None
+    secili_toplam_puan: int | None = None
     supheli_kayitlari: tuple[Supheli, ...] = ()
     supheli_adet: int | None = None
     supheli_aralik_s: float | None = None
@@ -110,7 +113,7 @@ class ScreenState:
 
 @dataclass(frozen=True)
 class Ayarlar:
-    """Tunable values; measured on the prototype, later loaded from the store."""
+    """Tunable values; a value stored in the Ayar table under the field name wins at startup."""
 
     min_pil_frames: int = 4
     min_confidence: float = 0.85

@@ -51,7 +51,7 @@ class Rig:
         self.pilmatik.handle(SensorEdge(Sensor.IR2, True))
 
     def classified(self, result: tuple[FrameResult, ...]) -> None:
-        self.pilmatik.handle(ClassificationResult(result))
+        self.pilmatik.handle(ClassificationResult(result, self.camera.son_istek))
 
     def wait(self, seconds: float) -> None:
         self.clock.advance(seconds)

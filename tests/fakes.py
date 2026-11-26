@@ -38,9 +38,11 @@ class FakeCamera:
     def __init__(self) -> None:
         self.capture_requests = 0
         self.hedefler: list[VeriHedefi | None] = []
+        self.son_istek = 0
 
-    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
+    def request_capture(self, istek: int, hedef: VeriHedefi | None = None) -> None:
         self.capture_requests += 1
+        self.son_istek = istek
         self.hedefler.append(hedef)
 
 

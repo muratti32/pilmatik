@@ -41,7 +41,10 @@ class SensorEdge:
 
 @dataclass(frozen=True)
 class ClassificationResult:
+    """Answer to one capture request; `istek` is the id the core passed to the camera."""
+
     frames: tuple[FrameResult, ...]
+    istek: int
 
 
 @dataclass(frozen=True)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
 
 from nicegui import app, ui
@@ -66,18 +67,48 @@ TR_KEYS: tuple[str, ...] = (
 )
 
 
+TR_GENIS_KEYS: tuple[str, ...] = ("1234567890", *TR_KEYS, ".,-?!")
+
+NESNE_KEYS: tuple[str, ...] = ("1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm_-")
+
+
+class Mod(Enum):
+    """What the on-screen keypad is currently collecting."""
+
+    NUMARA = "numara"
+    ADMIN_PIN = "admin_pin"
+    YENI_PIN = "yeni_pin"
+    SINIR = "sinir"
+    ARA = "ara"
+    DUZELT_AD = "duzelt_ad"
+    SUPHELI_ADET = "supheli_adet"
+    SUPHELI_ARALIK = "supheli_aralik"
+    GEREKCE = "gerekce"
+    NESNE_ID = "nesne_id"
+    TARIH = "tarih"
+    SAAT = "saat"
+
+
+class Klavye(Enum):
+    RAKAM = "rakam"
+    TURKCE = "turkce"  # letters and space: names
+    TURKCE_GENIS = "turkce_genis"  # plus digits and punctuation: free text
+    NESNE = "nesne"  # letters, digits, "_" and "-": object ids
+
+
 class Input:
     """Local, rule-free typing buffer of the on-screen keypad/keyboard."""
 
     def __init__(self) -> None:
-        self.mod: str | None = (
-            None  # "numara" | "admin_pin" | "yeni_pin" | "sinir" | "ara" | "duzelt_ad"
-            # | "supheli_adet" | "supheli_aralik"
-        )
+        self.mod: Mod | None = None
         self.buffer = ""
         self.iptal: set[int] = set()
         self.gerekce = ""
         self.supheli_adet = 0
+        self.nesne_id = ""
+        self.veri_sinif = Etiket.PIL
+        self.tarih: str | None = None  # "YYYY-MM-DD" picked on the keypad
+        self.saat: str | None = None  # "HH:MM" picked on the keypad
 
 
 def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> None:
@@ -136,7 +167,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
     def submit_supheli_adet() -> None:
         deger = take_buffer()
         typing.supheli_adet = int(deger) if deger else 0
-        typing.mod = "supheli_aralik"
+        typing.mod = Mod.SUPHELI_ARALIK
         render(core.screen, force=True)
 
     def submit_supheli_aralik() -> None:
@@ -148,7 +179,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         ui.button(
             f"Şüpheli eşiği: {state.supheli_adet} kabul, her biri "
             f"{state.supheli_aralik_s:g} sn'den kısa aralıkla",
-            on_click=lambda: start_mod("supheli_adet"),
+            on_click=lambda: start_mod(Mod.SUPHELI_ADET),
         ).props("color=primary")
         if not state.supheli_kayitlari:
             ui.label("Şüpheli kayıt yok").classes("text-xl")
@@ -193,7 +224,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
             return
         okul_no, ad = state.secili_ogrenci
         ui.label(f"{okul_no} - {ad}").classes("text-2xl font-bold")
-        ui.button("Adı düzelt", on_click=lambda: start_mod("duzelt_ad")).props("color=primary")
+        ui.button("Adı düzelt", on_click=lambda: start_mod(Mod.DUZELT_AD)).props("color=primary")
         for atim in state.secili_atimlar:
             durum = f"İPTAL: {atim.iptal_gerekce}" if atim.iptal_edildi else atim.sonuc.value
             etiket = f"{atim.zaman:%d.%m.%Y %H:%M} - {durum}" + (
@@ -207,9 +238,35 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     value=atim.id in typing.iptal,
                     on_change=lambda e, i=atim.id: toggle_iptal(i, bool(e.value)),
                 )
-        gerekce = ui.input("İptal gerekçesi", value=typing.gerekce)
-        gerekce.on_value_change(lambda e: setattr(typing, "gerekce", str(e.value or "")))
+        ui.button(
+            f"İptal gerekçesi: {typing.gerekce or '(yaz)'}",
+            on_click=lambda: start_mod(Mod.GEREKCE, typing.gerekce),
+        ).props("color=primary")
         ui.button("Seçilenleri iptal et", on_click=iptal_et).props("color=negative")
+
+    def submit_gerekce() -> None:
+        typing.gerekce = take_buffer()
+        render(core.screen, force=True)
+
+    def submit_nesne_id() -> None:
+        typing.nesne_id = take_buffer()
+        render(core.screen, force=True)
+
+    def submit_tarih() -> None:
+        deger = take_buffer()
+        try:
+            typing.tarih = datetime.strptime(deger, "%Y%m%d").strftime("%Y-%m-%d")
+        except ValueError:
+            ui.notify("Tarih okunamadı (YYYYAAGG, örn. 20260302)", type="negative")
+        render(core.screen, force=True)
+
+    def submit_saat() -> None:
+        deger = take_buffer()
+        try:
+            typing.saat = datetime.strptime(deger, "%H%M").strftime("%H:%M")
+        except ValueError:
+            ui.notify("Saat okunamadı (SSDD, örn. 0930)", type="negative")
+        render(core.screen, force=True)
 
     def submit_kurulum_pin() -> None:
         core.handle(PinBelirlendi(take_buffer()))
@@ -218,25 +275,34 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         ui.label("Veri toplama").classes("text-2xl")
         with ui.row().classes("items-center gap-4"):
             sinif = ui.select(
-                {e.value: e.value for e in Etiket}, value=Etiket.PIL.value, label="Sınıf"
+                {e.value: e.value for e in Etiket}, value=typing.veri_sinif.value, label="Sınıf"
             ).classes("w-40")
-            nesne = ui.input("Nesne kimliği").classes("w-64")
+            sinif.on_value_change(lambda e: setattr(typing, "veri_sinif", Etiket(e.value)))
+            ui.button(
+                f"Nesne kimliği: {typing.nesne_id or '(yaz)'}",
+                on_click=lambda: start_mod(Mod.NESNE_ID, typing.nesne_id),
+            ).props("size=lg color=primary")
             ui.button(
                 "Başlat",
-                on_click=lambda: core.handle(VeriToplamaBaslat(Etiket(sinif.value), nesne.value)),
+                on_click=lambda: core.handle(VeriToplamaBaslat(typing.veri_sinif, typing.nesne_id)),
             ).props("size=lg color=primary")
 
     def saat_formu(state: ScreenState) -> None:
         simdi = (state.simdi or datetime.now().astimezone()).astimezone()
-        tarih = ui.input("Tarih (YYYY-AA-GG)", value=simdi.strftime("%Y-%m-%d"))
-        saat = ui.input("Saat (SS:DD)", value=simdi.strftime("%H:%M"))
+        tarih = typing.tarih or simdi.strftime("%Y-%m-%d")
+        saat = typing.saat or simdi.strftime("%H:%M")
+        with ui.row().classes("items-center gap-4"):
+            ui.button(f"Tarih: {tarih}", on_click=lambda: start_mod(Mod.TARIH)).props(
+                "size=lg color=primary"
+            )
+            ui.button(f"Saat: {saat}", on_click=lambda: start_mod(Mod.SAAT)).props(
+                "size=lg color=primary"
+            )
 
         def uygula() -> None:
-            try:
-                naive = datetime.strptime(f"{tarih.value} {saat.value}", "%Y-%m-%d %H:%M")
-            except ValueError:
-                ui.notify("Tarih veya saat okunamadı", type="negative")
-                return
+            naive = datetime.strptime(f"{tarih} {saat}", "%Y-%m-%d %H:%M")
+            typing.tarih = None
+            typing.saat = None
             core.handle(SaatAyarlandi(naive.astimezone()))
 
         ui.button("Saati kaydet", on_click=uygula).props("size=lg color=positive")
@@ -246,17 +312,22 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         typing.buffer = ""
         core.handle(AdSoyadGirildi(ad))
 
-    def keypad(on_submit: Callable[[], None], submit_label: str, digits: bool) -> None:
+    def keypad(on_submit: Callable[[], None], submit_label: str, klavye: Klavye) -> None:
         ui.label(typing.buffer or " ").classes("text-5xl h-14 font-mono")
-        rows = ("123", "456", "789") if digits else TR_KEYS
+        rows = {
+            Klavye.RAKAM: ("123", "456", "789"),
+            Klavye.TURKCE: TR_KEYS,
+            Klavye.TURKCE_GENIS: TR_GENIS_KEYS,
+            Klavye.NESNE: NESNE_KEYS,
+        }[klavye]
         for row in rows:
             with ui.row().classes("gap-2"):
                 for ch in row:
                     ui.button(ch, on_click=lambda c=ch: press(c)).props("size=lg color=slate-7")
         with ui.row().classes("gap-2"):
-            if digits:
+            if klavye is Klavye.RAKAM:
                 ui.button("0", on_click=lambda: press("0")).props("size=lg color=slate-7")
-            else:
+            elif klavye is not Klavye.NESNE:
                 ui.button("Boşluk", on_click=lambda: press(" ")).props("size=lg color=slate-7")
             ui.button("Sil", on_click=back).props("size=lg color=warning")
             ui.button("Vazgeç", on_click=clear_input).props("size=lg flat")
@@ -282,7 +353,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         ).props("size=xl color=negative")
                 case Ekran.AD_GIRIS:
                     ui.label("Yeni kayıt: adın ve soyadın").classes("text-3xl")
-                    keypad(submit_ad, "Tamam", digits=False)
+                    keypad(submit_ad, "Tamam", Klavye.TURKCE)
                 case Ekran.KAYIT_ONAY:
                     ui.label("Bilgilerini onayla").classes("text-6xl font-bold")
                     ui.label(f"{state.ogrenci_ad_soyad}").classes("text-5xl")
@@ -299,28 +370,40 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     )
                 case Ekran.KURULUM_PIN:
                     ui.label("İlk kurulum: yönetici PIN'i belirle (4-8 rakam)").classes("text-3xl")
-                    keypad(submit_kurulum_pin, "Tamam", digits=True)
+                    keypad(submit_kurulum_pin, "Tamam", Klavye.RAKAM)
                 case Ekran.KURULUM_SAAT:
                     ui.label("İlk kurulum: tarih ve saati ayarla").classes("text-3xl")
                     saat_formu(state)
-                case Ekran.YONETICI if typing.mod == "yeni_pin":
+                case Ekran.KURULUM_SAAT | Ekran.YONETICI if typing.mod is Mod.TARIH:
+                    ui.label("Tarih: YYYYAAGG (örn. 20260302)").classes("text-3xl")
+                    keypad(submit_tarih, "Tamam", Klavye.RAKAM)
+                case Ekran.KURULUM_SAAT | Ekran.YONETICI if typing.mod is Mod.SAAT:
+                    ui.label("Saat: SSDD (örn. 0930)").classes("text-3xl")
+                    keypad(submit_saat, "Tamam", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.GEREKCE:
+                    ui.label("İptal gerekçesi").classes("text-3xl")
+                    keypad(submit_gerekce, "Tamam", Klavye.TURKCE_GENIS)
+                case Ekran.YONETICI if typing.mod is Mod.NESNE_ID:
+                    ui.label("Nesne kimliği (harf, rakam, - veya _)").classes("text-3xl")
+                    keypad(submit_nesne_id, "Tamam", Klavye.NESNE)
+                case Ekran.YONETICI if typing.mod is Mod.YENI_PIN:
                     ui.label("Yeni PIN (4-8 rakam)").classes("text-3xl")
-                    keypad(submit_yeni_pin, "Kaydet", digits=True)
-                case Ekran.YONETICI if typing.mod == "sinir":
+                    keypad(submit_yeni_pin, "Kaydet", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.SINIR:
                     ui.label("Günlük puan sınırı (öğrenci başına)").classes("text-3xl")
-                    keypad(submit_sinir, "Kaydet", digits=True)
-                case Ekran.YONETICI if typing.mod == "supheli_adet":
+                    keypad(submit_sinir, "Kaydet", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.SUPHELI_ADET:
                     ui.label("Kaç hızlı kabul şüpheli sayılsın? (en az 2)").classes("text-3xl")
-                    keypad(submit_supheli_adet, "İleri", digits=True)
-                case Ekran.YONETICI if typing.mod == "supheli_aralik":
+                    keypad(submit_supheli_adet, "İleri", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.SUPHELI_ARALIK:
                     ui.label("Hızlı sayılan aralık (saniye)").classes("text-3xl")
-                    keypad(submit_supheli_aralik, "Kaydet", digits=True)
-                case Ekran.YONETICI if typing.mod == "ara":
+                    keypad(submit_supheli_aralik, "Kaydet", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.ARA:
                     ui.label("Öğrenci okul numarası").classes("text-3xl")
-                    keypad(submit_ara, "Bul", digits=True)
-                case Ekran.YONETICI if typing.mod == "duzelt_ad":
+                    keypad(submit_ara, "Bul", Klavye.RAKAM)
+                case Ekran.YONETICI if typing.mod is Mod.DUZELT_AD:
                     ui.label("Doğru ad soyad").classes("text-3xl")
-                    keypad(submit_duzelt_ad, "Kaydet", digits=False)
+                    keypad(submit_duzelt_ad, "Kaydet", Klavye.TURKCE)
                 case Ekran.YONETICI:
                     ui.label("Yönetici ekranı").classes("text-4xl font-bold")
                     if state.hazne_dolu:
@@ -341,11 +424,11 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                             else "hiç alınmadı"
                         )
                     ).classes("text-xl")
-                    ui.button("PIN değiştir", on_click=lambda: start_mod("yeni_pin")).props(
+                    ui.button("PIN değiştir", on_click=lambda: start_mod(Mod.YENI_PIN)).props(
                         "size=lg color=primary"
                     )
                     ui.button(
-                        f"Günlük sınır: {state.gunluk_sinir}", on_click=lambda: start_mod("sinir")
+                        f"Günlük sınır: {state.gunluk_sinir}", on_click=lambda: start_mod(Mod.SINIR)
                     ).props("size=lg color=primary")
                     with ui.row().classes("gap-4"):
                         ui.button(
@@ -359,7 +442,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         )
                     veri_formu()
                     saat_formu(state)
-                    ui.button("Öğrenci bul", on_click=lambda: start_mod("ara")).props(
+                    ui.button("Öğrenci bul", on_click=lambda: start_mod(Mod.ARA)).props(
                         "size=lg color=primary"
                     )
                     ogrenci_paneli(state)
@@ -383,17 +466,17 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         ui.button("Çık", on_click=lambda: core.handle(YoneticidenCik())).props(
                             "size=lg flat"
                         )
-                case Ekran.ANA if typing.mod == "numara":
+                case Ekran.ANA if typing.mod is Mod.NUMARA:
                     ui.label("Okul numaranı gir").classes("text-3xl")
-                    keypad(submit_numara, "Tamam", digits=True)
-                case Ekran.ANA if typing.mod == "admin_pin":
+                    keypad(submit_numara, "Tamam", Klavye.RAKAM)
+                case Ekran.ANA if typing.mod is Mod.ADMIN_PIN:
                     ui.label("Yönetici PIN'i").classes("text-3xl")
-                    keypad(submit_admin_pin, "Giriş", digits=True)
+                    keypad(submit_admin_pin, "Giriş", Klavye.RAKAM)
                 case Ekran.ANA:
-                    ui.button("Puan için numaranı gir", on_click=lambda: start_mod("numara")).props(
-                        "size=xl color=primary"
-                    )
-                    ui.button("Yönetici", on_click=lambda: start_mod("admin_pin")).props(
+                    ui.button(
+                        "Puan için numaranı gir", on_click=lambda: start_mod(Mod.NUMARA)
+                    ).props("size=xl color=primary")
+                    ui.button("Yönetici", on_click=lambda: start_mod(Mod.ADMIN_PIN)).props(
                         "size=sm flat"
                     )
                 case Ekran.VERI_TOPLAMA:
@@ -408,8 +491,9 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 case Ekran.SIKISMA | Ekran.BAKIMDA | Ekran.HAZNE_DOLU:
                     pass
 
-    def start_mod(mod: str) -> None:
+    def start_mod(mod: Mod, buffer: str = "") -> None:
         typing.mod = mod
+        typing.buffer = buffer
         render(core.screen, force=True)
 
     def refresh() -> None:

@@ -21,8 +21,9 @@ class Hardware(Protocol):
 
 
 class Camera(Protocol):
-    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
-        """Start capturing and classifying 5 frames; the result arrives as an event.
+    def request_capture(self, istek: int, hedef: VeriHedefi | None = None) -> None:
+        """Start capturing and classifying 5 frames; the result arrives as an event carrying
+        `istek`, so the core can discard answers to requests it no longer waits for.
 
         Only with a `hedef` (data collection mode) are the frames also written to disk;
         without one nothing is ever saved."""
@@ -50,7 +51,9 @@ class Store(Protocol):
         """Turn an unconfirmed jam into an accept; points go to its student, limit ignored."""
         ...
 
-    def toplam_pil_sayisi(self) -> int: ...
+    def toplam_pil_sayisi(self) -> int:
+        """Accepted batteries in the bin, data collection mode throws excluded."""
+        ...
 
     def kaydet_ogrenci(self, ogrenci: Ogrenci) -> None: ...
 

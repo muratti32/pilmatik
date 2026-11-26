@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS atim (
     iptal_edildi INTEGER NOT NULL DEFAULT 0 CHECK (iptal_edildi IN (0, 1)),
     iptal_gerekce TEXT,
     iptal_zamani TEXT,
-    sikisma_onayi INTEGER NOT NULL DEFAULT 0 CHECK (sikisma_onayi IN (0, 1))
+    sikisma_onayi INTEGER NOT NULL DEFAULT 0 CHECK (sikisma_onayi IN (0, 1)),
+    veri_toplama INTEGER NOT NULL DEFAULT 0 CHECK (veri_toplama IN (0, 1))
 );
 CREATE TABLE IF NOT EXISTS supheli (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -57,15 +58,18 @@ class SqliteStore:
         value: int | str = self._db.execute(f"PRAGMA {name}").fetchone()[0]
         return value
 
-    def execute_raw(self, sql: str) -> None:
-        with self._db:
-            self._db.execute(sql)
-
     def kaydet_atim(self, atim: Atim) -> int:
         with self._db:
             cursor = self._db.execute(
-                "INSERT INTO atim (zaman, sonuc, ogrenci_no, puan_yazildi) VALUES (?, ?, ?, ?)",
-                (atim.zaman.isoformat(), atim.sonuc.value, atim.ogrenci_no, int(atim.puan_yazildi)),
+                "INSERT INTO atim (zaman, sonuc, ogrenci_no, puan_yazildi, veri_toplama)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (
+                    atim.zaman.isoformat(),
+                    atim.sonuc.value,
+                    atim.ogrenci_no,
+                    int(atim.puan_yazildi),
+                    int(atim.veri_toplama),
+                ),
             )
         row_id = cursor.lastrowid
         assert row_id is not None
@@ -73,9 +77,12 @@ class SqliteStore:
 
     def atimlar(self) -> list[Atim]:
         rows = self._db.execute(
-            "SELECT zaman, sonuc, ogrenci_no, puan_yazildi FROM atim ORDER BY id"
+            "SELECT zaman, sonuc, ogrenci_no, puan_yazildi, veri_toplama FROM atim ORDER BY id"
         ).fetchall()
-        return [Atim(datetime.fromisoformat(z), AtimSonucu(s), n, bool(p)) for z, s, n, p in rows]
+        return [
+            Atim(datetime.fromisoformat(z), AtimSonucu(s), n, bool(p), veri_toplama=bool(v))
+            for z, s, n, p, v in rows
+        ]
 
     def sikisma_atimlari(self) -> list[Atim]:
         rows = self._db.execute(
@@ -96,9 +103,9 @@ class SqliteStore:
             )
 
     def toplam_pil_sayisi(self) -> int:
-        count: int = self._db.execute("SELECT COUNT(*) FROM atim WHERE sonuc = 'kabul'").fetchone()[
-            0
-        ]
+        count: int = self._db.execute(
+            "SELECT COUNT(*) FROM atim WHERE sonuc = 'kabul' AND veri_toplama = 0"
+        ).fetchone()[0]
         return count
 
     def kaydet_ogrenci(self, ogrenci: Ogrenci) -> None:
