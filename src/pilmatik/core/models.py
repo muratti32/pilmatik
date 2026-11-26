@@ -25,6 +25,9 @@ class Atim:
     ogrenci_no: str | None
     puan_yazildi: bool
     id: int = 0
+    iptal_edildi: bool = False
+    iptal_gerekce: str | None = None
+    iptal_zamani: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +67,8 @@ class ScreenState:
     hazne_dolu: bool = False
     hazne_dolu_iade: int = 0
     gunluk_sinir: int | None = None
+    secili_ogrenci: tuple[str, str] | None = None
+    secili_atimlar: tuple[Atim, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -7,7 +7,9 @@ from datetime import datetime, timedelta
 from enum import Enum
 
 from pilmatik.core.events import (
+    AdSoyadDuzeltildi,
     AdSoyadGirildi,
+    AtimlariIptalEt,
     BenDegilim,
     Bitir,
     ClassificationResult,
@@ -18,6 +20,7 @@ from pilmatik.core.events import (
     KapakDegisti,
     Kapat,
     NumaraGirildi,
+    OgrenciAra,
     Onayla,
     PinBelirlendi,
     PinDegistirildi,
@@ -50,6 +53,9 @@ MSG_USB_YOK = "USB bellek takılı değil"
 MSG_RAPOR_YAZILDI = "Rapor USB belleğe yazıldı"
 MSG_RAPOR_HATA = "Rapor yazılamadı"
 MSG_YENI_DONEM = "Yeni dönem başlatıldı"
+MSG_OGRENCI_YOK = "Öğrenci bulunamadı"
+MSG_GEREKCE = "İptal için gerekçe yaz"
+MSG_BOS_AD = "Ad soyad boş olamaz"
 MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
@@ -171,6 +177,7 @@ class Pilmatik:
         self._puan_eklendi = False
         self._idle_deadline = clock.now()
         self._yonetici = False
+        self._secili: str | None = None
         self._yonetici_deadline = clock.now()
         hardware.move_tray(TrayPosition.CENTER)
 
@@ -184,6 +191,7 @@ class Pilmatik:
             ekran = adim or Ekran.YONETICI
             jams = tuple(self._store.sikisma_atimlari()) if adim is None else ()
             hazne = self._state if isinstance(self._state, _HazneDolu) else None
+            secili = self._secili_kayit() if adim is None else None
             return ScreenState(
                 ekran,
                 self._message,
@@ -193,6 +201,8 @@ class Pilmatik:
                 hazne_dolu=hazne is not None,
                 hazne_dolu_iade=hazne.iade_sayisi if hazne else 0,
                 gunluk_sinir=self._gunluk_sinir(),
+                secili_ogrenci=secili[:2] if secili else None,
+                secili_atimlar=secili[2] if secili else (),
             )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
@@ -281,6 +291,7 @@ class Pilmatik:
 
     def _on_yonetici_cik(self) -> None:
         self._yonetici = False
+        self._secili = None
         self._message = None
 
     def _on_kapat(self) -> None:
@@ -300,6 +311,46 @@ class Pilmatik:
             self._say(MSG_SINIR_GECERSIZ)
             return
         self._store.ayar_yaz(KEY_GUNLUK_SINIR, str(sinir))
+        self._message = None
+
+    def _secili_kayit(self) -> tuple[str, str, tuple[Atim, ...]] | None:
+        ogrenci = self._store.ogrenci_bul(self._secili) if self._secili else None
+        if ogrenci is None:
+            return None
+        atimlar = tuple(self._store.ogrenci_atimlari(ogrenci.okul_no))
+        return ogrenci.okul_no, ogrenci.ad_soyad, atimlar
+
+    def _on_ogrenci_ara(self, okul_no: str) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if self._store.ogrenci_bul(okul_no) is None:
+            self._secili = None
+            self._say(MSG_OGRENCI_YOK)
+            return
+        self._secili = okul_no
+        self._message = None
+
+    def _on_ad_duzelt(self, ad_soyad: str) -> None:
+        if not self._yonetici or self._secili is None:
+            return
+        self._touch_yonetici()
+        if not ad_soyad:
+            self._say(MSG_BOS_AD)
+            return
+        self._store.ad_soyad_duzelt(self._secili, ad_soyad)
+        self._message = None
+
+    def _on_atim_iptal(self, atim_idleri: tuple[int, ...], gerekce: str) -> None:
+        if not self._yonetici or self._secili is None:
+            return
+        self._touch_yonetici()
+        if not gerekce:
+            self._say(MSG_GEREKCE)
+            return
+        now = self._clock.now()
+        for atim_id in atim_idleri:
+            self._store.atim_iptal(self._secili, atim_id, gerekce, now)
         self._message = None
 
     def _on_yeni_donem(self) -> None:
@@ -393,6 +444,12 @@ class Pilmatik:
                 self._on_yeni_donem()
             case RaporAl():
                 self._on_rapor()
+            case OgrenciAra(okul_no):
+                self._on_ogrenci_ara(okul_no.strip())
+            case AdSoyadDuzeltildi(ad_soyad):
+                self._on_ad_duzelt(" ".join(ad_soyad.split()))
+            case AtimlariIptalEt(atim_idleri, gerekce):
+                self._on_atim_iptal(atim_idleri, gerekce.strip())
             case _:
                 pass
 

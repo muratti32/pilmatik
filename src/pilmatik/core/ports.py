@@ -57,6 +57,17 @@ class Store(Protocol):
         """Points over all periods, cancelled throws excluded."""
         ...
 
+    def ad_soyad_duzelt(self, okul_no: str, ad_soyad: str) -> None: ...
+
+    def ogrenci_atimlari(self, okul_no: str) -> list[Atim]:
+        """Every throw written to the student, cancelled ones included, oldest first."""
+        ...
+
+    def atim_iptal(self, okul_no: str, atim_id: int, gerekce: str, zaman: datetime) -> None:
+        """Mark the student's throw cancelled; never deletes, and a cancelled throw keeps its
+        first reason and time. Points of a cancelled throw leave period and total scores."""
+        ...
+
     def donem_baslat(self, baslangic: datetime) -> None:
         """Open a new period; the latest period row is the current one. Throws are kept."""
         ...

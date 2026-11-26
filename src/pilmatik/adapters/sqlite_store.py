@@ -106,6 +106,40 @@ class SqliteStore:
             return None
         return Ogrenci(row[0], row[1], datetime.fromisoformat(row[2]))
 
+    def ad_soyad_duzelt(self, okul_no: str, ad_soyad: str) -> None:
+        with self._db:
+            self._db.execute(
+                "UPDATE ogrenci SET ad_soyad = ? WHERE okul_no = ?", (ad_soyad, okul_no)
+            )
+
+    def ogrenci_atimlari(self, okul_no: str) -> list[Atim]:
+        rows = self._db.execute(
+            "SELECT zaman, sonuc, ogrenci_no, puan_yazildi, id, iptal_edildi, iptal_gerekce,"
+            " iptal_zamani FROM atim WHERE ogrenci_no = ? ORDER BY id",
+            (okul_no,),
+        ).fetchall()
+        return [
+            Atim(
+                datetime.fromisoformat(z),
+                AtimSonucu(s),
+                n,
+                bool(p),
+                i,
+                bool(c),
+                g,
+                None if t is None else datetime.fromisoformat(t),
+            )
+            for z, s, n, p, i, c, g, t in rows
+        ]
+
+    def atim_iptal(self, okul_no: str, atim_id: int, gerekce: str, zaman: datetime) -> None:
+        with self._db:
+            self._db.execute(
+                "UPDATE atim SET iptal_edildi = 1, iptal_gerekce = ?, iptal_zamani = ?"
+                " WHERE id = ? AND ogrenci_no = ? AND iptal_edildi = 0",
+                (gerekce, zaman.isoformat(), atim_id, okul_no),
+            )
+
     def donem_baslat(self, baslangic: datetime) -> None:
         with self._db:
             self._db.execute("INSERT INTO donem (baslangic) VALUES (?)", (baslangic.isoformat(),))

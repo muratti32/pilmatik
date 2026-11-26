@@ -147,6 +147,28 @@ class RaporAl:
     """Admin screen "Rapor": write the points CSV to the USB stick."""
 
 
+@dataclass(frozen=True)
+class OgrenciAra:
+    """Admin screen: look a student up by school number to correct the record or cancel throws."""
+
+    okul_no: str
+
+
+@dataclass(frozen=True)
+class AdSoyadDuzeltildi:
+    """Admin screen: correct the name of the selected student."""
+
+    ad_soyad: str
+
+
+@dataclass(frozen=True)
+class AtimlariIptalEt:
+    """Admin screen: cancel throws of the selected student with a reason; nothing is deleted."""
+
+    atim_idleri: tuple[int, ...]
+    gerekce: str
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -167,4 +189,7 @@ Event = (
     | GunlukSinirDegistirildi
     | YeniDonemBaslat
     | RaporAl
+    | OgrenciAra
+    | AdSoyadDuzeltildi
+    | AtimlariIptalEt
 )

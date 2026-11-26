@@ -14,7 +14,9 @@ from pilmatik.adapters.mock import MockCamera, MockHardware, MockSistem, MockUsb
 from pilmatik.adapters.sqlite_store import SqliteStore
 from pilmatik.adapters.system_clock import SystemClock
 from pilmatik.core.events import (
+    AdSoyadDuzeltildi,
     AdSoyadGirildi,
+    AtimlariIptalEt,
     BenDegilim,
     Bitir,
     Etiket,
@@ -22,6 +24,7 @@ from pilmatik.core.events import (
     KapakDegisti,
     Kapat,
     NumaraGirildi,
+    OgrenciAra,
     Onayla,
     PinBelirlendi,
     PinDegistirildi,
@@ -63,8 +66,12 @@ class Input:
     """Local, rule-free typing buffer of the on-screen keypad/keyboard."""
 
     def __init__(self) -> None:
-        self.mod: str | None = None  # "numara" | "admin_pin" | "yeni_pin" | "sinir"
+        self.mod: str | None = (
+            None  # "numara" | "admin_pin" | "yeni_pin" | "sinir" | "ara" | "duzelt_ad"
+        )
         self.buffer = ""
+        self.iptal: set[int] = set()
+        self.gerekce = ""
 
 
 def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> None:
@@ -119,6 +126,48 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
     def submit_sinir() -> None:
         deger = take_buffer()
         core.handle(GunlukSinirDegistirildi(int(deger) if deger else 0))
+
+    def submit_ara() -> None:
+        typing.iptal = set()
+        typing.gerekce = ""
+        core.handle(OgrenciAra(take_buffer()))
+
+    def submit_duzelt_ad() -> None:
+        core.handle(AdSoyadDuzeltildi(take_buffer()))
+
+    def iptal_et() -> None:
+        secilen = tuple(sorted(typing.iptal))
+        typing.iptal = set()
+        core.handle(AtimlariIptalEt(secilen, typing.gerekce))
+        typing.gerekce = ""
+
+    def toggle_iptal(atim_id: int, secili: bool) -> None:
+        typing.iptal.discard(atim_id)
+        if secili:
+            typing.iptal.add(atim_id)
+
+    def ogrenci_paneli(state: ScreenState) -> None:
+        if state.secili_ogrenci is None:
+            return
+        okul_no, ad = state.secili_ogrenci
+        ui.label(f"{okul_no} - {ad}").classes("text-2xl font-bold")
+        ui.button("Adı düzelt", on_click=lambda: start_mod("duzelt_ad")).props("color=primary")
+        for atim in state.secili_atimlar:
+            durum = f"İPTAL: {atim.iptal_gerekce}" if atim.iptal_edildi else atim.sonuc.value
+            etiket = f"{atim.zaman:%d.%m.%Y %H:%M} - {durum}" + (
+                " (+1)" if atim.puan_yazildi else ""
+            )
+            if atim.iptal_edildi:
+                ui.label(etiket).classes("text-lg text-slate-400")
+            else:
+                ui.checkbox(
+                    etiket,
+                    value=atim.id in typing.iptal,
+                    on_change=lambda e, i=atim.id: toggle_iptal(i, bool(e.value)),
+                )
+        gerekce = ui.input("İptal gerekçesi", value=typing.gerekce)
+        gerekce.on_value_change(lambda e: setattr(typing, "gerekce", str(e.value or "")))
+        ui.button("Seçilenleri iptal et", on_click=iptal_et).props("color=negative")
 
     def submit_kurulum_pin() -> None:
         core.handle(PinBelirlendi(take_buffer()))
@@ -206,6 +255,12 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 case Ekran.YONETICI if typing.mod == "sinir":
                     ui.label("Günlük puan sınırı (öğrenci başına)").classes("text-3xl")
                     keypad(submit_sinir, "Kaydet", digits=True)
+                case Ekran.YONETICI if typing.mod == "ara":
+                    ui.label("Öğrenci okul numarası").classes("text-3xl")
+                    keypad(submit_ara, "Bul", digits=True)
+                case Ekran.YONETICI if typing.mod == "duzelt_ad":
+                    ui.label("Doğru ad soyad").classes("text-3xl")
+                    keypad(submit_duzelt_ad, "Kaydet", digits=False)
                 case Ekran.YONETICI:
                     ui.label("Yönetici ekranı").classes("text-4xl font-bold")
                     if state.hazne_dolu:
@@ -226,6 +281,10 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                             "size=lg color=primary"
                         )
                     saat_formu(state)
+                    ui.button("Öğrenci bul", on_click=lambda: start_mod("ara")).props(
+                        "size=lg color=primary"
+                    )
+                    ogrenci_paneli(state)
                     ui.label("Sıkışan atımlar").classes("text-2xl")
                     if not state.sikisma_atimlari:
                         ui.label("Sıkışan atım yok").classes("text-xl")
