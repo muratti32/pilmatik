@@ -5,6 +5,7 @@ import io
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
+from itertools import pairwise
 
 from pilmatik.core.events import (
     AdSoyadDuzeltildi,
@@ -29,13 +30,23 @@ from pilmatik.core.events import (
     Sensor,
     SensorEdge,
     SikismaOnayla,
+    SupheliEsikDegistirildi,
     Tick,
     TrayPosition,
     YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
 )
-from pilmatik.core.models import Atim, AtimSonucu, Ayarlar, Ekran, Ogrenci, ScreenState
+from pilmatik.core.models import (
+    Atim,
+    AtimSonucu,
+    Ayarlar,
+    Ekran,
+    Ogrenci,
+    ScreenState,
+    Supheli,
+    SupheliSebep,
+)
 from pilmatik.core.pin import gecerli_pin, ozet_uret, pin_dogru
 from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store, Usb
 
@@ -57,10 +68,13 @@ MSG_OGRENCI_YOK = "Öğrenci bulunamadı"
 MSG_GEREKCE = "İptal için gerekçe yaz"
 MSG_BOS_AD = "Ad soyad boş olamaz"
 MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
+MSG_ESIK_GECERSIZ = "Şüpheli eşiği: adet en az 2, aralık 0'dan büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
 KEY_SAAT = "saat_ayarlandi"
 KEY_GUNLUK_SINIR = "gunluk_sinir"
+KEY_SUPHELI_ADET = "supheli_adet"
+KEY_SUPHELI_ARALIK = "supheli_aralik_s"
 
 
 class Karar(Enum):
@@ -203,6 +217,13 @@ class Pilmatik:
                 gunluk_sinir=self._gunluk_sinir(),
                 secili_ogrenci=secili[:2] if secili else None,
                 secili_atimlar=secili[2] if secili else (),
+                supheli_kayitlari=(
+                    tuple(self._store.supheli_kayitlari(self._ayarlar.supheli_liste_siniri))
+                    if adim is None
+                    else ()
+                ),
+                supheli_adet=self._supheli_adet(),
+                supheli_aralik_s=self._supheli_aralik_s(),
             )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
@@ -312,6 +333,43 @@ class Pilmatik:
             return
         self._store.ayar_yaz(KEY_GUNLUK_SINIR, str(sinir))
         self._message = None
+
+    def _on_supheli_esik(self, adet: int, aralik_s: float) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if adet < 2 or not aralik_s > 0:
+            self._say(MSG_ESIK_GECERSIZ)
+            return
+        self._store.ayar_yaz(KEY_SUPHELI_ADET, str(adet))
+        self._store.ayar_yaz(KEY_SUPHELI_ARALIK, str(aralik_s))
+        self._message = None
+
+    def _supheli_adet(self) -> int:
+        deger = self._store.ayar_oku(KEY_SUPHELI_ADET)
+        if deger is not None and deger.isdigit() and int(deger) >= 2:
+            return int(deger)
+        return self._ayarlar.supheli_adet
+
+    def _supheli_aralik_s(self) -> float:
+        deger = self._store.ayar_oku(KEY_SUPHELI_ARALIK)
+        try:
+            aralik = float(deger) if deger is not None else 0.0
+        except ValueError:
+            aralik = 0.0
+        return aralik if aralik > 0 else self._ayarlar.supheli_aralik_s
+
+    def _hizli_ardisik_mi(self, okul_no: str) -> bool:
+        """The student's latest accepts are all closer together than the interval."""
+        adet = self._supheli_adet()
+        zamanlar = self._store.son_kabul_zamanlari(okul_no, adet)
+        if len(zamanlar) < adet:
+            return False
+        aralik = timedelta(seconds=self._supheli_aralik_s())
+        return all(yeni - eski < aralik for yeni, eski in pairwise(zamanlar))
+
+    def _supheli(self, sebep: SupheliSebep, ogrenci_no: str | None, atim_id: int | None) -> None:
+        self._store.kaydet_supheli(Supheli(self._clock.now(), sebep, ogrenci_no, atim_id))
 
     def _secili_kayit(self) -> tuple[str, str, tuple[Atim, ...]] | None:
         ogrenci = self._store.ogrenci_bul(self._secili) if self._secili else None
@@ -450,6 +508,8 @@ class Pilmatik:
                 self._on_ad_duzelt(" ".join(ad_soyad.split()))
             case AtimlariIptalEt(atim_idleri, gerekce):
                 self._on_atim_iptal(atim_idleri, gerekce.strip())
+            case SupheliEsikDegistirildi(adet, aralik_s):
+                self._on_supheli_esik(adet, aralik_s)
             case _:
                 pass
 
@@ -573,6 +633,10 @@ class Pilmatik:
             self._move_tray(TrayPosition.CENTER)
             self._state = _Ready()
             self._touch()
+        else:
+            self._supheli(
+                SupheliSebep.BEKLENMEYEN_IR2, self._oturum.okul_no if self._oturum else None, None
+            )
 
     def _on_classified(self, frames: tuple[FrameResult, ...]) -> None:
         state = self._state
@@ -655,7 +719,7 @@ class Pilmatik:
             and sonuc is AtimSonucu.KABUL
             and not self._sinira_ulasildi(ogrenci_no)
         )
-        self._store.kaydet_atim(
+        atim_id = self._store.kaydet_atim(
             Atim(
                 zaman=self._clock.now(),
                 sonuc=sonuc,
@@ -663,6 +727,8 @@ class Pilmatik:
                 puan_yazildi=puan,
             )
         )
+        if sonuc is AtimSonucu.KABUL and ogrenci_no and self._hizli_ardisik_mi(ogrenci_no):
+            self._supheli(SupheliSebep.HIZLI_ARDISIK, ogrenci_no, atim_id)
         return puan
 
     def _move_tray(self, position: TrayPosition) -> None:

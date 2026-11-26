@@ -33,12 +33,13 @@ from pilmatik.core.events import (
     Sensor,
     SensorEdge,
     SikismaOnayla,
+    SupheliEsikDegistirildi,
     Tick,
     YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
 )
-from pilmatik.core.models import Ekran, ScreenState
+from pilmatik.core.models import Ekran, ScreenState, SupheliSebep
 from pilmatik.core.pilmatik import Pilmatik
 
 BATTERY_TYPES: tuple[tuple[str, str], ...] = (
@@ -68,10 +69,12 @@ class Input:
     def __init__(self) -> None:
         self.mod: str | None = (
             None  # "numara" | "admin_pin" | "yeni_pin" | "sinir" | "ara" | "duzelt_ad"
+            # | "supheli_adet" | "supheli_aralik"
         )
         self.buffer = ""
         self.iptal: set[int] = set()
         self.gerekce = ""
+        self.supheli_adet = 0
 
 
 def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> None:
@@ -126,6 +129,42 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
     def submit_sinir() -> None:
         deger = take_buffer()
         core.handle(GunlukSinirDegistirildi(int(deger) if deger else 0))
+
+    def submit_supheli_adet() -> None:
+        deger = take_buffer()
+        typing.supheli_adet = int(deger) if deger else 0
+        typing.mod = "supheli_aralik"
+        render(core.screen, force=True)
+
+    def submit_supheli_aralik() -> None:
+        deger = take_buffer()
+        core.handle(SupheliEsikDegistirildi(typing.supheli_adet, float(deger) if deger else 0.0))
+
+    def supheli_paneli(state: ScreenState) -> None:
+        ui.label("Şüpheli atımlar").classes("text-2xl")
+        ui.button(
+            f"Şüpheli eşiği: {state.supheli_adet} kabul, her biri "
+            f"{state.supheli_aralik_s:g} sn'den kısa aralıkla",
+            on_click=lambda: start_mod("supheli_adet"),
+        ).props("color=primary")
+        if not state.supheli_kayitlari:
+            ui.label("Şüpheli kayıt yok").classes("text-xl")
+        for kayit in state.supheli_kayitlari:
+            sebep = (
+                "hızlı art arda kabul"
+                if kayit.sebep is SupheliSebep.HIZLI_ARDISIK
+                else "beklenmeyen hazne düşüşü"
+            )
+            with ui.row().classes("items-center gap-4"):
+                ui.label(
+                    f"{kayit.zaman:%d.%m.%Y %H:%M:%S} - öğrenci: {kayit.ogrenci_no or 'yok'}"
+                    f" - {sebep}"
+                ).classes("text-xl")
+                if kayit.ogrenci_no is not None:
+                    ui.button(
+                        "Atımlara git",
+                        on_click=lambda _, n=kayit.ogrenci_no: core.handle(OgrenciAra(n)),
+                    ).props("color=primary")
 
     def submit_ara() -> None:
         typing.iptal = set()
@@ -255,6 +294,12 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 case Ekran.YONETICI if typing.mod == "sinir":
                     ui.label("Günlük puan sınırı (öğrenci başına)").classes("text-3xl")
                     keypad(submit_sinir, "Kaydet", digits=True)
+                case Ekran.YONETICI if typing.mod == "supheli_adet":
+                    ui.label("Kaç hızlı kabul şüpheli sayılsın? (en az 2)").classes("text-3xl")
+                    keypad(submit_supheli_adet, "İleri", digits=True)
+                case Ekran.YONETICI if typing.mod == "supheli_aralik":
+                    ui.label("Hızlı sayılan aralık (saniye)").classes("text-3xl")
+                    keypad(submit_supheli_aralik, "Kaydet", digits=True)
                 case Ekran.YONETICI if typing.mod == "ara":
                     ui.label("Öğrenci okul numarası").classes("text-3xl")
                     keypad(submit_ara, "Bul", digits=True)
@@ -285,6 +330,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         "size=lg color=primary"
                     )
                     ogrenci_paneli(state)
+                    supheli_paneli(state)
                     ui.label("Sıkışan atımlar").classes("text-2xl")
                     if not state.sikisma_atimlari:
                         ui.label("Sıkışan atım yok").classes("text-xl")

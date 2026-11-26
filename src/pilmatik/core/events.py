@@ -169,6 +169,14 @@ class AtimlariIptalEt:
     gerekce: str
 
 
+@dataclass(frozen=True)
+class SupheliEsikDegistirildi:
+    """Admin screen: set the quick-succession rule, `adet` accepts each under `aralik_s` apart."""
+
+    adet: int
+    aralik_s: float
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -192,4 +200,5 @@ Event = (
     | OgrenciAra
     | AdSoyadDuzeltildi
     | AtimlariIptalEt
+    | SupheliEsikDegistirildi
 )

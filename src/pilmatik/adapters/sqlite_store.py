@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from pilmatik.core.models import Atim, AtimSonucu, Ogrenci, RaporSatiri
+from pilmatik.core.models import Atim, AtimSonucu, Ogrenci, RaporSatiri, Supheli, SupheliSebep
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ogrenci (
@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS atim (
     iptal_zamani TEXT,
     sikisma_onayi INTEGER NOT NULL DEFAULT 0 CHECK (sikisma_onayi IN (0, 1))
 );
+CREATE TABLE IF NOT EXISTS supheli (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zaman TEXT NOT NULL,
+    sebep TEXT NOT NULL CHECK (sebep IN ('hizli_ardisik', 'beklenmeyen_ir2')),
+    ogrenci_no TEXT REFERENCES ogrenci (okul_no),
+    atim_id INTEGER REFERENCES atim (id)
+);
 """
 
 
@@ -53,12 +60,15 @@ class SqliteStore:
         with self._db:
             self._db.execute(sql)
 
-    def kaydet_atim(self, atim: Atim) -> None:
+    def kaydet_atim(self, atim: Atim) -> int:
         with self._db:
-            self._db.execute(
+            cursor = self._db.execute(
                 "INSERT INTO atim (zaman, sonuc, ogrenci_no, puan_yazildi) VALUES (?, ?, ?, ?)",
                 (atim.zaman.isoformat(), atim.sonuc.value, atim.ogrenci_no, int(atim.puan_yazildi)),
             )
+        row_id = cursor.lastrowid
+        assert row_id is not None
+        return row_id
 
     def atimlar(self) -> list[Atim]:
         rows = self._db.execute(
@@ -176,6 +186,35 @@ class SqliteStore:
             (okul_no, baslangic.isoformat(), bitis.isoformat()),
         ).fetchone()[0]
         return count
+
+    def son_kabul_zamanlari(self, okul_no: str, adet: int) -> list[datetime]:
+        rows = self._db.execute(
+            "SELECT zaman FROM atim WHERE ogrenci_no = ? AND sonuc = 'kabul'"
+            " ORDER BY id DESC LIMIT ?",
+            (okul_no, adet),
+        ).fetchall()
+        return [datetime.fromisoformat(z) for (z,) in rows]
+
+    def kaydet_supheli(self, supheli: Supheli) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO supheli (zaman, sebep, ogrenci_no, atim_id) VALUES (?, ?, ?, ?)",
+                (
+                    supheli.zaman.isoformat(),
+                    supheli.sebep.value,
+                    supheli.ogrenci_no,
+                    supheli.atim_id,
+                ),
+            )
+
+    def supheli_kayitlari(self, adet: int) -> list[Supheli]:
+        rows = self._db.execute(
+            "SELECT zaman, sebep, ogrenci_no, atim_id, id FROM supheli ORDER BY id DESC LIMIT ?",
+            (adet,),
+        ).fetchall()
+        return [
+            Supheli(datetime.fromisoformat(z), SupheliSebep(s), n, a, i) for z, s, n, a, i in rows
+        ]
 
     def ayar_oku(self, anahtar: str) -> str | None:
         row = self._db.execute("SELECT deger FROM ayar WHERE anahtar = ?", (anahtar,)).fetchone()

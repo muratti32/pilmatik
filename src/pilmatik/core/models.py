@@ -30,6 +30,22 @@ class Atim:
     iptal_zamani: datetime | None = None
 
 
+class SupheliSebep(Enum):
+    HIZLI_ARDISIK = "hizli_ardisik"
+    BEKLENMEYEN_IR2 = "beklenmeyen_ir2"
+
+
+@dataclass(frozen=True)
+class Supheli:
+    """A cheating sign for the teacher; `atim_id` is the throw behind it, when there is one."""
+
+    zaman: datetime
+    sebep: SupheliSebep
+    ogrenci_no: str | None
+    atim_id: int | None = None
+    id: int = 0
+
+
 @dataclass(frozen=True)
 class RaporSatiri:
     okul_no: str
@@ -69,6 +85,9 @@ class ScreenState:
     gunluk_sinir: int | None = None
     secili_ogrenci: tuple[str, str] | None = None
     secili_atimlar: tuple[Atim, ...] = ()
+    supheli_kayitlari: tuple[Supheli, ...] = ()
+    supheli_adet: int | None = None
+    supheli_aralik_s: float | None = None
 
 
 @dataclass(frozen=True)
@@ -92,3 +111,6 @@ class Ayarlar:
     hazne_dolu_s: float = 4.0
     buzzer_s: float = 2.0
     gunluk_sinir: int = 30
+    supheli_adet: int = 3
+    supheli_aralik_s: float = 5.0
+    supheli_liste_siniri: int = 50

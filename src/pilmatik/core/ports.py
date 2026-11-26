@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Protocol
 
 from pilmatik.core.events import TrayPosition
-from pilmatik.core.models import Atim, Ogrenci, RaporSatiri
+from pilmatik.core.models import Atim, Ogrenci, RaporSatiri, Supheli
 
 
 class Hardware(Protocol):
@@ -35,7 +35,9 @@ class Clock(Protocol):
 
 
 class Store(Protocol):
-    def kaydet_atim(self, atim: Atim) -> None: ...
+    def kaydet_atim(self, atim: Atim) -> int:
+        """Store the throw and return its id."""
+        ...
 
     def sikisma_atimlari(self) -> list[Atim]:
         """Jammed throws still waiting for the teacher, oldest first, with their ids."""
@@ -78,6 +80,16 @@ class Store(Protocol):
 
     def gunluk_puan(self, okul_no: str, baslangic: datetime, bitis: datetime) -> int:
         """Points written to the student in [baslangic, bitis), cancelled ones excluded."""
+        ...
+
+    def son_kabul_zamanlari(self, okul_no: str, adet: int) -> list[datetime]:
+        """Times of the student's latest accepted throws (points or not), newest first."""
+        ...
+
+    def kaydet_supheli(self, supheli: Supheli) -> None: ...
+
+    def supheli_kayitlari(self, adet: int) -> list[Supheli]:
+        """The latest suspicious records, newest first."""
         ...
 
     def ayar_oku(self, anahtar: str) -> str | None: ...
