@@ -14,6 +14,7 @@ from pilmatik.core.events import (
     Etiket,
     NumaraGirildi,
     Onayla,
+    YaziyiDuzelt,
 )
 from pilmatik.core.models import Ekran, Ogrenci
 from test_atim import Rig
@@ -156,3 +157,18 @@ def test_abandoned_sign_in_times_out(rig: Rig) -> None:
     rig.pilmatik.handle(NumaraGirildi("101"))
     rig.wait(46)
     assert rig.pilmatik.screen.ekran is Ekran.ANA
+
+
+def test_confirmation_shows_school_number_and_can_go_back_to_name_entry(rig: Rig) -> None:
+    rig.pilmatik.handle(NumaraGirildi("202"))
+    rig.pilmatik.handle(AdSoyadGirildi("Cagler"))
+    s = rig.pilmatik.screen
+    assert (s.ekran, s.okul_no) == (Ekran.KAYIT_ONAY, "202")
+    rig.pilmatik.handle(YaziyiDuzelt())
+    assert rig.pilmatik.screen.ekran is Ekran.AD_GIRIS
+    assert rig.pilmatik.screen.okul_no == "202"
+    assert rig.store.ogrenci_bul("202") is None
+    rig.pilmatik.handle(AdSoyadGirildi("Çağlar"))
+    rig.pilmatik.handle(Onayla())
+    saved = rig.store.ogrenci_bul("202")
+    assert saved is not None and saved.ad_soyad == "Çağlar"

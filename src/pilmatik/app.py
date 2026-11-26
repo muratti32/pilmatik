@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -38,6 +39,7 @@ from pilmatik.core.events import (
     SupheliEsikDegistirildi,
     Tick,
     VeriToplamaBaslat,
+    YaziyiDuzelt,
     YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
@@ -109,40 +111,71 @@ class Input:
         self.veri_sinif = Etiket.PIL
         self.tarih: str | None = None  # "YYYY-MM-DD" picked on the keypad
         self.saat: str | None = None  # "HH:MM" picked on the keypad
+        self.mask = False  # show typed characters as dots (PINs)
+        self.label: ui.label | None = None  # persistent label showing the typed buffer
+        self.pin_ilk: str | None = None  # first PIN entry, awaiting the repeat
+        self.hata: str | None = None  # input error shown above the keypad
+        self.onay: str | None = None  # pending in-app confirmation ("iptal" or "kapat")
 
 
 def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> None:
-    ui.add_css("body { background: #0f172a; color: #f8fafc; }")
+    ui.add_head_html('<script>document.documentElement.lang = "tr";</script>')
+    ui.add_css(
+        "html, body { margin: 0; overflow: hidden; background: #0f172a; color: #f8fafc; }"
+        " .q-btn { text-transform: none !important; }"
+    )
 
-    with ui.column().classes("w-[1280px] h-[720px] mx-auto p-8 gap-6 items-center"):
-        ui.label("Pilmatik").classes("text-5xl font-bold")
-        status = ui.label().classes("text-3xl h-12 text-amber-300")
-        total = ui.label().classes("text-6xl font-bold text-emerald-400")
-        ui.label("okulun toplam pil sayısı").classes("text-xl text-slate-300 -mt-4")
-        with ui.row().classes("gap-4"):
-            for name, description in BATTERY_TYPES:
-                with ui.card().classes("items-center w-44 bg-slate-800 text-slate-50"):
-                    ui.label(name).classes("text-4xl font-bold")
-                    ui.label(description).classes("text-base")
-        ui.label("Li-ion ve düğme pil atmayın").classes("text-2xl text-red-400 font-semibold")
-        panel = ui.column().classes("items-center gap-3")
-        mock_info = ui.label().classes("text-sm text-slate-400 mt-auto")
-        ui.label(KEY_HELP).classes("text-sm text-slate-500")
+    with ui.column().classes("w-full max-w-[1280px] h-screen mx-auto px-4 py-2 gap-2 items-center"):
+        with ui.row().classes("w-full items-center justify-between h-14 flex-none"):
+            ui.label("Pilmatik").classes("text-4xl font-bold")
+            with ui.row().classes("items-baseline gap-3"):
+                ui.label("okulun toplam pil sayısı").classes("text-lg text-slate-300")
+                total = ui.label().classes("text-5xl font-bold text-emerald-400")
+        status = ui.label().classes(
+            "w-full h-16 flex-none text-4xl font-bold text-center rounded-lg leading-[4rem]"
+        )
+        with ui.column().classes("items-center gap-1 flex-none") as battery_box:
+            with ui.row().classes("gap-3"):
+                for name, description in BATTERY_TYPES:
+                    with ui.card().classes(
+                        "items-center w-40 p-2 gap-0 bg-slate-800 text-slate-50"
+                    ):
+                        ui.label(name).classes("text-3xl font-bold")
+                        ui.label(description).classes("text-sm")
+            ui.label("Li-ion ve düğme pil atmayın").classes("text-xl text-red-400 font-semibold")
+        panel = ui.column().classes("items-center gap-2 w-full flex-1 min-h-0 overflow-y-auto")
+        mock_info = ui.label().classes("text-xs text-slate-400 flex-none")
+        ui.label(KEY_HELP).classes("text-xs text-slate-500 flex-none")
 
     typing = Input()
     shown: list[object] = []
+    live: list[Callable[[ScreenState], None]] = []
+
+    def buffer_text() -> str:
+        if not typing.buffer:
+            return " "
+        return "•" * len(typing.buffer) if typing.mask else typing.buffer
+
+    def show_buffer() -> None:
+        if typing.label is not None:
+            typing.label.set_text(buffer_text())
 
     def press(char: str) -> None:
         typing.buffer += char
-        render(core.screen, force=True)
+        show_buffer()
 
     def back() -> None:
         typing.buffer = typing.buffer[:-1]
-        render(core.screen, force=True)
+        show_buffer()
+
+    def reset_pin() -> None:
+        typing.pin_ilk = None
+        typing.hata = None
 
     def clear_input() -> None:
         typing.buffer = ""
         typing.mod = None
+        reset_pin()
         render(core.screen, force=True)
 
     def take_buffer() -> str:
@@ -151,6 +184,41 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         typing.mod = None
         return value
 
+    def pin_iki_kez(gonder: Callable[[str], None]) -> None:
+        """Collect a PIN twice; only a matching pair reaches the core as one PIN event."""
+        deger = typing.buffer
+        typing.buffer = ""
+        if typing.pin_ilk is None:
+            typing.pin_ilk = deger
+            typing.hata = None
+        elif typing.pin_ilk == deger:
+            typing.mod = None
+            reset_pin()
+            gonder(deger)
+            return
+        else:
+            typing.pin_ilk = None
+            typing.hata = "PIN'ler aynı değil, baştan gir"
+        render(core.screen, force=True)
+
+    def onay_iste(ne: str | None) -> None:
+        typing.onay = ne
+        render(core.screen, force=True)
+
+    def onay_evet(evet: Callable[[], None]) -> None:
+        onay_iste(None)
+        evet()
+
+    def onay_satiri(evet: Callable[[], None]) -> None:
+        with ui.row().classes("items-center gap-3"):
+            ui.label("Emin misin?").classes("text-2xl font-bold text-amber-300")
+            ui.button("Evet", on_click=lambda: onay_evet(evet)).props(
+                "size=lg color=negative"
+            ).classes("min-h-14 min-w-24")
+            ui.button("Hayır", on_click=lambda: onay_iste(None)).props(
+                "size=lg color=primary"
+            ).classes("min-h-14 min-w-24")
+
     def submit_numara() -> None:
         core.handle(NumaraGirildi(take_buffer()))
 
@@ -158,7 +226,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         core.handle(YoneticiGirisi(take_buffer()))
 
     def submit_yeni_pin() -> None:
-        core.handle(PinDegistirildi(take_buffer()))
+        pin_iki_kez(lambda pin: core.handle(PinDegistirildi(pin)))
 
     def submit_sinir() -> None:
         deger = take_buffer()
@@ -224,12 +292,14 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
             return
         okul_no, ad = state.secili_ogrenci
         ui.label(f"{okul_no} - {ad}").classes("text-2xl font-bold")
+        ui.label(
+            f"Dönem puanı: {state.secili_donem_puani} · Toplam puan: {state.secili_toplam_puan}"
+        ).classes("text-xl")
         ui.button("Adı düzelt", on_click=lambda: start_mod(Mod.DUZELT_AD)).props("color=primary")
         for atim in state.secili_atimlar:
             durum = f"İPTAL: {atim.iptal_gerekce}" if atim.iptal_edildi else atim.sonuc.value
-            etiket = f"{atim.zaman:%d.%m.%Y %H:%M} - {durum}" + (
-                " (+1)" if atim.puan_yazildi else ""
-            )
+            puan = " (puan yok)" if atim.iptal_edildi else (" (+1)" if atim.puan_yazildi else "")
+            etiket = f"{atim.zaman:%d.%m.%Y %H:%M} - {durum}{puan}"
             if atim.iptal_edildi:
                 ui.label(etiket).classes("text-lg text-slate-400")
             else:
@@ -237,12 +307,17 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     etiket,
                     value=atim.id in typing.iptal,
                     on_change=lambda e, i=atim.id: toggle_iptal(i, bool(e.value)),
-                )
+                ).props("size=56px").classes("text-xl")
         ui.button(
             f"İptal gerekçesi: {typing.gerekce or '(yaz)'}",
             on_click=lambda: start_mod(Mod.GEREKCE, typing.gerekce),
         ).props("color=primary")
-        ui.button("Seçilenleri iptal et", on_click=iptal_et).props("color=negative")
+        if typing.onay == "iptal":
+            onay_satiri(iptal_et)
+        else:
+            ui.button("Seçilenleri iptal et", on_click=lambda: onay_iste("iptal")).props(
+                "size=lg color=negative"
+            )
 
     def submit_gerekce() -> None:
         typing.gerekce = take_buffer()
@@ -269,7 +344,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         render(core.screen, force=True)
 
     def submit_kurulum_pin() -> None:
-        core.handle(PinBelirlendi(take_buffer()))
+        pin_iki_kez(lambda pin: core.handle(PinBelirlendi(pin)))
 
     def veri_formu() -> None:
         ui.label("Veri toplama").classes("text-2xl")
@@ -287,20 +362,31 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 on_click=lambda: core.handle(VeriToplamaBaslat(typing.veri_sinif, typing.nesne_id)),
             ).props("size=lg color=primary")
 
-    def saat_formu(state: ScreenState) -> None:
+    def saat_degerleri(state: ScreenState) -> tuple[str, str]:
         simdi = (state.simdi or datetime.now().astimezone()).astimezone()
-        tarih = typing.tarih or simdi.strftime("%Y-%m-%d")
-        saat = typing.saat or simdi.strftime("%H:%M")
+        return (
+            typing.tarih or simdi.strftime("%Y-%m-%d"),
+            typing.saat or simdi.strftime("%H:%M"),
+        )
+
+    def saat_formu(state: ScreenState) -> None:
+        tarih, saat = saat_degerleri(state)
         with ui.row().classes("items-center gap-4"):
-            ui.button(f"Tarih: {tarih}", on_click=lambda: start_mod(Mod.TARIH)).props(
-                "size=lg color=primary"
-            )
-            ui.button(f"Saat: {saat}", on_click=lambda: start_mod(Mod.SAAT)).props(
-                "size=lg color=primary"
-            )
+            tarih_dugme = ui.button(f"Tarih: {tarih}", on_click=lambda: start_mod(Mod.TARIH))
+            tarih_dugme.props("size=lg color=primary")
+            saat_dugme = ui.button(f"Saat: {saat}", on_click=lambda: start_mod(Mod.SAAT))
+            saat_dugme.props("size=lg color=primary")
+
+        def guncelle(durum: ScreenState) -> None:
+            t, h = saat_degerleri(durum)
+            tarih_dugme.set_text(f"Tarih: {t}")
+            saat_dugme.set_text(f"Saat: {h}")
+
+        live.append(guncelle)
 
         def uygula() -> None:
-            naive = datetime.strptime(f"{tarih} {saat}", "%Y-%m-%d %H:%M")
+            t, h = saat_degerleri(core.screen)
+            naive = datetime.strptime(f"{t} {h}", "%Y-%m-%d %H:%M")
             typing.tarih = None
             typing.saat = None
             core.handle(SaatAyarlandi(naive.astimezone()))
@@ -312,32 +398,48 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         typing.buffer = ""
         core.handle(AdSoyadGirildi(ad))
 
-    def keypad(on_submit: Callable[[], None], submit_label: str, klavye: Klavye) -> None:
-        ui.label(typing.buffer or " ").classes("text-5xl h-14 font-mono")
+    def keypad(
+        on_submit: Callable[[], None], submit_label: str, klavye: Klavye, mask: bool = False
+    ) -> None:
+        typing.mask = mask
+        if typing.hata:
+            ui.label(typing.hata).classes("text-2xl font-bold text-red-400")
+        typing.label = ui.label(buffer_text()).classes("text-5xl h-14 font-mono")
         rows = {
             Klavye.RAKAM: ("123", "456", "789"),
             Klavye.TURKCE: TR_KEYS,
             Klavye.TURKCE_GENIS: TR_GENIS_KEYS,
             Klavye.NESNE: NESNE_KEYS,
         }[klavye]
+        key_classes = "w-16 h-14 text-2xl min-h-14"
         for row in rows:
             with ui.row().classes("gap-2"):
                 for ch in row:
-                    ui.button(ch, on_click=lambda c=ch: press(c)).props("size=lg color=slate-7")
+                    ui.button(ch, on_click=lambda c=ch: press(c)).props("color=slate-7").classes(
+                        key_classes
+                    )
         with ui.row().classes("gap-2"):
             if klavye is Klavye.RAKAM:
-                ui.button("0", on_click=lambda: press("0")).props("size=lg color=slate-7")
+                ui.button("0", on_click=lambda: press("0")).props("color=slate-7").classes(
+                    key_classes
+                )
             elif klavye is not Klavye.NESNE:
-                ui.button("Boşluk", on_click=lambda: press(" ")).props("size=lg color=slate-7")
-            ui.button("Sil", on_click=back).props("size=lg color=warning")
-            ui.button("Vazgeç", on_click=clear_input).props("size=lg flat")
-            ui.button(submit_label, on_click=on_submit).props("size=lg color=positive")
+                ui.button("Boşluk", on_click=lambda: press(" ")).props("color=slate-7").classes(
+                    "w-28 h-14 text-xl min-h-14"
+                )
+            wide = "h-14 text-xl min-h-14 min-w-24"
+            ui.button("Sil", on_click=back).props("color=warning").classes(wide)
+            ui.button("Vazgeç", on_click=clear_input).props("flat").classes(wide)
+            ui.button(submit_label, on_click=on_submit).props("color=positive").classes(wide)
 
     def render(state: ScreenState, force: bool = False) -> None:
-        key = (state.ekran, state.mesaj, state.toplam_pil, typing.mod, typing.buffer, state)
+        # Fields the panel never draws (clock, message, total) stay out of the key, so the
+        # panel is rebuilt only when what it shows changes; the typed buffer never rebuilds it.
+        key = (replace(state, simdi=None, mesaj=None, toplam_pil=0), typing.mod)
         if not force and shown and shown[0] == key:
             return
         shown[:] = [key]
+        live.clear()
         panel.clear()
         with panel:
             match state.ekran:
@@ -352,14 +454,19 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                             "Bu ben değilim", on_click=lambda: core.handle(BenDegilim())
                         ).props("size=xl color=negative")
                 case Ekran.AD_GIRIS:
-                    ui.label("Yeni kayıt: adın ve soyadın").classes("text-3xl")
+                    ui.label(f"Okul no: {state.okul_no} - adın ve soyadın").classes("text-3xl")
                     keypad(submit_ad, "Tamam", Klavye.TURKCE)
                 case Ekran.KAYIT_ONAY:
-                    ui.label("Bilgilerini onayla").classes("text-6xl font-bold")
-                    ui.label(f"{state.ogrenci_ad_soyad}").classes("text-5xl")
-                    ui.button("Bilgilerini onayla", on_click=lambda: core.handle(Onayla())).props(
-                        "size=xl color=positive"
-                    )
+                    ui.label("Bilgilerin doğru mu?").classes("text-4xl font-bold")
+                    ui.label(f"Okul no: {state.okul_no}").classes("text-7xl font-bold")
+                    ui.label(f"{state.ogrenci_ad_soyad}").classes("text-6xl")
+                    with ui.row().classes("gap-4"):
+                        ui.button(
+                            "Bilgilerini onayla", on_click=lambda: core.handle(Onayla())
+                        ).props("size=xl color=positive")
+                        ui.button("Düzelt", on_click=lambda: core.handle(YaziyiDuzelt())).props(
+                            "size=xl color=primary"
+                        )
                 case Ekran.OTURUM:
                     ui.label(f"{state.ogrenci_ad_soyad}").classes("text-4xl font-bold")
                     if state.puan_eklendi:
@@ -369,17 +476,21 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         "size=xl color=primary"
                     )
                 case Ekran.KURULUM_PIN:
-                    ui.label("İlk kurulum: yönetici PIN'i belirle (4-8 rakam)").classes("text-3xl")
-                    keypad(submit_kurulum_pin, "Tamam", Klavye.RAKAM)
-                case Ekran.KURULUM_SAAT:
-                    ui.label("İlk kurulum: tarih ve saati ayarla").classes("text-3xl")
-                    saat_formu(state)
+                    ui.label(
+                        "İlk kurulum: PIN'i tekrar gir"
+                        if typing.pin_ilk is not None
+                        else "İlk kurulum: yönetici PIN'i belirle (4-8 rakam)"
+                    ).classes("text-3xl")
+                    keypad(submit_kurulum_pin, "Tamam", Klavye.RAKAM, mask=True)
                 case Ekran.KURULUM_SAAT | Ekran.YONETICI if typing.mod is Mod.TARIH:
                     ui.label("Tarih: YYYYAAGG (örn. 20260302)").classes("text-3xl")
                     keypad(submit_tarih, "Tamam", Klavye.RAKAM)
                 case Ekran.KURULUM_SAAT | Ekran.YONETICI if typing.mod is Mod.SAAT:
                     ui.label("Saat: SSDD (örn. 0930)").classes("text-3xl")
                     keypad(submit_saat, "Tamam", Klavye.RAKAM)
+                case Ekran.KURULUM_SAAT:
+                    ui.label("İlk kurulum: tarih ve saati ayarla").classes("text-3xl")
+                    saat_formu(state)
                 case Ekran.YONETICI if typing.mod is Mod.GEREKCE:
                     ui.label("İptal gerekçesi").classes("text-3xl")
                     keypad(submit_gerekce, "Tamam", Klavye.TURKCE_GENIS)
@@ -387,8 +498,12 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     ui.label("Nesne kimliği (harf, rakam, - veya _)").classes("text-3xl")
                     keypad(submit_nesne_id, "Tamam", Klavye.NESNE)
                 case Ekran.YONETICI if typing.mod is Mod.YENI_PIN:
-                    ui.label("Yeni PIN (4-8 rakam)").classes("text-3xl")
-                    keypad(submit_yeni_pin, "Kaydet", Klavye.RAKAM)
+                    ui.label(
+                        "Yeni PIN'i tekrar gir"
+                        if typing.pin_ilk is not None
+                        else "Yeni PIN (4-8 rakam)"
+                    ).classes("text-3xl")
+                    keypad(submit_yeni_pin, "Kaydet", Klavye.RAKAM, mask=True)
                 case Ekran.YONETICI if typing.mod is Mod.SINIR:
                     ui.label("Günlük puan sınırı (öğrenci başına)").classes("text-3xl")
                     keypad(submit_sinir, "Kaydet", Klavye.RAKAM)
@@ -460,9 +575,12 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                                 on_click=lambda _, i=atim.id: core.handle(SikismaOnayla(i)),
                             ).props("color=positive")
                     with ui.row().classes("gap-4"):
-                        ui.button("Kapat", on_click=lambda: core.handle(Kapat())).props(
-                            "size=lg color=negative"
-                        )
+                        if typing.onay == "kapat":
+                            onay_satiri(lambda: core.handle(Kapat()))
+                        else:
+                            ui.button("Kapat", on_click=lambda: onay_iste("kapat")).props(
+                                "size=lg color=negative"
+                            )
                         ui.button("Çık", on_click=lambda: core.handle(YoneticidenCik())).props(
                             "size=lg flat"
                         )
@@ -471,7 +589,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     keypad(submit_numara, "Tamam", Klavye.RAKAM)
                 case Ekran.ANA if typing.mod is Mod.ADMIN_PIN:
                     ui.label("Yönetici PIN'i").classes("text-3xl")
-                    keypad(submit_admin_pin, "Giriş", Klavye.RAKAM)
+                    keypad(submit_admin_pin, "Giriş", Klavye.RAKAM, mask=True)
                 case Ekran.ANA:
                     ui.button(
                         "Puan için numaranı gir", on_click=lambda: start_mod(Mod.NUMARA)
@@ -494,6 +612,8 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
     def start_mod(mod: Mod, buffer: str = "") -> None:
         typing.mod = mod
         typing.buffer = buffer
+        typing.onay = None
+        reset_pin()
         render(core.screen, force=True)
 
     def refresh() -> None:
@@ -503,9 +623,18 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
             core.handle(result)
         state = core.screen
         render(state)
+        for guncelle in live:
+            guncelle(state)
         total.set_text(str(state.toplam_pil))
+        home = state.ekran is Ekran.ANA and typing.mod is None
+        battery_box.set_visibility(home or state.ekran is Ekran.OTURUM)
         idle = "Pil atabilirsin" if state.ekran in (Ekran.ANA, Ekran.OTURUM) else ""
-        status.set_text(state.mesaj or idle)
+        status.set_text(state.mesaj or idle or " ")
+        status.classes(
+            replace="bg-amber-400 text-slate-900"
+            if state.mesaj
+            else "bg-slate-800 text-emerald-300"
+        )
         mock_info.set_text(f"[mock] tabla: {hardware.tray.name} | sallama: {hardware.shakes}")
 
     cover_open = [False]

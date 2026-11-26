@@ -37,6 +37,7 @@ from pilmatik.core.events import (
     Tick,
     TrayPosition,
     VeriToplamaBaslat,
+    YaziyiDuzelt,
     YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
@@ -311,9 +312,11 @@ class Pilmatik:
             puan = self._store.donem_puani(ogrenci.okul_no)
             return ScreenState(Ekran.KIMLIK_ONAY, None, toplam, ogrenci.ad_soyad, puan)
         if isinstance(giris, _AdGiris):
-            return ScreenState(Ekran.AD_GIRIS, None, toplam)
+            return ScreenState(Ekran.AD_GIRIS, None, toplam, okul_no=giris.okul_no)
         if isinstance(giris, _KayitOnay):
-            return ScreenState(Ekran.KAYIT_ONAY, None, toplam, giris.ad_soyad, 0)
+            return ScreenState(
+                Ekran.KAYIT_ONAY, None, toplam, giris.ad_soyad, 0, okul_no=giris.okul_no
+            )
         if self._oturum is not None:
             puan = self._store.donem_puani(self._oturum.okul_no)
             return ScreenState(
@@ -660,6 +663,8 @@ class Pilmatik:
                 self._on_onayla()
             case BenDegilim():
                 self._on_ben_degilim()
+            case YaziyiDuzelt():
+                self._on_yaziyi_duzelt()
             case Bitir():
                 self._on_bitir()
             case PinBelirlendi(pin):
@@ -782,6 +787,11 @@ class Pilmatik:
             ogrenci = Ogrenci(giris.okul_no, giris.ad_soyad, self._clock.now())
             self._store.kaydet_ogrenci(ogrenci)
             self._open_session(ogrenci)
+
+    def _on_yaziyi_duzelt(self) -> None:
+        if isinstance(self._giris, _KayitOnay):
+            self._touch()
+            self._giris = _AdGiris(self._giris.okul_no)
 
     def _on_ben_degilim(self) -> None:
         if isinstance(self._giris, _KimlikOnay):

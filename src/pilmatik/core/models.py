@@ -109,6 +109,7 @@ class ScreenState:
     veri_sinif: Etiket | None = None
     veri_nesne_id: str | None = None
     veri_atim_sayisi: int = 0
+    okul_no: str | None = None
 
 
 @dataclass(frozen=True)

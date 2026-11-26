@@ -72,6 +72,11 @@ class Onayla:
 
 
 @dataclass(frozen=True)
+class YaziyiDuzelt:
+    """ "Düzelt" on the registration confirmation: back to name entry, nothing saved."""
+
+
+@dataclass(frozen=True)
 class BenDegilim:
     """ "Bu ben değilim": abandon the sign-in without opening a session."""
 
@@ -201,6 +206,7 @@ Event = (
     | AdSoyadGirildi
     | Onayla
     | BenDegilim
+    | YaziyiDuzelt
     | Bitir
     | KapakDegisti
     | PinBelirlendi
