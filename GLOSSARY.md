@@ -12,6 +12,10 @@ _Avoid_: Kullanıcı
 Yönetici ekranına PIN ile giren ve bakım kapağının kilidini açan yetkili.
 _Avoid_: Admin, yönetici (kişi için)
 
+**Yapımcı**:
+Pilmatik'in parçalarını basan, birleştiren ve deneyen kişi (öğrenci ya da geliştirici).
+_Avoid_: Üretici
+
 ## Cihaz
 
 **Pilmatik**:
