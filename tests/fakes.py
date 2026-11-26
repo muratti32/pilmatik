@@ -12,6 +12,9 @@ class FakeClock:
     def now(self) -> datetime:
         return self._now
 
+    def set_now(self, moment: datetime) -> None:
+        self._now = moment
+
     def advance(self, seconds: float) -> None:
         self._now += timedelta(seconds=seconds)
 
@@ -37,3 +40,11 @@ class FakeCamera:
 
 def frames(label: Etiket, confidence: float = 0.95, count: int = 5) -> tuple[FrameResult, ...]:
     return tuple(FrameResult(label, confidence) for _ in range(count))
+
+
+class FakeSistem:
+    def __init__(self) -> None:
+        self.kapat_calls = 0
+
+    def kapat(self) -> None:
+        self.kapat_calls += 1

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 
 
@@ -84,6 +85,44 @@ class Bitir:
     """The student ends the session."""
 
 
+@dataclass(frozen=True)
+class PinBelirlendi:
+    """First-boot setup: the teacher chose the admin PIN."""
+
+    pin: str
+
+
+@dataclass(frozen=True)
+class SaatAyarlandi:
+    """Date and time chosen on the setup or admin screen; `zaman` must be timezone-aware."""
+
+    zaman: datetime
+
+
+@dataclass(frozen=True)
+class YoneticiGirisi:
+    """A PIN was typed to open the admin screen."""
+
+    pin: str
+
+
+@dataclass(frozen=True)
+class PinDegistirildi:
+    """Admin screen: replace the PIN."""
+
+    yeni_pin: str
+
+
+@dataclass(frozen=True)
+class YoneticidenCik:
+    """Leave the admin screen."""
+
+
+@dataclass(frozen=True)
+class Kapat:
+    """Admin screen "Kapat": shut the device down cleanly."""
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -94,4 +133,10 @@ Event = (
     | BenDegilim
     | Bitir
     | KapakDegisti
+    | PinBelirlendi
+    | SaatAyarlandi
+    | YoneticiGirisi
+    | PinDegistirildi
+    | YoneticidenCik
+    | Kapat
 )

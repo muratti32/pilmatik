@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
+from nicegui import app, ui
 from nicegui import events as ng_events
-from nicegui import ui
 
-from pilmatik.adapters.mock import MockCamera, MockHardware
+from pilmatik.adapters.mock import MockCamera, MockHardware, MockSistem
 from pilmatik.adapters.sqlite_store import SqliteStore
 from pilmatik.adapters.system_clock import SystemClock
 from pilmatik.core.events import (
@@ -18,11 +19,17 @@ from pilmatik.core.events import (
     Bitir,
     Etiket,
     KapakDegisti,
+    Kapat,
     NumaraGirildi,
     Onayla,
+    PinBelirlendi,
+    PinDegistirildi,
+    SaatAyarlandi,
     Sensor,
     SensorEdge,
     Tick,
+    YoneticidenCik,
+    YoneticiGirisi,
 )
 from pilmatik.core.models import Ekran, ScreenState
 from pilmatik.core.pilmatik import Pilmatik
@@ -52,7 +59,7 @@ class Input:
     """Local, rule-free typing buffer of the on-screen keypad/keyboard."""
 
     def __init__(self) -> None:
-        self.numara_modu = False
+        self.mod: str | None = None  # "numara" | "admin_pin" | "yeni_pin"
         self.buffer = ""
 
 
@@ -87,14 +94,41 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
 
     def clear_input() -> None:
         typing.buffer = ""
-        typing.numara_modu = False
+        typing.mod = None
         render(core.screen, force=True)
 
-    def submit_numara() -> None:
-        okul_no = typing.buffer
+    def take_buffer() -> str:
+        value = typing.buffer
         typing.buffer = ""
-        typing.numara_modu = False
-        core.handle(NumaraGirildi(okul_no))
+        typing.mod = None
+        return value
+
+    def submit_numara() -> None:
+        core.handle(NumaraGirildi(take_buffer()))
+
+    def submit_admin_pin() -> None:
+        core.handle(YoneticiGirisi(take_buffer()))
+
+    def submit_yeni_pin() -> None:
+        core.handle(PinDegistirildi(take_buffer()))
+
+    def submit_kurulum_pin() -> None:
+        core.handle(PinBelirlendi(take_buffer()))
+
+    def saat_formu(state: ScreenState) -> None:
+        simdi = (state.simdi or datetime.now().astimezone()).astimezone()
+        tarih = ui.input("Tarih (YYYY-AA-GG)", value=simdi.strftime("%Y-%m-%d"))
+        saat = ui.input("Saat (SS:DD)", value=simdi.strftime("%H:%M"))
+
+        def uygula() -> None:
+            try:
+                naive = datetime.strptime(f"{tarih.value} {saat.value}", "%Y-%m-%d %H:%M")
+            except ValueError:
+                ui.notify("Tarih veya saat okunamadı", type="negative")
+                return
+            core.handle(SaatAyarlandi(naive.astimezone()))
+
+        ui.button("Saati kaydet", on_click=uygula).props("size=lg color=positive")
 
     def submit_ad() -> None:
         ad = typing.buffer
@@ -118,7 +152,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
             ui.button(submit_label, on_click=on_submit).props("size=lg color=positive")
 
     def render(state: ScreenState, force: bool = False) -> None:
-        key = (state, typing.numara_modu, typing.buffer)
+        key = (state.ekran, state.mesaj, state.toplam_pil, typing.mod, typing.buffer, state)
         if not force and shown and shown[0] == key:
             return
         shown[:] = [key]
@@ -152,18 +186,46 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     ui.button("Bitir", on_click=lambda: core.handle(Bitir())).props(
                         "size=xl color=primary"
                     )
-                case Ekran.ANA if typing.numara_modu:
+                case Ekran.KURULUM_PIN:
+                    ui.label("İlk kurulum: yönetici PIN'i belirle (4-8 rakam)").classes("text-3xl")
+                    keypad(submit_kurulum_pin, "Tamam", digits=True)
+                case Ekran.KURULUM_SAAT:
+                    ui.label("İlk kurulum: tarih ve saati ayarla").classes("text-3xl")
+                    saat_formu(state)
+                case Ekran.YONETICI if typing.mod == "yeni_pin":
+                    ui.label("Yeni PIN (4-8 rakam)").classes("text-3xl")
+                    keypad(submit_yeni_pin, "Kaydet", digits=True)
+                case Ekran.YONETICI:
+                    ui.label("Yönetici ekranı").classes("text-4xl font-bold")
+                    ui.button("PIN değiştir", on_click=lambda: start_mod("yeni_pin")).props(
+                        "size=lg color=primary"
+                    )
+                    saat_formu(state)
+                    with ui.row().classes("gap-4"):
+                        ui.button("Kapat", on_click=lambda: core.handle(Kapat())).props(
+                            "size=lg color=negative"
+                        )
+                        ui.button("Çık", on_click=lambda: core.handle(YoneticidenCik())).props(
+                            "size=lg flat"
+                        )
+                case Ekran.ANA if typing.mod == "numara":
                     ui.label("Okul numaranı gir").classes("text-3xl")
                     keypad(submit_numara, "Tamam", digits=True)
+                case Ekran.ANA if typing.mod == "admin_pin":
+                    ui.label("Yönetici PIN'i").classes("text-3xl")
+                    keypad(submit_admin_pin, "Giriş", digits=True)
                 case Ekran.ANA:
-                    ui.button("Puan için numaranı gir", on_click=start_numara).props(
+                    ui.button("Puan için numaranı gir", on_click=lambda: start_mod("numara")).props(
                         "size=xl color=primary"
+                    )
+                    ui.button("Yönetici", on_click=lambda: start_mod("admin_pin")).props(
+                        "size=sm flat"
                     )
                 case Ekran.SIKISMA | Ekran.BAKIMDA | Ekran.HAZNE_DOLU:
                     pass
 
-    def start_numara() -> None:
-        typing.numara_modu = True
+    def start_mod(mod: str) -> None:
+        typing.mod = mod
         render(core.screen, force=True)
 
     def refresh() -> None:
@@ -208,7 +270,7 @@ def main() -> None:
     db_path = Path(os.environ.get("PILMATIK_DB", "pilmatik.db"))
     hardware = MockHardware()
     camera = MockCamera()
-    core = Pilmatik(hardware, camera, SystemClock(), SqliteStore(db_path))
+    core = Pilmatik(hardware, camera, SystemClock(), SqliteStore(db_path), MockSistem(app.shutdown))
 
     @ui.page("/")
     def index() -> None:

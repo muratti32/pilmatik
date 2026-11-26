@@ -13,15 +13,22 @@ from pilmatik.core.events import (
     Event,
     FrameResult,
     KapakDegisti,
+    Kapat,
     NumaraGirildi,
     Onayla,
+    PinBelirlendi,
+    PinDegistirildi,
+    SaatAyarlandi,
     Sensor,
     SensorEdge,
     Tick,
     TrayPosition,
+    YoneticidenCik,
+    YoneticiGirisi,
 )
 from pilmatik.core.models import Atim, AtimSonucu, Ayarlar, Ekran, Ogrenci, ScreenState
-from pilmatik.core.ports import Camera, Clock, Hardware, Store
+from pilmatik.core.pin import gecerli_pin, ozet_uret, pin_dogru
+from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store
 
 __all__ = ["Ekran", "Pilmatik", "ScreenState"]
 
@@ -29,6 +36,12 @@ MSG_REJECTED = "Bu kabul edilmiyor"
 MSG_NOT_ME = "Öğretmenine başvur"
 MSG_BAKIMDA = "Bakımda"
 MSG_HAZNE_DOLU = "Hazne dolu"
+MSG_YANLIS_PIN = "Yanlış PIN"
+MSG_PIN_BICIMI = "PIN 4-8 haneli rakam olmalı"
+MSG_SAAT_GECERSIZ = "Geçersiz tarih/saat"
+
+KEY_PIN = "pin_ozeti"
+KEY_SAAT = "saat_ayarlandi"
 
 
 class Karar(Enum):
@@ -118,12 +131,14 @@ class Pilmatik:
         camera: Camera,
         clock: Clock,
         store: Store,
+        sistem: Sistem,
         ayarlar: Ayarlar | None = None,
     ) -> None:
         self._hardware = hardware
         self._camera = camera
         self._clock = clock
         self._store = store
+        self._sistem = sistem
         self._ayarlar = ayarlar or Ayarlar()
         self._state: _State = _Ready()
         self._ir1_blocked = False
@@ -135,11 +150,19 @@ class Pilmatik:
         self._oturum: Ogrenci | None = None
         self._puan_eklendi = False
         self._idle_deadline = clock.now()
+        self._yonetici = False
+        self._yonetici_deadline = clock.now()
         hardware.move_tray(TrayPosition.CENTER)
 
     @property
     def screen(self) -> ScreenState:
         toplam = self._store.toplam_pil_sayisi()
+        adim = self._kurulum_adimi()
+        if adim is Ekran.KURULUM_PIN:
+            return ScreenState(adim, self._message, toplam)
+        if adim is Ekran.KURULUM_SAAT or self._yonetici:
+            ekran = adim or Ekran.YONETICI
+            return ScreenState(ekran, self._message, toplam, simdi=self._clock.now())
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
         if isinstance(self._state, _Bakimda):
@@ -161,6 +184,80 @@ class Pilmatik:
                 Ekran.OTURUM, self._message, toplam, self._oturum.ad_soyad, puan, self._puan_eklendi
             )
         return ScreenState(Ekran.ANA, self._message, toplam)
+
+    def _kurulum_adimi(self) -> Ekran | None:
+        """The first-boot step still open, or None once PIN and clock are both set."""
+        if self._store.ayar_oku(KEY_PIN) is None:
+            return Ekran.KURULUM_PIN
+        if self._store.ayar_oku(KEY_SAAT) is None:
+            return Ekran.KURULUM_SAAT
+        return None
+
+    def _say(self, mesaj: str) -> None:
+        self._message = mesaj
+        self._message_until = self._after(self._ayarlar.message_s)
+
+    def _on_pin_belirlendi(self, pin: str) -> None:
+        if self._kurulum_adimi() is not Ekran.KURULUM_PIN:
+            return
+        if not gecerli_pin(pin):
+            self._say(MSG_PIN_BICIMI)
+            return
+        self._store.ayar_yaz(KEY_PIN, ozet_uret(pin, self._ayarlar.pin_scrypt_n))
+        self._message = None
+
+    def _on_saat(self, zaman: datetime) -> None:
+        if self._kurulum_adimi() not in (None, Ekran.KURULUM_SAAT):
+            return
+        if self._kurulum_adimi() is None and not self._yonetici:
+            return
+        if zaman.tzinfo is None:
+            self._say(MSG_SAAT_GECERSIZ)
+            return
+        self._clock.set_now(zaman)
+        self._store.ayar_yaz(KEY_SAAT, "1")
+        # deadlines were computed on the old time; restart them on the new one
+        self._tray_busy_until = self._clock.now()
+        self._message = None
+        self._touch()
+        self._touch_yonetici()
+
+    def _on_yonetici_giris(self, pin: str) -> None:
+        if (
+            self._kurulum_adimi() is not None
+            or self._yonetici
+            or self._oturum is not None
+            or self._giris is not None
+        ):
+            return
+        ozet = self._store.ayar_oku(KEY_PIN)
+        if ozet is not None and pin_dogru(pin, ozet):
+            self._yonetici = True
+            self._message = None
+            self._touch_yonetici()
+        else:
+            self._say(MSG_YANLIS_PIN)
+
+    def _on_pin_degistirildi(self, yeni_pin: str) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if not gecerli_pin(yeni_pin):
+            self._say(MSG_PIN_BICIMI)
+            return
+        self._store.ayar_yaz(KEY_PIN, ozet_uret(yeni_pin, self._ayarlar.pin_scrypt_n))
+        self._message = None
+
+    def _on_yonetici_cik(self) -> None:
+        self._yonetici = False
+        self._message = None
+
+    def _on_kapat(self) -> None:
+        if self._yonetici:
+            self._sistem.kapat()
+
+    def _touch_yonetici(self) -> None:
+        self._yonetici_deadline = self._after(self._ayarlar.yonetici_idle_s)
 
     def handle(self, event: Event) -> None:
         match event:
@@ -186,6 +283,18 @@ class Pilmatik:
                 self._on_ben_degilim()
             case Bitir():
                 self._close_session()
+            case PinBelirlendi(pin):
+                self._on_pin_belirlendi(pin)
+            case SaatAyarlandi(zaman):
+                self._on_saat(zaman)
+            case YoneticiGirisi(pin):
+                self._on_yonetici_giris(pin)
+            case PinDegistirildi(yeni_pin):
+                self._on_pin_degistirildi(yeni_pin)
+            case YoneticidenCik():
+                self._on_yonetici_cik()
+            case Kapat():
+                self._on_kapat()
             case _:
                 pass
 
@@ -201,8 +310,13 @@ class Pilmatik:
             self._touch()
 
     def _on_numara(self, okul_no: str) -> None:
-        if self._oturum is not None or not okul_no or self._state_blocks_signin():
-            return
+        if (
+            self._oturum is not None
+            or not okul_no
+            or self._state_blocks_signin()
+            or self._kurulum_adimi() is not None
+            or self._yonetici
+        ):
             return
         self._touch()
         ogrenci = self._store.ogrenci_bul(okul_no)
@@ -252,6 +366,8 @@ class Pilmatik:
             self._start_decision()
 
     def _start_decision(self) -> None:
+        if self._kurulum_adimi() is not None or self._yonetici:
+            return  # no normal use until setup is done; the tray stays still on the admin screen
         self._message = None
         self._puan_eklendi = False
         self._state = _Deciding(1, self._after(self._ayarlar.decision_timeout_s))
@@ -290,6 +406,8 @@ class Pilmatik:
         now = self._clock.now()
         if self._message is not None and now >= self._message_until:
             self._message = None
+        if self._yonetici and now >= self._yonetici_deadline:
+            self._on_yonetici_cik()
         state = self._state
         if not isinstance(state, _Ready):
             self._touch()  # the idle timer stands still while a throw is processed

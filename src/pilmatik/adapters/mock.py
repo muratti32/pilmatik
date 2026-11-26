@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from pilmatik.core.events import ClassificationResult, Etiket, FrameResult, TrayPosition
 
 
@@ -33,3 +35,13 @@ class MockCamera:
         self._pending = False
         frames = tuple(FrameResult(self.next_label, 0.95) for _ in range(5))
         return ClassificationResult(frames)
+
+
+class MockSistem:
+    """Mock "Kapat": stops the app (the real adapter would shut the Pi down)."""
+
+    def __init__(self, stop_app: Callable[[], None]) -> None:
+        self._stop_app = stop_app
+
+    def kapat(self) -> None:
+        self._stop_app()

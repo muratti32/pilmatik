@@ -35,6 +35,9 @@ class Ekran(Enum):
     OTURUM = "oturum"
     BAKIMDA = "bakimda"
     HAZNE_DOLU = "hazne_dolu"
+    KURULUM_PIN = "kurulum_pin"
+    KURULUM_SAAT = "kurulum_saat"
+    YONETICI = "yonetici"
 
 
 @dataclass(frozen=True)
@@ -47,6 +50,7 @@ class ScreenState:
     ogrenci_ad_soyad: str | None = None
     donem_puani: int | None = None
     puan_eklendi: bool = False
+    simdi: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -65,3 +69,5 @@ class Ayarlar:
     reject_hold_s: float = 1.0
     message_s: float = 5.0
     oturum_idle_s: float = 45.0
+    yonetici_idle_s: float = 120.0
+    pin_scrypt_n: int = 2**14

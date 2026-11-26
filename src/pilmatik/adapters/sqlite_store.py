@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS ogrenci (
     ad_soyad TEXT NOT NULL,
     kayit_zamani TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ayar (
+    anahtar TEXT NOT NULL PRIMARY KEY,
+    deger TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS atim (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     zaman TEXT NOT NULL,
@@ -88,3 +92,16 @@ class SqliteStore:
             (okul_no,),
         ).fetchone()[0]
         return count
+
+    def ayar_oku(self, anahtar: str) -> str | None:
+        row = self._db.execute("SELECT deger FROM ayar WHERE anahtar = ?", (anahtar,)).fetchone()
+        value: str | None = None if row is None else row[0]
+        return value
+
+    def ayar_yaz(self, anahtar: str, deger: str) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO ayar (anahtar, deger) VALUES (?, ?)"
+                " ON CONFLICT (anahtar) DO UPDATE SET deger = excluded.deger",
+                (anahtar, deger),
+            )

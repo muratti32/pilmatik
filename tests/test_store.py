@@ -50,3 +50,19 @@ def test_student_number_is_unique_and_not_empty(tmp_path: Path) -> None:
             )
     finally:
         store.close()
+
+
+def test_settings_roundtrip_overwrite_and_persist(tmp_path: Path) -> None:
+    path = tmp_path / "p.db"
+    store = SqliteStore(path)
+    try:
+        assert store.ayar_oku("gunluk_sinir") is None
+        store.ayar_yaz("gunluk_sinir", "30")
+        store.ayar_yaz("gunluk_sinir", "25")
+    finally:
+        store.close()
+    reopened = SqliteStore(path)
+    try:
+        assert reopened.ayar_oku("gunluk_sinir") == "25"
+    finally:
+        reopened.close()
