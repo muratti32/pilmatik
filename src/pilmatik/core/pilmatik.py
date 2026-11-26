@@ -33,6 +33,7 @@ from pilmatik.core.events import (
     SupheliEsikDegistirildi,
     Tick,
     TrayPosition,
+    YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
@@ -63,6 +64,9 @@ MSG_SINIR = "Bugünkü puan sınırına ulaştın, pilin yine de toplandı"
 MSG_USB_YOK = "USB bellek takılı değil"
 MSG_RAPOR_YAZILDI = "Rapor USB belleğe yazıldı"
 MSG_RAPOR_HATA = "Rapor yazılamadı"
+MSG_YEDEK_YAZILDI = "Yedek USB belleğe yazıldı"
+MSG_YEDEK_HATA = "Yedek yazılamadı"
+MSG_YEDEK_GECE_YOK = "Gece yedeği alınamadı: USB bellek takılı değil"
 MSG_YENI_DONEM = "Yeni dönem başlatıldı"
 MSG_OGRENCI_YOK = "Öğrenci bulunamadı"
 MSG_GEREKCE = "İptal için gerekçe yaz"
@@ -71,6 +75,8 @@ MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
 MSG_ESIK_GECERSIZ = "Şüpheli eşiği: adet en az 2, aralık 0'dan büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
+KEY_SON_YEDEK = "son_yedek_zamani"
+KEY_YEDEK_UYARI = "yedek_uyari"
 KEY_SAAT = "saat_ayarlandi"
 KEY_GUNLUK_SINIR = "gunluk_sinir"
 KEY_SUPHELI_ADET = "supheli_adet"
@@ -193,6 +199,7 @@ class Pilmatik:
         self._yonetici = False
         self._secili: str | None = None
         self._yonetici_deadline = clock.now()
+        self._yedek_son_deneme: datetime | None = None
         hardware.move_tray(TrayPosition.CENTER)
 
     @property
@@ -224,6 +231,9 @@ class Pilmatik:
                 ),
                 supheli_adet=self._supheli_adet(),
                 supheli_aralik_s=self._supheli_aralik_s(),
+                usb_takili=self._usb.takili(),
+                yedek_uyari=self._store.ayar_oku(KEY_YEDEK_UYARI) or None,
+                son_yedek=self._son_yedek(),
             )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
@@ -433,6 +443,64 @@ class Pilmatik:
             return
         self._say(MSG_RAPOR_YAZILDI)
 
+    def _on_yedek(self) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if not self._usb.takili():
+            self._say(MSG_USB_YOK)
+            return
+        now = self._clock.now()
+        try:
+            self._usb.yaz(f"pilmatik-yedek-{now:%Y-%m-%d_%H%M}.db", self._store.yedek())
+        except OSError as hata:
+            self._say(f"{MSG_YEDEK_HATA}: {hata.strerror or hata}")
+            return
+        self._yedek_basarili(now)
+        self._say(MSG_YEDEK_YAZILDI)
+
+    def _yedek_basarili(self, now: datetime) -> None:
+        self._store.ayar_yaz(KEY_SON_YEDEK, now.isoformat())
+        self._store.ayar_yaz(KEY_YEDEK_UYARI, "")
+        self._yedek_son_deneme = None
+
+    def _son_yedek(self) -> datetime | None:
+        deger = self._store.ayar_oku(KEY_SON_YEDEK)
+        return None if deger is None else datetime.fromisoformat(deger)
+
+    def _gece_yedegi(self, now: datetime) -> None:
+        """Nightly backup: due once the latest scheduled hour passed without a later backup.
+
+        A device that was off or ticked rarely catches up on its next tick, once; a failed
+        attempt is retried after `yedek_tekrar_s` and its warning stays until a success."""
+        if self._kurulum_adimi() is not None:
+            return
+        plan = now.replace(hour=self._ayarlar.yedek_saat, minute=0, second=0, microsecond=0)
+        if plan > now:
+            plan -= timedelta(days=1)
+        son = self._son_yedek()
+        if son is not None and son >= plan:
+            return
+        deneme = self._yedek_son_deneme
+        if deneme is not None and deneme <= now < deneme + timedelta(
+            seconds=self._ayarlar.yedek_tekrar_s
+        ):  # a clock set backwards must not stall retries
+            return
+        self._yedek_son_deneme = now
+        try:
+            if not self._usb.takili():
+                self._yedek_uyari(MSG_YEDEK_GECE_YOK)
+                return
+            self._usb.yaz(f"pilmatik-yedek-{now:%Y-%m-%d}.db", self._store.yedek())
+        except OSError as hata:
+            self._yedek_uyari(f"Gece yedeği alınamadı: {hata.strerror or hata}")
+            return
+        self._yedek_basarili(now)
+
+    def _yedek_uyari(self, mesaj: str) -> None:
+        if self._store.ayar_oku(KEY_YEDEK_UYARI) != mesaj:
+            self._store.ayar_yaz(KEY_YEDEK_UYARI, mesaj)
+
     def _rapor_csv(self) -> bytes:
         """UTF-8 with BOM and ';' delimiter: what Turkish Excel opens without an import wizard."""
         out = io.StringIO(newline="")
@@ -502,6 +570,8 @@ class Pilmatik:
                 self._on_yeni_donem()
             case RaporAl():
                 self._on_rapor()
+            case YedekAl():
+                self._on_yedek()
             case OgrenciAra(okul_no):
                 self._on_ogrenci_ara(okul_no.strip())
             case AdSoyadDuzeltildi(ad_soyad):
@@ -666,6 +736,7 @@ class Pilmatik:
         if self._yonetici and now >= self._yonetici_deadline:
             self._on_yonetici_cik()
         self._check_hazne_dolu()
+        self._gece_yedegi(now)
         state = self._state
         if isinstance(state, _HazneDolu):
             self._tick_hazne_dolu(state, now)

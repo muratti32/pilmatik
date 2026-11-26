@@ -88,6 +88,9 @@ class ScreenState:
     supheli_kayitlari: tuple[Supheli, ...] = ()
     supheli_adet: int | None = None
     supheli_aralik_s: float | None = None
+    usb_takili: bool | None = None
+    yedek_uyari: str | None = None
+    son_yedek: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -114,3 +117,5 @@ class Ayarlar:
     supheli_adet: int = 3
     supheli_aralik_s: float = 5.0
     supheli_liste_siniri: int = 50
+    yedek_saat: int = 2
+    yedek_tekrar_s: float = 600.0

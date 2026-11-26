@@ -35,6 +35,7 @@ from pilmatik.core.events import (
     SikismaOnayla,
     SupheliEsikDegistirildi,
     Tick,
+    YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
@@ -312,6 +313,20 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         ui.label(
                             f"Hazne dolu - iade edilen nesne: {state.hazne_dolu_iade}"
                         ).classes("text-2xl text-red-600")
+                    if state.usb_takili is False:
+                        ui.label("USB bellek takılı değil - yedek alınamaz").classes(
+                            "text-2xl text-red-600"
+                        )
+                    if state.yedek_uyari:
+                        ui.label(state.yedek_uyari).classes("text-2xl text-red-600")
+                    ui.label(
+                        "Son yedek: "
+                        + (
+                            f"{state.son_yedek:%d.%m.%Y %H:%M}"
+                            if state.son_yedek
+                            else "hiç alınmadı"
+                        )
+                    ).classes("text-xl")
                     ui.button("PIN değiştir", on_click=lambda: start_mod("yeni_pin")).props(
                         "size=lg color=primary"
                     )
@@ -323,6 +338,9 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                             "Yeni dönem başlat", on_click=lambda: core.handle(YeniDonemBaslat())
                         ).props("size=lg color=primary")
                         ui.button("Rapor", on_click=lambda: core.handle(RaporAl())).props(
+                            "size=lg color=primary"
+                        )
+                        ui.button("Yedekle", on_click=lambda: core.handle(YedekAl())).props(
                             "size=lg color=primary"
                         )
                     saat_formu(state)

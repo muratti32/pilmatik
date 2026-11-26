@@ -148,6 +148,11 @@ class RaporAl:
 
 
 @dataclass(frozen=True)
+class YedekAl:
+    """Admin screen "Yedekle": copy the database to the USB stick now."""
+
+
+@dataclass(frozen=True)
 class OgrenciAra:
     """Admin screen: look a student up by school number to correct the record or cancel throws."""
 
@@ -197,6 +202,7 @@ Event = (
     | GunlukSinirDegistirildi
     | YeniDonemBaslat
     | RaporAl
+    | YedekAl
     | OgrenciAra
     | AdSoyadDuzeltildi
     | AtimlariIptalEt

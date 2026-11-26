@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -215,6 +216,16 @@ class SqliteStore:
         return [
             Supheli(datetime.fromisoformat(z), SupheliSebep(s), n, a, i) for z, s, n, a, i in rows
         ]
+
+    def yedek(self) -> bytes:
+        with tempfile.TemporaryDirectory() as dizin:
+            hedef = Path(dizin) / "yedek.db"
+            kopya = sqlite3.connect(hedef)
+            try:
+                self._db.backup(kopya)  # page-consistent even in WAL mode, unlike a file copy
+            finally:
+                kopya.close()
+            return hedef.read_bytes()
 
     def ayar_oku(self, anahtar: str) -> str | None:
         row = self._db.execute("SELECT deger FROM ayar WHERE anahtar = ?", (anahtar,)).fetchone()
