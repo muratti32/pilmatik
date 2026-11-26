@@ -628,12 +628,17 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         total.set_text(str(state.toplam_pil))
         home = state.ekran is Ekran.ANA and typing.mod is None
         battery_box.set_visibility(home or state.ekran is Ekran.OTURUM)
-        idle = "Pil atabilirsin" if state.ekran in (Ekran.ANA, Ekran.OTURUM) else ""
+        idle = (
+            "Pil atabilirsin"
+            if state.ekran in (Ekran.ANA, Ekran.OTURUM) and typing.mod is None
+            else ""
+        )
         status.set_text(state.mesaj or idle or " ")
+        uyari = "bg-amber-400 text-slate-900"
+        normal = "bg-slate-800 text-emerald-300"
         status.classes(
-            replace="bg-amber-400 text-slate-900"
-            if state.mesaj
-            else "bg-slate-800 text-emerald-300"
+            add=uyari if state.mesaj else normal,
+            remove=normal if state.mesaj else uyari,
         )
         mock_info.set_text(f"[mock] tabla: {hardware.tray.name} | sallama: {hardware.shakes}")
 
