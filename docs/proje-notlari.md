@@ -21,7 +21,7 @@ Ayrıntılı araştırmalar ve kaynaklar:
 | 3D yazıcı | **Zaxe X1**. Baskı hacmi 200×200×220 mm (⚠ üçüncü taraf kaynak, Zaxe sitesinde/menüde doğrulanmalı). |
 | Kamera | Raspberry Pi kamera; önerilen Camera Module 3, standart sürüm (NoIR değil) |
 | Kasa | Her şey 3D modellenip Zaxe yazıcıda basılacak |
-| Pil girişi | Pil içeri bir ray ile alınacak |
+| Pil girişi | Yarık ağız, eğimli ray ve üç konumlu devrilen tabla (ayrıntı: 3D tasarım bölümü) |
 | Aydınlatma | Pil bölmesi LED ile aydınlatılacak |
 | Algılama | IR sensör (break-beam önerildi) |
 | Güç | 220 V şebekeye takılı çalışır, pille/powerbank ile çalışmaz. Pi + ekran resmi 27 W USB-C adaptörden, servo + LED ayrı 5 V adaptörden beslenir. |
@@ -37,17 +37,19 @@ Ayrıntılı araştırmalar ve kaynaklar:
   - Veri, gerçek kutunun içinde çekilecek. Hedef: `pil` ~300+, `pil_degil` ~300+, `bos` ~100.
   - Karar kuralı: 5 karenin en az 4'ü `pil` ve her birinde güven ≥ %85.
 - **Hile önleme:**
-  - IR1 nesneyi algılar, kamera ve AI kararı verir.
-  - Onay gelirse servo kapak açılır. Gelmezse nesne iade ağzına gider.
-  - Puan ancak IR2 kutuya düşüşü görünce yazılır.
+  - Nesne raydan devrilen tablaya iner. Tabla 0°'de bekler, IR1 nesneyi görür.
+  - Kamera ve AI kararı verir: tabla +45° dönerse nesne haznede, −45° dönerse iade ağzına.
+  - Puan ancak IR2 hazneye düşüşü görünce yazılır.
 - **Veritabanı:**
   - `school_no TEXT NOT NULL UNIQUE`
   - `PRAGMA foreign_keys=ON`, WAL modu, `PRAGMA synchronous=FULL`
   - Puan, pil atım (olay) tablosundan hesaplanır.
   - Düzenli olarak USB belleğe yedek alınır.
 - **Servo:** MG90S. Donanım PWM ile GPIO12'den ya da PCA9685 kartıyla sürülecek. Yazılımsal PWM servoyu titretiyor.
-- **LED:** Işık dağıtılarak verilecek (difüzör/kubbe). PWM ile kısma yapılmayacak, LED tam açık yanacak. AO3400A MOSFET ile anahtarlanacak. Kameranın pozlaması ve beyaz ayarı sabitlenecek.
-- **IR:** Pull-up yalnızca 3.3 V'a bağlanacak, Pi 5'in pinleri 5 V'a dayanıklı değil. Sensör, pilin rayda yavaş kaydığı yere konacak.
+- **LED:** Işık dağıtılarak verilecek (difüzör/kubbe). PWM ile kısma yapılmayacak, LED tam açık yanacak. AO3400A MOSFET ile anahtarlanacak. Kameranın pozlaması, beyaz ayarı ve odağı sabitlenecek.
+- **Kamera odağı:** Standart Camera Module 3 en az 10 cm'den netler (Wide sürüm 5 cm). Otomatik odak kapatılır: `AfMode=Manual`, `LensPosition≈8.0` (dioptri, ~12.5 cm). Yoksa her pilde yeniden odaklanır ve gecikir.
+- **Kamera kablosu:** Kameranın kutusundan çıkan 15↔15 kablo Pi 5'e takılmaz. Ayrıca "Raspberry Pi 5 Camera Cable" (Standard–Mini, 22→15) alınacak, kasa içi yola göre 200 veya 300 mm. Ekran kablosu kamera için kullanılmaz; ikisi ayrı ürün (pin farkı birincil kaynakta doğrulanmadı ⚠).
+- **IR:** Pull-up yalnızca 3.3 V'a bağlanacak, Pi 5'in pinleri 5 V'a dayanıklı değil. IR1 tablanın üstünü görecek. IR2 haznenin girişinde düşüşü yakalayacak.
 - **Güç ayrıntısı:**
   - Servo + LED adaptörü 5 V 3 A olsun, sigortalı. GND'si Pi ile ortak bağlanır.
   - Hazır, kapalı kasalı adaptör kullanılır. 220 V'luk açık kablo, PLA kasanın içine girmez.
@@ -77,14 +79,24 @@ Gereken çizimler ve ölçüler:
 - **Pi 5 montaj delikleri:** Ø2.7 mm, 58×49 mm aralıklı.
 - **Camera Module 3 delik aralığı:** ~21×12.5 mm. PDF'ten okundu (⚠), basmadan önce kumpasla ölçülmeli.
 - **CAD aracı:** Onshape veya FreeCAD (ikisi de STEP açıyor).
+- **Giriş ağzı:**
+  - Yuvarlak değil, yarık: ~38 × 66 mm. D pil (Ø34.2 × 61.5 mm) yan yatıp yuvarlanarak girer. 9V pil (48.5 × 26.5 × 17.5 mm) de geçer.
+  - Dirsek **yok**. Ø36 mm boruda D pilin boyuna dönebilmesi için ~263 mm bükülme yarıçapı gerekir (61.5² / (8 × 1.8)). Bu kasaya sığmaz.
+  - Uzun nesneleri ağız ve tablanın boyu (~70 mm) engeller.
 - **Ray:**
-  - Ağız ~Ø36 mm. En büyük D pil 34.2 mm.
-  - Uzun nesneler geçemesin diye rayda dirsek olacak.
-  - Eğim 30–45° (tahmin ⚠, denenmeli).
+  - Eğim 40–45°. PLA'da sürtünme ~0.3–0.5, tan 30° ≈ 0.58: 30°'de düğme pil durabilir (⚠ denenmeli).
+  - Ray yüzeyi yatay basılır, katman çizgileri kaymaya dik olmaz.
+- **Devrilen tabla (tek servo, 3 konum):**
+  - 0°: bekletme ve fotoğraf. Tabla hafif çukur ya da kenar dudaklı, yuvarlak pil yuvarlanmaz.
+  - +45°: pil haznesine düşürür. −45°: iade ağzına kaydırır.
+  - Mafsal ortada, pilin ağırlığı mile yakın, servo az zorlanır.
+  - Tabla uzunluğu ~70 mm, en büyük pil (D) sığar, daha uzun nesne oturmaz.
+- **Kamera mesafesi:** Lens ile tabla tabanı arası 11–12 cm. Bu mesafede standart lensin gördüğü genişlik ~15 cm. Kubbe daha kısa olacaksa Camera Module 3 Wide gerekir (kenar bozulması daha fazla).
 - **Parçalar ve bölmeler:**
   - Ekran çerçevesi
   - Kamera ve LED kubbesi
-  - Ray ve servo kapak
+  - Yarık giriş ağzı ve ray
+  - Devrilen tabla ve servo yuvası
   - İade ağzı
   - Pil haznesi
   - Elektronik bölmesi (havalandırmalı)
@@ -95,10 +107,12 @@ Gereken çizimler ve ölçüler:
 
 - [x] Zaxe modeli: **X1**.
 - [ ] X1 baskı hacmini (200×200×220 mm) yazıcının kendi belgesinden doğrula. Hiçbir parça bu ölçüyü aşmamalı; kasa birkaç parçada basılıp vida veya geçme ile birleştirilecek.
-- [ ] Kabul edilecek pil türleri: düğme pil ve Li-ion dahil mi? Ray ölçüsünü değiştirir.
+- [ ] Kabul edilecek pil türleri: düğme pil ve Li-ion dahil mi? Ağız ve tabla ölçüsünü değiştirir.
 - [ ] Kamera modeli kesin mi (Camera Module 3)?
 - [ ] KVKK: veli rızası ve veri sorumlusu. Okul yönetimine sorulacak.
 - [ ] Prototipte denenecek: break-beam düşen düğme pili yakalıyor mu?
+- [ ] Prototipte denenecek: düğme pil 40–45° PLA rayda kayıyor mu? Tabla 0°'de yuvarlak pili tutuyor mu?
+- [ ] Satın al: "Raspberry Pi 5 Camera Cable" (22→15, 200 veya 300 mm).
 
 ## Sonraya bırakılanlar
 
