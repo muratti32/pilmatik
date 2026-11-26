@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from pilmatik.core.models import Atim, AtimSonucu
+from pilmatik.core.models import Atim, AtimSonucu, Ogrenci
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ogrenci (
@@ -62,4 +62,29 @@ class SqliteStore:
         count: int = self._db.execute("SELECT COUNT(*) FROM atim WHERE sonuc = 'kabul'").fetchone()[
             0
         ]
+        return count
+
+    def kaydet_ogrenci(self, ogrenci: Ogrenci) -> None:
+        """Raises sqlite3.IntegrityError when the school number is already registered."""
+        with self._db:
+            self._db.execute(
+                "INSERT INTO ogrenci (okul_no, ad_soyad, kayit_zamani) VALUES (?, ?, ?)",
+                (ogrenci.okul_no, ogrenci.ad_soyad, ogrenci.kayit_zamani.isoformat()),
+            )
+
+    def ogrenci_bul(self, okul_no: str) -> Ogrenci | None:
+        row = self._db.execute(
+            "SELECT okul_no, ad_soyad, kayit_zamani FROM ogrenci WHERE okul_no = ?", (okul_no,)
+        ).fetchone()
+        if row is None:
+            return None
+        return Ogrenci(row[0], row[1], datetime.fromisoformat(row[2]))
+
+    def donem_puani(self, okul_no: str) -> int:
+        """Single default period: every non-cancelled point-bearing throw counts."""
+        count: int = self._db.execute(
+            "SELECT COUNT(*) FROM atim"
+            " WHERE ogrenci_no = ? AND puan_yazildi = 1 AND iptal_edildi = 0",
+            (okul_no,),
+        ).fetchone()[0]
         return count

@@ -12,6 +12,13 @@ class AtimSonucu(Enum):
 
 
 @dataclass(frozen=True)
+class Ogrenci:
+    okul_no: str
+    ad_soyad: str
+    kayit_zamani: datetime
+
+
+@dataclass(frozen=True)
 class Atim:
     zaman: datetime
     sonuc: AtimSonucu
@@ -22,6 +29,10 @@ class Atim:
 class Ekran(Enum):
     ANA = "ana"
     SIKISMA = "sikisma"
+    KIMLIK_ONAY = "kimlik_onay"
+    AD_GIRIS = "ad_giris"
+    KAYIT_ONAY = "kayit_onay"
+    OTURUM = "oturum"
 
 
 @dataclass(frozen=True)
@@ -31,6 +42,9 @@ class ScreenState:
     ekran: Ekran
     mesaj: str | None
     toplam_pil: int
+    ogrenci_ad_soyad: str | None = None
+    donem_puani: int | None = None
+    puan_eklendi: bool = False
 
 
 @dataclass(frozen=True)
@@ -48,3 +62,4 @@ class Ayarlar:
     tray_settle_s: float = 0.6
     reject_hold_s: float = 1.0
     message_s: float = 5.0
+    oturum_idle_s: float = 45.0

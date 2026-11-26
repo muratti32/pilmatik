@@ -48,4 +48,42 @@ class Tick:
     """Clock tick: the core reads the time from the clock port and expires timeouts."""
 
 
-Event = SensorEdge | ClassificationResult | Tick
+@dataclass(frozen=True)
+class NumaraGirildi:
+    """The student submitted a school number on the keypad."""
+
+    okul_no: str
+
+
+@dataclass(frozen=True)
+class AdSoyadGirildi:
+    """A new student submitted their name on the keyboard."""
+
+    ad_soyad: str
+
+
+@dataclass(frozen=True)
+class Onayla:
+    """Confirm: "Bu benim" on a known number, or "Bilgilerini onayla" on a new one."""
+
+
+@dataclass(frozen=True)
+class BenDegilim:
+    """ "Bu ben değilim": abandon the sign-in without opening a session."""
+
+
+@dataclass(frozen=True)
+class Bitir:
+    """The student ends the session."""
+
+
+Event = (
+    SensorEdge
+    | ClassificationResult
+    | Tick
+    | NumaraGirildi
+    | AdSoyadGirildi
+    | Onayla
+    | BenDegilim
+    | Bitir
+)
