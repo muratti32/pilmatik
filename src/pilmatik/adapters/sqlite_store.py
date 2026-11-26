@@ -111,6 +111,15 @@ class SqliteStore:
         ).fetchone()[0]
         return count
 
+    def gunluk_puan(self, okul_no: str, baslangic: datetime, bitis: datetime) -> int:
+        count: int = self._db.execute(
+            "SELECT COUNT(*) FROM atim WHERE ogrenci_no = ? AND puan_yazildi = 1"
+            " AND iptal_edildi = 0"
+            " AND datetime(zaman) >= datetime(?) AND datetime(zaman) < datetime(?)",
+            (okul_no, baslangic.isoformat(), bitis.isoformat()),
+        ).fetchone()[0]
+        return count
+
     def ayar_oku(self, anahtar: str) -> str | None:
         row = self._db.execute("SELECT deger FROM ayar WHERE anahtar = ?", (anahtar,)).fetchone()
         value: str | None = None if row is None else row[0]

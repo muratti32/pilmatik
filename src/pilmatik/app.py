@@ -18,6 +18,7 @@ from pilmatik.core.events import (
     BenDegilim,
     Bitir,
     Etiket,
+    GunlukSinirDegistirildi,
     KapakDegisti,
     Kapat,
     NumaraGirildi,
@@ -60,7 +61,7 @@ class Input:
     """Local, rule-free typing buffer of the on-screen keypad/keyboard."""
 
     def __init__(self) -> None:
-        self.mod: str | None = None  # "numara" | "admin_pin" | "yeni_pin"
+        self.mod: str | None = None  # "numara" | "admin_pin" | "yeni_pin" | "sinir"
         self.buffer = ""
 
 
@@ -112,6 +113,10 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
 
     def submit_yeni_pin() -> None:
         core.handle(PinDegistirildi(take_buffer()))
+
+    def submit_sinir() -> None:
+        deger = take_buffer()
+        core.handle(GunlukSinirDegistirildi(int(deger) if deger else 0))
 
     def submit_kurulum_pin() -> None:
         core.handle(PinBelirlendi(take_buffer()))
@@ -196,6 +201,9 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 case Ekran.YONETICI if typing.mod == "yeni_pin":
                     ui.label("Yeni PIN (4-8 rakam)").classes("text-3xl")
                     keypad(submit_yeni_pin, "Kaydet", digits=True)
+                case Ekran.YONETICI if typing.mod == "sinir":
+                    ui.label("Günlük puan sınırı (öğrenci başına)").classes("text-3xl")
+                    keypad(submit_sinir, "Kaydet", digits=True)
                 case Ekran.YONETICI:
                     ui.label("Yönetici ekranı").classes("text-4xl font-bold")
                     if state.hazne_dolu:
@@ -205,6 +213,9 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     ui.button("PIN değiştir", on_click=lambda: start_mod("yeni_pin")).props(
                         "size=lg color=primary"
                     )
+                    ui.button(
+                        f"Günlük sınır: {state.gunluk_sinir}", on_click=lambda: start_mod("sinir")
+                    ).props("size=lg color=primary")
                     saat_formu(state)
                     ui.label("Sıkışan atımlar").classes("text-2xl")
                     if not state.sikisma_atimlari:

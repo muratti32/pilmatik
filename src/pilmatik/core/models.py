@@ -55,6 +55,7 @@ class ScreenState:
     sikisma_atimlari: tuple[Atim, ...] = ()
     hazne_dolu: bool = False
     hazne_dolu_iade: int = 0
+    gunluk_sinir: int | None = None
 
 
 @dataclass(frozen=True)
@@ -77,3 +78,4 @@ class Ayarlar:
     pin_scrypt_n: int = 2**14
     hazne_dolu_s: float = 4.0
     buzzer_s: float = 2.0
+    gunluk_sinir: int = 30

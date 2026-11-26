@@ -130,6 +130,13 @@ class SikismaOnayla:
     atim_id: int
 
 
+@dataclass(frozen=True)
+class GunlukSinirDegistirildi:
+    """Admin screen: set the daily point limit per student."""
+
+    sinir: int
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -147,4 +154,5 @@ Event = (
     | YoneticidenCik
     | Kapat
     | SikismaOnayla
+    | GunlukSinirDegistirildi
 )

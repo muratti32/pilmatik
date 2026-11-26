@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 
 class SystemClock:
@@ -14,7 +14,7 @@ class SystemClock:
         self._offset = timedelta()
 
     def now(self) -> datetime:
-        return datetime.now(UTC) + self._offset
+        return datetime.now().astimezone() + self._offset
 
     def set_now(self, moment: datetime) -> None:
-        self._offset = moment - datetime.now(UTC)
+        self._offset = moment - datetime.now().astimezone()

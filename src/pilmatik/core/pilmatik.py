@@ -12,6 +12,7 @@ from pilmatik.core.events import (
     Etiket,
     Event,
     FrameResult,
+    GunlukSinirDegistirildi,
     KapakDegisti,
     Kapat,
     NumaraGirildi,
@@ -40,9 +41,12 @@ MSG_HAZNE_DOLU = "Hazne dolu, öğretmene haber ver"
 MSG_YANLIS_PIN = "Yanlış PIN"
 MSG_PIN_BICIMI = "PIN 4-8 haneli rakam olmalı"
 MSG_SAAT_GECERSIZ = "Geçersiz tarih/saat"
+MSG_SINIR = "Bugünkü puan sınırına ulaştın, pilin yine de toplandı"
+MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
 KEY_SAAT = "saat_ayarlandi"
+KEY_GUNLUK_SINIR = "gunluk_sinir"
 
 
 class Karar(Enum):
@@ -178,6 +182,7 @@ class Pilmatik:
                 sikisma_atimlari=jams,
                 hazne_dolu=hazne is not None,
                 hazne_dolu_iade=hazne.iade_sayisi if hazne else 0,
+                gunluk_sinir=self._gunluk_sinir(),
             )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
@@ -277,6 +282,29 @@ class Pilmatik:
             self._touch_yonetici()
             self._store.sikisma_onayla(atim_id)
 
+    def _on_gunluk_sinir(self, sinir: int) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if sinir < 1:
+            self._say(MSG_SINIR_GECERSIZ)
+            return
+        self._store.ayar_yaz(KEY_GUNLUK_SINIR, str(sinir))
+        self._message = None
+
+    def _gunluk_sinir(self) -> int:
+        """The stored limit; a missing or unreadable value falls back to the default."""
+        deger = self._store.ayar_oku(KEY_GUNLUK_SINIR)
+        if deger is not None and deger.isdigit() and int(deger) >= 1:
+            return int(deger)
+        return self._ayarlar.gunluk_sinir
+
+    def _sinira_ulasildi(self, okul_no: str) -> bool:
+        now = self._clock.now()
+        gun = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        bugun = self._store.gunluk_puan(okul_no, gun, gun + timedelta(days=1))
+        return bugun >= self._gunluk_sinir()
+
     def _touch_yonetici(self) -> None:
         self._yonetici_deadline = self._after(self._ayarlar.yonetici_idle_s)
 
@@ -318,6 +346,8 @@ class Pilmatik:
                 self._on_kapat()
             case SikismaOnayla(atim_id):
                 self._on_sikisma_onayla(atim_id)
+            case GunlukSinirDegistirildi(sinir):
+                self._on_gunluk_sinir(sinir)
             case _:
                 pass
 
@@ -435,8 +465,9 @@ class Pilmatik:
 
     def _on_ir2(self) -> None:
         if isinstance(self._state, _AwaitingDrop):
-            self._record(AtimSonucu.KABUL)
-            self._puan_eklendi = self._oturum is not None
+            self._puan_eklendi = self._record(AtimSonucu.KABUL)
+            if self._oturum is not None and not self._puan_eklendi:
+                self._say(MSG_SINIR)
             self._move_tray(TrayPosition.CENTER)
             self._state = _Ready()
             self._touch()
@@ -514,16 +545,23 @@ class Pilmatik:
         self._message_until = self._after(self._ayarlar.message_s)
         self._state = _Returning(self._after(self._ayarlar.reject_hold_s))
 
-    def _record(self, sonuc: AtimSonucu) -> None:
+    def _record(self, sonuc: AtimSonucu) -> bool:
+        """Store the throw; returns whether it wrote a point (accept, session, under the limit)."""
         ogrenci_no = self._oturum.okul_no if self._oturum else None
+        puan = (
+            ogrenci_no is not None
+            and sonuc is AtimSonucu.KABUL
+            and not self._sinira_ulasildi(ogrenci_no)
+        )
         self._store.kaydet_atim(
             Atim(
                 zaman=self._clock.now(),
                 sonuc=sonuc,
                 ogrenci_no=ogrenci_no,
-                puan_yazildi=ogrenci_no is not None and sonuc is AtimSonucu.KABUL,
+                puan_yazildi=puan,
             )
         )
+        return puan
 
     def _move_tray(self, position: TrayPosition) -> None:
         self._hardware.move_tray(position)
