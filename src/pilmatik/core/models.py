@@ -53,6 +53,8 @@ class ScreenState:
     puan_eklendi: bool = False
     simdi: datetime | None = None
     sikisma_atimlari: tuple[Atim, ...] = ()
+    hazne_dolu: bool = False
+    hazne_dolu_iade: int = 0
 
 
 @dataclass(frozen=True)
@@ -73,3 +75,5 @@ class Ayarlar:
     oturum_idle_s: float = 45.0
     yonetici_idle_s: float = 120.0
     pin_scrypt_n: int = 2**14
+    hazne_dolu_s: float = 4.0
+    buzzer_s: float = 2.0

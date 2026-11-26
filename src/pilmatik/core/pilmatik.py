@@ -36,7 +36,7 @@ __all__ = ["Ekran", "Pilmatik", "ScreenState"]
 MSG_REJECTED = "Bu kabul edilmiyor"
 MSG_NOT_ME = "Öğretmenine başvur"
 MSG_BAKIMDA = "Bakımda"
-MSG_HAZNE_DOLU = "Hazne dolu"
+MSG_HAZNE_DOLU = "Hazne dolu, öğretmene haber ver"
 MSG_YANLIS_PIN = "Yanlış PIN"
 MSG_PIN_BICIMI = "PIN 4-8 haneli rakam olmalı"
 MSG_SAAT_GECERSIZ = "Geçersiz tarih/saat"
@@ -117,7 +117,11 @@ class _Bakimda:
 
 @dataclass
 class _HazneDolu:
-    """Cover closed but IR3 still sees a full tray; the full-tray behavior is a later ticket."""
+    """IR3 says the tray is full: every object is returned until a cover cycle with IR3 clear."""
+
+    iade_sayisi: int = 0
+    donus: datetime | None = None
+    buzzer_bitis: datetime | None = None
 
 
 _State = _Ready | _Deciding | _AwaitingDrop | _Returning | _Jammed | _Bakimda | _HazneDolu
@@ -144,6 +148,7 @@ class Pilmatik:
         self._state: _State = _Ready()
         self._ir1_blocked = False
         self._ir3_blocked = False
+        self._ir3_kesik_since: datetime | None = None
         self._tray_busy_until = clock.now()
         self._message: str | None = None
         self._message_until = clock.now()
@@ -164,8 +169,15 @@ class Pilmatik:
         if adim is Ekran.KURULUM_SAAT or self._yonetici:
             ekran = adim or Ekran.YONETICI
             jams = tuple(self._store.sikisma_atimlari()) if adim is None else ()
+            hazne = self._state if isinstance(self._state, _HazneDolu) else None
             return ScreenState(
-                ekran, self._message, toplam, simdi=self._clock.now(), sikisma_atimlari=jams
+                ekran,
+                self._message,
+                toplam,
+                simdi=self._clock.now(),
+                sikisma_atimlari=jams,
+                hazne_dolu=hazne is not None,
+                hazne_dolu_iade=hazne.iade_sayisi if hazne else 0,
             )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
@@ -275,7 +287,7 @@ class Pilmatik:
             case SensorEdge(Sensor.IR2, True):
                 self._on_ir2()
             case SensorEdge(Sensor.IR3, blocked):
-                self._ir3_blocked = blocked
+                self._on_ir3(blocked)
             case KapakDegisti(acik):
                 self._on_kapak(acik)
             case ClassificationResult(frames):
@@ -309,9 +321,44 @@ class Pilmatik:
             case _:
                 pass
 
+    def _on_ir3(self, blocked: bool) -> None:
+        if blocked and not self._ir3_blocked:
+            self._ir3_kesik_since = self._clock.now()
+        elif not blocked:
+            self._ir3_kesik_since = None
+        self._ir3_blocked = blocked
+        self._check_hazne_dolu()
+
+    def _check_hazne_dolu(self) -> None:
+        """Enter Hazne dolu once IR3 has been cut without a break for the debounce time."""
+        since = self._ir3_kesik_since
+        if not isinstance(self._state, _Ready) or since is None:
+            return
+        if self._clock.now() - since >= timedelta(seconds=self._ayarlar.hazne_dolu_s):
+            self._close_session()
+            self._message = None
+            self._state = _HazneDolu()
+            self._buzzer_cal()
+
+    def _buzzer_cal(self) -> None:
+        self._hardware.buzzer(True)
+        if isinstance(self._state, _HazneDolu):
+            self._state.buzzer_bitis = self._after(self._ayarlar.buzzer_s)
+
+    def _hazne_nesne(self, state: _HazneDolu) -> None:
+        """Hazne dolu: return whatever is at the entrance, never classify or score it."""
+        if self._yonetici or state.donus is not None or self._clock.now() < self._tray_busy_until:
+            return
+        self._move_tray(TrayPosition.REJECT)
+        self._record(AtimSonucu.IADE)
+        state.iade_sayisi += 1
+        state.donus = self._after(self._ayarlar.reject_hold_s)
+        self._buzzer_cal()
+
     def _on_kapak(self, acik: bool) -> None:
         if acik:
             if not isinstance(self._state, _Bakimda):
+                self._hardware.buzzer(False)
                 self._close_session()
                 self._move_tray(TrayPosition.CENTER)
                 self._message = None
@@ -375,6 +422,8 @@ class Pilmatik:
         servo_moving = self._clock.now() < self._tray_busy_until
         if blocked and isinstance(self._state, _Ready) and not servo_moving:
             self._start_decision()
+        elif blocked and isinstance(self._state, _HazneDolu):
+            self._hazne_nesne(self._state)
 
     def _start_decision(self) -> None:
         if self._kurulum_adimi() is not None or self._yonetici:
@@ -419,7 +468,10 @@ class Pilmatik:
             self._message = None
         if self._yonetici and now >= self._yonetici_deadline:
             self._on_yonetici_cik()
+        self._check_hazne_dolu()
         state = self._state
+        if isinstance(state, _HazneDolu):
+            self._tick_hazne_dolu(state, now)
         if not isinstance(state, _Ready):
             self._touch()  # the idle timer stands still while a throw is processed
         elif (self._oturum or self._giris) and now >= self._idle_deadline:
@@ -444,6 +496,16 @@ class Pilmatik:
             else:
                 self._record(AtimSonucu.SIKISMA)
                 self._state = _Jammed()
+
+    def _tick_hazne_dolu(self, state: _HazneDolu, now: datetime) -> None:
+        if state.buzzer_bitis is not None and now >= state.buzzer_bitis:
+            state.buzzer_bitis = None
+            self._hardware.buzzer(False)
+        if state.donus is not None and now >= state.donus:
+            state.donus = None
+            self._move_tray(TrayPosition.CENTER)
+        elif state.donus is None and self._ir1_blocked and now >= self._tray_busy_until:
+            self._hazne_nesne(state)
 
     def _reject(self) -> None:
         self._move_tray(TrayPosition.REJECT)

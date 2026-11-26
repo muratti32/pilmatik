@@ -17,6 +17,8 @@ class Hardware(Protocol):
 
     def shake_tray(self) -> None: ...
 
+    def buzzer(self, on: bool) -> None: ...
+
 
 class Camera(Protocol):
     def request_capture(self) -> None:

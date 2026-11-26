@@ -29,6 +29,9 @@ class FakeHardware:
     def shake_tray(self) -> None:
         self.commands.append("shake")
 
+    def buzzer(self, on: bool) -> None:
+        self.commands.append("buzzer:on" if on else "buzzer:off")
+
 
 class FakeCamera:
     def __init__(self) -> None:

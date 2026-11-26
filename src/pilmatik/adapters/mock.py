@@ -11,12 +11,16 @@ class MockHardware:
     def __init__(self) -> None:
         self.tray = TrayPosition.CENTER
         self.shakes = 0
+        self.buzzer_on = False
 
     def move_tray(self, position: TrayPosition) -> None:
         self.tray = position
 
     def shake_tray(self) -> None:
         self.shakes += 1
+
+    def buzzer(self, on: bool) -> None:
+        self.buzzer_on = on
 
 
 class MockCamera:

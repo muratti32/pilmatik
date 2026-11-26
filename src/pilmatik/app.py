@@ -198,6 +198,10 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     keypad(submit_yeni_pin, "Kaydet", digits=True)
                 case Ekran.YONETICI:
                     ui.label("Yönetici ekranı").classes("text-4xl font-bold")
+                    if state.hazne_dolu:
+                        ui.label(
+                            f"Hazne dolu - iade edilen nesne: {state.hazne_dolu_iade}"
+                        ).classes("text-2xl text-red-600")
                     ui.button("PIN değiştir", on_click=lambda: start_mod("yeni_pin")).props(
                         "size=lg color=primary"
                     )
