@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-from pilmatik.core.models import Atim, AtimSonucu, Ogrenci
+from pilmatik.core.models import Atim, AtimSonucu, Ogrenci, RaporSatiri
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ogrenci (
@@ -15,6 +15,10 @@ CREATE TABLE IF NOT EXISTS ogrenci (
 CREATE TABLE IF NOT EXISTS ayar (
     anahtar TEXT NOT NULL PRIMARY KEY,
     deger TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS donem (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    baslangic TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS atim (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,14 +106,33 @@ class SqliteStore:
             return None
         return Ogrenci(row[0], row[1], datetime.fromisoformat(row[2]))
 
+    def donem_baslat(self, baslangic: datetime) -> None:
+        with self._db:
+            self._db.execute("INSERT INTO donem (baslangic) VALUES (?)", (baslangic.isoformat(),))
+
     def donem_puani(self, okul_no: str) -> int:
-        """Single default period: every non-cancelled point-bearing throw counts."""
+        """Points written in the current (latest) period; with no period row, all of them."""
+        count: int = self._db.execute(
+            "SELECT COUNT(*) FROM atim WHERE ogrenci_no = ? AND puan_yazildi = 1"
+            " AND iptal_edildi = 0 AND datetime(zaman) >= COALESCE("
+            "(SELECT datetime(baslangic) FROM donem ORDER BY id DESC LIMIT 1), datetime(0))",
+            (okul_no,),
+        ).fetchone()[0]
+        return count
+
+    def toplam_puan(self, okul_no: str) -> int:
         count: int = self._db.execute(
             "SELECT COUNT(*) FROM atim"
             " WHERE ogrenci_no = ? AND puan_yazildi = 1 AND iptal_edildi = 0",
             (okul_no,),
         ).fetchone()[0]
         return count
+
+    def rapor_satirlari(self) -> list[RaporSatiri]:
+        rows = self._db.execute(
+            "SELECT okul_no, ad_soyad FROM ogrenci ORDER BY length(okul_no), okul_no"
+        ).fetchall()
+        return [RaporSatiri(no, ad, self.donem_puani(no), self.toplam_puan(no)) for no, ad in rows]
 
     def gunluk_puan(self, okul_no: str, baslangic: datetime, bitis: datetime) -> int:
         count: int = self._db.execute(

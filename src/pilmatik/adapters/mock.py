@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from pilmatik.core.events import ClassificationResult, Etiket, FrameResult, TrayPosition
 
@@ -49,3 +50,16 @@ class MockSistem:
 
     def kapat(self) -> None:
         self._stop_app()
+
+
+class MockUsb:
+    """A laptop directory stands in for the stick; a missing directory means not plugged in."""
+
+    def __init__(self, dizin: Path) -> None:
+        self._dizin = dizin
+
+    def takili(self) -> bool:
+        return self._dizin.is_dir()
+
+    def yaz(self, dosya_adi: str, icerik: bytes) -> None:
+        (self._dizin / dosya_adi).write_bytes(icerik)

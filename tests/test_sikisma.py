@@ -139,7 +139,7 @@ def test_confirming_cannot_confirm_a_plain_accept(rig: Rig) -> None:
 
 def test_shake_count_and_drop_wait_are_settings(rig: Rig) -> None:
     custom = Ayarlar(pin_scrypt_n=FAST_HASH.pin_scrypt_n, shake_count=1, drop_wait_s=10.0)
-    p = Pilmatik(rig.hardware, rig.camera, rig.clock, rig.store, rig.sistem, custom)
+    p = Pilmatik(rig.hardware, rig.camera, rig.clock, rig.store, rig.sistem, rig.usb, custom)
     p.handle(SensorEdge(Sensor.IR1, True))
     p.handle(ClassificationResult(frames(Etiket.PIL)))
     rig.clock.advance(5)

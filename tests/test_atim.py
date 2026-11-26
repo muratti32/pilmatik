@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from fakes import FakeCamera, FakeClock, FakeHardware, FakeSistem, frames
+from pilmatik.adapters.mock import MockUsb
 from pilmatik.adapters.sqlite_store import SqliteStore
 from pilmatik.core.events import (
     ClassificationResult,
@@ -31,13 +32,17 @@ class Rig:
         self.clock = FakeClock()
         self.sistem = FakeSistem()
         self.store = SqliteStore(db_path)
+        self.usb_dir = db_path.parent / "usb"
+        self.usb = MockUsb(self.usb_dir)
         self.pilmatik = self.boot()
         if kurulum:
             self.pilmatik.handle(PinBelirlendi(TEST_PIN))
             self.pilmatik.handle(SaatAyarlandi(self.clock.now()))
 
     def boot(self) -> Pilmatik:
-        return Pilmatik(self.hardware, self.camera, self.clock, self.store, self.sistem, FAST_HASH)
+        return Pilmatik(
+            self.hardware, self.camera, self.clock, self.store, self.sistem, self.usb, FAST_HASH
+        )
 
     def ir1(self, blocked: bool) -> None:
         self.pilmatik.handle(SensorEdge(Sensor.IR1, blocked))
@@ -284,7 +289,14 @@ def test_total_survives_restart(rig: Rig, tmp_path: Path) -> None:
     rig.store.close()
     again = SqliteStore(tmp_path / "pilmatik.db")
     try:
-        p = Pilmatik(FakeHardware(), FakeCamera(), FakeClock(), again, FakeSistem())
+        p = Pilmatik(
+            FakeHardware(),
+            FakeCamera(),
+            FakeClock(),
+            again,
+            FakeSistem(),
+            MockUsb(tmp_path / "usb"),
+        )
         assert p.screen.toplam_pil == 1
     finally:
         again.close()

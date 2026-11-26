@@ -137,6 +137,16 @@ class GunlukSinirDegistirildi:
     sinir: int
 
 
+@dataclass(frozen=True)
+class YeniDonemBaslat:
+    """Admin screen "Yeni dönem başlat": period scores restart, no throw is deleted."""
+
+
+@dataclass(frozen=True)
+class RaporAl:
+    """Admin screen "Rapor": write the points CSV to the USB stick."""
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -155,4 +165,6 @@ Event = (
     | Kapat
     | SikismaOnayla
     | GunlukSinirDegistirildi
+    | YeniDonemBaslat
+    | RaporAl
 )

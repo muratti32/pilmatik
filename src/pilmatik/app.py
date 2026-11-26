@@ -10,7 +10,7 @@ from pathlib import Path
 from nicegui import app, ui
 from nicegui import events as ng_events
 
-from pilmatik.adapters.mock import MockCamera, MockHardware, MockSistem
+from pilmatik.adapters.mock import MockCamera, MockHardware, MockSistem, MockUsb
 from pilmatik.adapters.sqlite_store import SqliteStore
 from pilmatik.adapters.system_clock import SystemClock
 from pilmatik.core.events import (
@@ -25,11 +25,13 @@ from pilmatik.core.events import (
     Onayla,
     PinBelirlendi,
     PinDegistirildi,
+    RaporAl,
     SaatAyarlandi,
     Sensor,
     SensorEdge,
     SikismaOnayla,
     Tick,
+    YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
 )
@@ -216,6 +218,13 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     ui.button(
                         f"Günlük sınır: {state.gunluk_sinir}", on_click=lambda: start_mod("sinir")
                     ).props("size=lg color=primary")
+                    with ui.row().classes("gap-4"):
+                        ui.button(
+                            "Yeni dönem başlat", on_click=lambda: core.handle(YeniDonemBaslat())
+                        ).props("size=lg color=primary")
+                        ui.button("Rapor", on_click=lambda: core.handle(RaporAl())).props(
+                            "size=lg color=primary"
+                        )
                     saat_formu(state)
                     ui.label("Sıkışan atımlar").classes("text-2xl")
                     if not state.sikisma_atimlari:
@@ -298,7 +307,14 @@ def main() -> None:
     db_path = Path(os.environ.get("PILMATIK_DB", "pilmatik.db"))
     hardware = MockHardware()
     camera = MockCamera()
-    core = Pilmatik(hardware, camera, SystemClock(), SqliteStore(db_path), MockSistem(app.shutdown))
+    core = Pilmatik(
+        hardware,
+        camera,
+        SystemClock(),
+        SqliteStore(db_path),
+        MockSistem(app.shutdown),
+        MockUsb(Path(os.environ.get("PILMATIK_USB", "usb"))),
+    )
 
     @ui.page("/")
     def index() -> None:

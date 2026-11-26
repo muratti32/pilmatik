@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
@@ -19,18 +21,20 @@ from pilmatik.core.events import (
     Onayla,
     PinBelirlendi,
     PinDegistirildi,
+    RaporAl,
     SaatAyarlandi,
     Sensor,
     SensorEdge,
     SikismaOnayla,
     Tick,
     TrayPosition,
+    YeniDonemBaslat,
     YoneticidenCik,
     YoneticiGirisi,
 )
 from pilmatik.core.models import Atim, AtimSonucu, Ayarlar, Ekran, Ogrenci, ScreenState
 from pilmatik.core.pin import gecerli_pin, ozet_uret, pin_dogru
-from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store
+from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store, Usb
 
 __all__ = ["Ekran", "Pilmatik", "ScreenState"]
 
@@ -42,6 +46,10 @@ MSG_YANLIS_PIN = "Yanlış PIN"
 MSG_PIN_BICIMI = "PIN 4-8 haneli rakam olmalı"
 MSG_SAAT_GECERSIZ = "Geçersiz tarih/saat"
 MSG_SINIR = "Bugünkü puan sınırına ulaştın, pilin yine de toplandı"
+MSG_USB_YOK = "USB bellek takılı değil"
+MSG_RAPOR_YAZILDI = "Rapor USB belleğe yazıldı"
+MSG_RAPOR_HATA = "Rapor yazılamadı"
+MSG_YENI_DONEM = "Yeni dönem başlatıldı"
 MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
@@ -141,6 +149,7 @@ class Pilmatik:
         clock: Clock,
         store: Store,
         sistem: Sistem,
+        usb: Usb,
         ayarlar: Ayarlar | None = None,
     ) -> None:
         self._hardware = hardware
@@ -148,6 +157,7 @@ class Pilmatik:
         self._clock = clock
         self._store = store
         self._sistem = sistem
+        self._usb = usb
         self._ayarlar = ayarlar or Ayarlar()
         self._state: _State = _Ready()
         self._ir1_blocked = False
@@ -292,6 +302,37 @@ class Pilmatik:
         self._store.ayar_yaz(KEY_GUNLUK_SINIR, str(sinir))
         self._message = None
 
+    def _on_yeni_donem(self) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        self._store.donem_baslat(self._clock.now())
+        self._say(MSG_YENI_DONEM)
+
+    def _on_rapor(self) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if not self._usb.takili():
+            self._say(MSG_USB_YOK)
+            return
+        now = self._clock.now()
+        try:
+            self._usb.yaz(f"pilmatik-rapor-{now:%Y-%m-%d_%H%M}.csv", self._rapor_csv())
+        except OSError as hata:
+            self._say(f"{MSG_RAPOR_HATA}: {hata.strerror or hata}")
+            return
+        self._say(MSG_RAPOR_YAZILDI)
+
+    def _rapor_csv(self) -> bytes:
+        """UTF-8 with BOM and ';' delimiter: what Turkish Excel opens without an import wizard."""
+        out = io.StringIO(newline="")
+        yazici = csv.writer(out, delimiter=";", lineterminator="\r\n")
+        yazici.writerow(["okul no", "ad soyad", "dönem puanı", "toplam puan"])
+        for s in self._store.rapor_satirlari():
+            yazici.writerow([s.okul_no, s.ad_soyad, s.donem_puani, s.toplam_puan])
+        return b"\xef\xbb\xbf" + out.getvalue().encode("utf-8")
+
     def _gunluk_sinir(self) -> int:
         """The stored limit; a missing or unreadable value falls back to the default."""
         deger = self._store.ayar_oku(KEY_GUNLUK_SINIR)
@@ -348,6 +389,10 @@ class Pilmatik:
                 self._on_sikisma_onayla(atim_id)
             case GunlukSinirDegistirildi(sinir):
                 self._on_gunluk_sinir(sinir)
+            case YeniDonemBaslat():
+                self._on_yeni_donem()
+            case RaporAl():
+                self._on_rapor()
             case _:
                 pass
 

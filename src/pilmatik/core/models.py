@@ -27,6 +27,14 @@ class Atim:
     id: int = 0
 
 
+@dataclass(frozen=True)
+class RaporSatiri:
+    okul_no: str
+    ad_soyad: str
+    donem_puani: int
+    toplam_puan: int
+
+
 class Ekran(Enum):
     ANA = "ana"
     SIKISMA = "sikisma"

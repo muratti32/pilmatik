@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Protocol
 
 from pilmatik.core.events import TrayPosition
-from pilmatik.core.models import Atim, Ogrenci
+from pilmatik.core.models import Atim, Ogrenci, RaporSatiri
 
 
 class Hardware(Protocol):
@@ -53,6 +53,18 @@ class Store(Protocol):
 
     def donem_puani(self, okul_no: str) -> int: ...
 
+    def toplam_puan(self, okul_no: str) -> int:
+        """Points over all periods, cancelled throws excluded."""
+        ...
+
+    def donem_baslat(self, baslangic: datetime) -> None:
+        """Open a new period; the latest period row is the current one. Throws are kept."""
+        ...
+
+    def rapor_satirlari(self) -> list[RaporSatiri]:
+        """Every registered student with period and total points, ordered by school number."""
+        ...
+
     def gunluk_puan(self, okul_no: str, baslangic: datetime, bitis: datetime) -> int:
         """Points written to the student in [baslangic, bitis), cancelled ones excluded."""
         ...
@@ -60,6 +72,14 @@ class Store(Protocol):
     def ayar_oku(self, anahtar: str) -> str | None: ...
 
     def ayar_yaz(self, anahtar: str, deger: str) -> None: ...
+
+
+class Usb(Protocol):
+    def takili(self) -> bool: ...
+
+    def yaz(self, dosya_adi: str, icerik: bytes) -> None:
+        """Write a file onto the stick; raises OSError when it cannot be written."""
+        ...
 
 
 class Sistem(Protocol):
