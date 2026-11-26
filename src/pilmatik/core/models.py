@@ -33,6 +33,8 @@ class Ekran(Enum):
     AD_GIRIS = "ad_giris"
     KAYIT_ONAY = "kayit_onay"
     OTURUM = "oturum"
+    BAKIMDA = "bakimda"
+    HAZNE_DOLU = "hazne_dolu"
 
 
 @dataclass(frozen=True)

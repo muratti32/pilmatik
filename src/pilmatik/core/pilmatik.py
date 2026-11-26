@@ -12,6 +12,7 @@ from pilmatik.core.events import (
     Etiket,
     Event,
     FrameResult,
+    KapakDegisti,
     NumaraGirildi,
     Onayla,
     Sensor,
@@ -26,6 +27,8 @@ __all__ = ["Ekran", "Pilmatik", "ScreenState"]
 
 MSG_REJECTED = "Bu kabul edilmiyor"
 MSG_NOT_ME = "Öğretmenine başvur"
+MSG_BAKIMDA = "Bakımda"
+MSG_HAZNE_DOLU = "Hazne dolu"
 
 
 class Karar(Enum):
@@ -92,7 +95,18 @@ class _KayitOnay:
 
 _Giris = _KimlikOnay | _AdGiris | _KayitOnay
 
-_State = _Ready | _Deciding | _AwaitingDrop | _Returning | _Jammed
+
+@dataclass
+class _Bakimda:
+    pass
+
+
+@dataclass
+class _HazneDolu:
+    """Cover closed but IR3 still sees a full tray; the full-tray behavior is a later ticket."""
+
+
+_State = _Ready | _Deciding | _AwaitingDrop | _Returning | _Jammed | _Bakimda | _HazneDolu
 
 
 class Pilmatik:
@@ -113,6 +127,7 @@ class Pilmatik:
         self._ayarlar = ayarlar or Ayarlar()
         self._state: _State = _Ready()
         self._ir1_blocked = False
+        self._ir3_blocked = False
         self._tray_busy_until = clock.now()
         self._message: str | None = None
         self._message_until = clock.now()
@@ -127,6 +142,10 @@ class Pilmatik:
         toplam = self._store.toplam_pil_sayisi()
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
+        if isinstance(self._state, _Bakimda):
+            return ScreenState(Ekran.BAKIMDA, MSG_BAKIMDA, toplam)
+        if isinstance(self._state, _HazneDolu):
+            return ScreenState(Ekran.HAZNE_DOLU, MSG_HAZNE_DOLU, toplam)
         giris = self._giris
         if isinstance(giris, _KimlikOnay):
             ogrenci = giris.ogrenci
@@ -149,6 +168,10 @@ class Pilmatik:
                 self._on_ir1(blocked)
             case SensorEdge(Sensor.IR2, True):
                 self._on_ir2()
+            case SensorEdge(Sensor.IR3, blocked):
+                self._ir3_blocked = blocked
+            case KapakDegisti(acik):
+                self._on_kapak(acik)
             case ClassificationResult(frames):
                 self._on_classified(frames)
             case Tick():
@@ -166,12 +189,27 @@ class Pilmatik:
             case _:
                 pass
 
+    def _on_kapak(self, acik: bool) -> None:
+        if acik:
+            if not isinstance(self._state, _Bakimda):
+                self._close_session()
+                self._move_tray(TrayPosition.CENTER)
+                self._message = None
+                self._state = _Bakimda()
+        elif isinstance(self._state, _Bakimda):
+            self._state = _HazneDolu() if self._ir3_blocked else _Ready()
+            self._touch()
+
     def _on_numara(self, okul_no: str) -> None:
-        if self._oturum is not None or not okul_no:
+        if self._oturum is not None or not okul_no or self._state_blocks_signin():
+            return
             return
         self._touch()
         ogrenci = self._store.ogrenci_bul(okul_no)
         self._giris = _KimlikOnay(ogrenci) if ogrenci else _AdGiris(okul_no)
+
+    def _state_blocks_signin(self) -> bool:
+        return isinstance(self._state, _Bakimda | _HazneDolu)
 
     def _on_ad_soyad(self, ad_soyad: str) -> None:
         if isinstance(self._giris, _AdGiris) and ad_soyad:

@@ -17,6 +17,7 @@ from pilmatik.core.events import (
     BenDegilim,
     Bitir,
     Etiket,
+    KapakDegisti,
     NumaraGirildi,
     Onayla,
     Sensor,
@@ -36,6 +37,7 @@ BATTERY_TYPES: tuple[tuple[str, str], ...] = (
 
 KEY_HELP = (
     "1: IR1 kes | 0: IR1 aç | 2: IR2 (hazneye düştü) | P / N / B: sınıf pil / pil değil / boş"
+    " | K: kapak aç/kapat"
 )
 
 
@@ -157,7 +159,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     ui.button("Puan için numaranı gir", on_click=start_numara).props(
                         "size=xl color=primary"
                     )
-                case Ekran.SIKISMA:
+                case Ekran.SIKISMA | Ekran.BAKIMDA | Ekran.HAZNE_DOLU:
                     pass
 
     def start_numara() -> None:
@@ -176,6 +178,8 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
         status.set_text(state.mesaj or idle)
         mock_info.set_text(f"[mock] tabla: {hardware.tray.name} | sallama: {hardware.shakes}")
 
+    cover_open = [False]
+
     def on_key(event: ng_events.KeyEventArguments) -> None:
         if not event.action.keydown:
             return
@@ -186,6 +190,9 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                 core.handle(SensorEdge(Sensor.IR1, False))
             case "2":
                 core.handle(SensorEdge(Sensor.IR2, True))
+            case "k" | "K":
+                cover_open[0] = not cover_open[0]
+                core.handle(KapakDegisti(acik=cover_open[0]))
             case "p" | "P":
                 camera.next_label = Etiket.PIL
             case "n" | "N":

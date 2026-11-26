@@ -73,6 +73,13 @@ class BenDegilim:
 
 
 @dataclass(frozen=True)
+class KapakDegisti:
+    """The maintenance cover sensor changed; a HIGH level (also a cut wire) is `acik=True`."""
+
+    acik: bool
+
+
+@dataclass(frozen=True)
 class Bitir:
     """The student ends the session."""
 
@@ -86,4 +93,5 @@ Event = (
     | Onayla
     | BenDegilim
     | Bitir
+    | KapakDegisti
 )
