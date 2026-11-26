@@ -24,6 +24,7 @@ Ayrıntılı araştırmalar ve kaynaklar:
 | Pil girişi | Pil içeri bir ray ile alınacak |
 | Aydınlatma | Pil bölmesi LED ile aydınlatılacak |
 | Algılama | IR sensör (break-beam önerildi) |
+| Güç | 220 V şebekeye takılı çalışır, pille/powerbank ile çalışmaz. Pi + ekran resmi 27 W USB-C adaptörden, servo + LED ayrı 5 V adaptörden beslenir. |
 | Veri | SQLite, SD kartta. Harici disk (NVMe) yok. |
 | Dil | Python |
 
@@ -47,12 +48,14 @@ Ayrıntılı araştırmalar ve kaynaklar:
 - **Servo:** MG90S. Donanım PWM ile GPIO12'den ya da PCA9685 kartıyla sürülecek. Yazılımsal PWM servoyu titretiyor.
 - **LED:** Işık dağıtılarak verilecek (difüzör/kubbe). PWM ile kısma yapılmayacak, LED tam açık yanacak. AO3400A MOSFET ile anahtarlanacak. Kameranın pozlaması ve beyaz ayarı sabitlenecek.
 - **IR:** Pull-up yalnızca 3.3 V'a bağlanacak, Pi 5'in pinleri 5 V'a dayanıklı değil. Sensör, pilin rayda yavaş kaydığı yere konacak.
-- **Güç:**
-  - Pi + ekran: resmi 27 W USB-C adaptör.
-  - Servo + LED: ayrı 5 V 3 A sigortalı adaptör, Pi ile ortak GND.
+- **Güç ayrıntısı:**
+  - Servo + LED adaptörü 5 V 3 A olsun, sigortalı. GND'si Pi ile ortak bağlanır.
+  - Hazır, kapalı kasalı adaptör kullanılır. 220 V'luk açık kablo, PLA kasanın içine girmez.
+  - İki adaptör kasanın dışında, çoklu prizde durur. Kasaya yalnızca düşük voltajlı kablolar girer (USB-C ve 5 V).
+  - Kablo girişinde kablo tutucu olur: kablo çekilince konnektör yerinden oynamaz.
 - **Isı:** Active Cooler takılacak. Havalandırma altta giriş, üstte çıkış olacak. Elektronik bölmesi PETG, dış parçalar PLA olabilir.
 - **Ekstralar:**
-  - Saat pili (ML2020): internetsiz çalışırken saat doğru kalsın.
+  - Saat pili (ML2020): elektrik kesilince ve internet yokken saat doğru kalsın. Sistemi beslemez, yalnızca Pi'nin saatini tutar.
   - Kutu doldu sensörü (IR3)
   - Buzzer
   - Bakım kapağı anahtarı
@@ -85,6 +88,7 @@ Gereken çizimler ve ölçüler:
   - İade ağzı
   - Pil haznesi
   - Elektronik bölmesi (havalandırmalı)
+  - Arka panelde kablo girişi: USB-C ve 5 V DC jak (ör. 5.5×2.1 mm) yuvası ve kablo tutucu
   - Bakım kapağı
 
 ## Açık sorular
