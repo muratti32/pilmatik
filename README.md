@@ -15,3 +15,13 @@ Veri toplama modunda her atımın 5 karesi şu yapıda saklanır (`src/pilmatik/
 - `kare-1.jpg` ... `kare-5.jpg`: atımın 5 karesi, tam 5 tane.
 
 Bu mod dışında hiçbir kare diske yazılmaz.
+
+## Eğitim (dizüstü, Pi'de çalışmaz)
+
+```
+uv run --extra egitim python -m pilmatik.egitim <veri-kök> --cikti egitim-cikti
+```
+
+Nesne kimliğine göre train/val ayırır (`--val-orani`, `--tohum`), `yolo26n-cls` eğitir, NCNN'e çevirir
+(`egitim-cikti/egitim/weights/best_ncnn_model`) ve val doğruluğunu sınıf ve nesne bazında yazdırır.
+Her sınıfta en az 2 nesne gerekir.
