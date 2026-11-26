@@ -17,7 +17,8 @@ Ayrıntılı araştırmalar ve kaynaklar:
 | Konu | Karar |
 |---|---|
 | Bilgisayar | Raspberry Pi 5 |
-| Ekran | Resmi Raspberry Pi Touch Display 2 (7"), DSI. Kablosu kutudan çıkıyor. Doğal yönü dikey. |
+| Ekran | Resmi Raspberry Pi Touch Display 2 **5"** (40 $). 720×1280, doğal yönü dikey, 5 parmak dokunmatik. Görüntü DSI'dan, besleme GPIO'dan. Dış ölçü 91.46×143.4 mm, aktif alan 62.1×110.4 mm. Kutudan 8 adet M2.5 vida çıkıyor. Overlay: `vc4-kms-dsi-ili9881-5inch`. Araştırma raporlarındaki 7" ölçüleri artık geçersiz. |
+| 3D yazıcı | **Zaxe X1**. Baskı hacmi 200×200×220 mm (⚠ üçüncü taraf kaynak, Zaxe sitesinde/menüde doğrulanmalı). |
 | Kamera | Raspberry Pi kamera; önerilen Camera Module 3, standart sürüm (NoIR değil) |
 | Kasa | Her şey 3D modellenip Zaxe yazıcıda basılacak |
 | Pil girişi | Pil içeri bir ray ile alınacak |
@@ -68,7 +69,8 @@ Ayrıntılı araştırmalar ve kaynaklar:
 ## 3D tasarım (şu anki aşama)
 
 Gereken çizimler ve ölçüler:
-- **Resmi STEP dosyası olanlar:** Pi 5 ve Touch Display 2. Camera Module 3 ve Active Cooler için yalnızca PDF çizim var.
+- **Baskı sınırı:** Zaxe X1, 200×200×220 mm (⚠). 5" ekran (91.46×143.4 mm) tek parçalık bir çerçeveye rahat sığar. Kasanın gövdesi ise bölünmeli.
+- **Resmi STEP dosyası olanlar:** Pi 5 ve Touch Display 2. 5" modelin STEP dosyasının olup olmadığı kontrol edilmeli; 7" için olduğu doğrulandı. Camera Module 3 ve Active Cooler için yalnızca PDF çizim var.
 - **Pi 5 montaj delikleri:** Ø2.7 mm, 58×49 mm aralıklı.
 - **Camera Module 3 delik aralığı:** ~21×12.5 mm. PDF'ten okundu (⚠), basmadan önce kumpasla ölçülmeli.
 - **CAD aracı:** Onshape veya FreeCAD (ikisi de STEP açıyor).
@@ -87,11 +89,8 @@ Gereken çizimler ve ölçüler:
 
 ## Açık sorular
 
-- [ ] **Zaxe'nin tam modeli** (kullanıcı öğrenecek). Baskı hacmi kasanın parçalara bölünmesini belirler. Resmi hacimler:
-  - X3: 220×230×250 mm
-  - X4: 250×250×260 mm
-  - Z3/Z3S: 400×300×350 mm
-  - Z4: 400×350×350 mm
+- [x] Zaxe modeli: **X1**.
+- [ ] X1 baskı hacmini (200×200×220 mm) yazıcının kendi belgesinden doğrula. Hiçbir parça bu ölçüyü aşmamalı; kasa birkaç parçada basılıp vida veya geçme ile birleştirilecek.
 - [ ] Kabul edilecek pil türleri: düğme pil ve Li-ion dahil mi? Ray ölçüsünü değiştirir.
 - [ ] Kamera modeli kesin mi (Camera Module 3)?
 - [ ] KVKK: veli rızası ve veri sorumlusu. Okul yönetimine sorulacak.
