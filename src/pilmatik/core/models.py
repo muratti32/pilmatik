@@ -24,6 +24,7 @@ class Atim:
     sonuc: AtimSonucu
     ogrenci_no: str | None
     puan_yazildi: bool
+    id: int = 0
 
 
 class Ekran(Enum):
@@ -51,6 +52,7 @@ class ScreenState:
     donem_puani: int | None = None
     puan_eklendi: bool = False
     simdi: datetime | None = None
+    sikisma_atimlari: tuple[Atim, ...] = ()
 
 
 @dataclass(frozen=True)

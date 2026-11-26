@@ -27,6 +27,7 @@ from pilmatik.core.events import (
     SaatAyarlandi,
     Sensor,
     SensorEdge,
+    SikismaOnayla,
     Tick,
     YoneticidenCik,
     YoneticiGirisi,
@@ -201,6 +202,18 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         "size=lg color=primary"
                     )
                     saat_formu(state)
+                    ui.label("Sıkışan atımlar").classes("text-2xl")
+                    if not state.sikisma_atimlari:
+                        ui.label("Sıkışan atım yok").classes("text-xl")
+                    for atim in state.sikisma_atimlari:
+                        with ui.row().classes("items-center gap-4"):
+                            ui.label(
+                                f"{atim.zaman:%d.%m.%Y %H:%M} - öğrenci: {atim.ogrenci_no or 'yok'}"
+                            ).classes("text-xl")
+                            ui.button(
+                                "Onayla",
+                                on_click=lambda _, i=atim.id: core.handle(SikismaOnayla(i)),
+                            ).props("color=positive")
                     with ui.row().classes("gap-4"):
                         ui.button("Kapat", on_click=lambda: core.handle(Kapat())).props(
                             "size=lg color=negative"

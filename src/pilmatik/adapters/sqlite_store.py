@@ -62,6 +62,24 @@ class SqliteStore:
         ).fetchall()
         return [Atim(datetime.fromisoformat(z), AtimSonucu(s), n, bool(p)) for z, s, n, p in rows]
 
+    def sikisma_atimlari(self) -> list[Atim]:
+        rows = self._db.execute(
+            "SELECT zaman, sonuc, ogrenci_no, puan_yazildi, id FROM atim"
+            " WHERE sonuc = 'sikisma' AND sikisma_onayi = 0 ORDER BY id"
+        ).fetchall()
+        return [
+            Atim(datetime.fromisoformat(z), AtimSonucu(s), n, bool(p), i) for z, s, n, p, i in rows
+        ]
+
+    def sikisma_onayla(self, atim_id: int) -> None:
+        with self._db:
+            self._db.execute(
+                "UPDATE atim SET sonuc = 'kabul', sikisma_onayi = 1,"
+                " puan_yazildi = (ogrenci_no IS NOT NULL)"
+                " WHERE id = ? AND sonuc = 'sikisma' AND sikisma_onayi = 0",
+                (atim_id,),
+            )
+
     def toplam_pil_sayisi(self) -> int:
         count: int = self._db.execute("SELECT COUNT(*) FROM atim WHERE sonuc = 'kabul'").fetchone()[
             0

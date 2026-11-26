@@ -21,6 +21,7 @@ from pilmatik.core.events import (
     SaatAyarlandi,
     Sensor,
     SensorEdge,
+    SikismaOnayla,
     Tick,
     TrayPosition,
     YoneticidenCik,
@@ -162,7 +163,10 @@ class Pilmatik:
             return ScreenState(adim, self._message, toplam)
         if adim is Ekran.KURULUM_SAAT or self._yonetici:
             ekran = adim or Ekran.YONETICI
-            return ScreenState(ekran, self._message, toplam, simdi=self._clock.now())
+            jams = tuple(self._store.sikisma_atimlari()) if adim is None else ()
+            return ScreenState(
+                ekran, self._message, toplam, simdi=self._clock.now(), sikisma_atimlari=jams
+            )
         if isinstance(self._state, _Jammed):
             return ScreenState(Ekran.SIKISMA, "Öğretmene haber ver", toplam)
         if isinstance(self._state, _Bakimda):
@@ -256,6 +260,11 @@ class Pilmatik:
         if self._yonetici:
             self._sistem.kapat()
 
+    def _on_sikisma_onayla(self, atim_id: int) -> None:
+        if self._yonetici:
+            self._touch_yonetici()
+            self._store.sikisma_onayla(atim_id)
+
     def _touch_yonetici(self) -> None:
         self._yonetici_deadline = self._after(self._ayarlar.yonetici_idle_s)
 
@@ -295,6 +304,8 @@ class Pilmatik:
                 self._on_yonetici_cik()
             case Kapat():
                 self._on_kapat()
+            case SikismaOnayla(atim_id):
+                self._on_sikisma_onayla(atim_id)
             case _:
                 pass
 

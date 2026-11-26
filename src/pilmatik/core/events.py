@@ -123,6 +123,13 @@ class Kapat:
     """Admin screen "Kapat": shut the device down cleanly."""
 
 
+@dataclass(frozen=True)
+class SikismaOnayla:
+    """Admin screen: the teacher confirms that a jammed throw really dropped."""
+
+    atim_id: int
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -139,4 +146,5 @@ Event = (
     | PinDegistirildi
     | YoneticidenCik
     | Kapat
+    | SikismaOnayla
 )
