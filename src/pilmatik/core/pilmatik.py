@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import Enum
@@ -33,6 +34,7 @@ from pilmatik.core.events import (
     SupheliEsikDegistirildi,
     Tick,
     TrayPosition,
+    VeriToplamaBaslat,
     YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
@@ -47,6 +49,7 @@ from pilmatik.core.models import (
     ScreenState,
     Supheli,
     SupheliSebep,
+    VeriHedefi,
 )
 from pilmatik.core.pin import gecerli_pin, ozet_uret, pin_dogru
 from pilmatik.core.ports import Camera, Clock, Hardware, Sistem, Store, Usb
@@ -72,6 +75,8 @@ MSG_OGRENCI_YOK = "Öğrenci bulunamadı"
 MSG_GEREKCE = "İptal için gerekçe yaz"
 MSG_BOS_AD = "Ad soyad boş olamaz"
 MSG_SINIR_GECERSIZ = "Günlük sınır 1 veya daha büyük olmalı"
+MSG_NESNE_ID = "Nesne kimliği: harf, rakam, - veya _ (en çok 64)"
+MSG_VERI_ZAMAN = "Veri toplama şimdi başlatılamaz"
 MSG_ESIK_GECERSIZ = "Şüpheli eşiği: adet en az 2, aralık 0'dan büyük olmalı"
 
 KEY_PIN = "pin_ozeti"
@@ -81,6 +86,9 @@ KEY_SAAT = "saat_ayarlandi"
 KEY_GUNLUK_SINIR = "gunluk_sinir"
 KEY_SUPHELI_ADET = "supheli_adet"
 KEY_SUPHELI_ARALIK = "supheli_aralik_s"
+
+
+_NESNE_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 class Karar(Enum):
@@ -162,6 +170,15 @@ class _HazneDolu:
     buzzer_bitis: datetime | None = None
 
 
+@dataclass
+class _VeriToplama:
+    """Data collection mode: the teacher names the class, the AI decides nothing."""
+
+    sinif: Etiket
+    nesne_id: str
+    atim_sayisi: int = 0
+
+
 _State = _Ready | _Deciding | _AwaitingDrop | _Returning | _Jammed | _Bakimda | _HazneDolu
 
 
@@ -197,6 +214,7 @@ class Pilmatik:
         self._puan_eklendi = False
         self._idle_deadline = clock.now()
         self._yonetici = False
+        self._veri: _VeriToplama | None = None
         self._secili: str | None = None
         self._yonetici_deadline = clock.now()
         self._yedek_son_deneme: datetime | None = None
@@ -241,6 +259,15 @@ class Pilmatik:
             return ScreenState(Ekran.BAKIMDA, MSG_BAKIMDA, toplam)
         if isinstance(self._state, _HazneDolu):
             return ScreenState(Ekran.HAZNE_DOLU, MSG_HAZNE_DOLU, toplam)
+        if self._veri is not None:
+            return ScreenState(
+                Ekran.VERI_TOPLAMA,
+                self._message,
+                toplam,
+                veri_sinif=self._veri.sinif,
+                veri_nesne_id=self._veri.nesne_id,
+                veri_atim_sayisi=self._veri.atim_sayisi,
+            )
         giris = self._giris
         if isinstance(giris, _KimlikOnay):
             ogrenci = giris.ogrenci
@@ -298,6 +325,7 @@ class Pilmatik:
         if (
             self._kurulum_adimi() is not None
             or self._yonetici
+            or self._veri is not None
             or self._oturum is not None
             or self._giris is not None
         ):
@@ -324,6 +352,34 @@ class Pilmatik:
         self._yonetici = False
         self._secili = None
         self._message = None
+
+    def _on_veri_baslat(self, sinif: Etiket, nesne_id: str) -> None:
+        if not self._yonetici:
+            return
+        self._touch_yonetici()
+        if not _NESNE_ID.fullmatch(nesne_id):
+            self._say(MSG_NESNE_ID)
+            return
+        if not isinstance(self._state, _Ready):
+            self._say(MSG_VERI_ZAMAN)
+            return
+        self._veri = _VeriToplama(sinif, nesne_id)
+        self._yonetici = False
+        self._secili = None
+        self._message = None
+
+    def _on_bitir(self) -> None:
+        if self._veri is not None:
+            self._veri = None
+            self._yonetici = True
+            self._touch_yonetici()
+        else:
+            self._close_session()
+
+    def _veri_hedefi(self, veri: _VeriToplama) -> VeriHedefi:
+        veri.atim_sayisi += 1
+        adi = f"{self._clock.now():%Y%m%d-%H%M%S}-{veri.atim_sayisi}"
+        return VeriHedefi(veri.sinif, veri.nesne_id, adi)
 
     def _on_kapat(self) -> None:
         if self._yonetici:
@@ -549,7 +605,7 @@ class Pilmatik:
             case BenDegilim():
                 self._on_ben_degilim()
             case Bitir():
-                self._close_session()
+                self._on_bitir()
             case PinBelirlendi(pin):
                 self._on_pin_belirlendi(pin)
             case SaatAyarlandi(zaman):
@@ -580,6 +636,8 @@ class Pilmatik:
                 self._on_atim_iptal(atim_idleri, gerekce.strip())
             case SupheliEsikDegistirildi(adet, aralik_s):
                 self._on_supheli_esik(adet, aralik_s)
+            case VeriToplamaBaslat(sinif, nesne_id):
+                self._on_veri_baslat(sinif, nesne_id.strip())
             case _:
                 pass
 
@@ -625,9 +683,11 @@ class Pilmatik:
                 self._move_tray(TrayPosition.CENTER)
                 self._message = None
                 self._state = _Bakimda()
-        elif isinstance(self._state, _Bakimda):
-            self._state = _HazneDolu() if self._ir3_blocked else _Ready()
-            self._touch()
+        else:
+            self._veri = None  # the mode ends when the cover closes
+            if isinstance(self._state, _Bakimda):
+                self._state = _HazneDolu() if self._ir3_blocked else _Ready()
+                self._touch()
 
     def _on_numara(self, okul_no: str) -> None:
         if (
@@ -693,7 +753,7 @@ class Pilmatik:
         self._message = None
         self._puan_eklendi = False
         self._state = _Deciding(1, self._after(self._ayarlar.decision_timeout_s))
-        self._camera.request_capture()
+        self._camera.request_capture(self._veri_hedefi(self._veri) if self._veri else None)
 
     def _on_ir2(self) -> None:
         if isinstance(self._state, _AwaitingDrop):
@@ -712,7 +772,7 @@ class Pilmatik:
         state = self._state
         if not isinstance(state, _Deciding):
             return
-        match karar_ver(frames, self._ayarlar):
+        match self._karar(frames):
             case Karar.PIL:
                 self._move_tray(TrayPosition.ACCEPT)
                 self._state = _AwaitingDrop(self._after(self._ayarlar.drop_wait_s), shakes=0)
@@ -728,6 +788,11 @@ class Pilmatik:
                         state.attempt + 1, self._after(self._ayarlar.decision_timeout_s)
                     )
                     self._camera.request_capture()
+
+    def _karar(self, frames: tuple[FrameResult, ...]) -> Karar:
+        if self._veri is not None:  # data collection: the chosen class decides, not the AI
+            return Karar.PIL if self._veri.sinif is Etiket.PIL else Karar.PIL_DEGIL
+        return karar_ver(frames, self._ayarlar)
 
     def _on_tick(self) -> None:
         now = self._clock.now()
@@ -788,6 +853,7 @@ class Pilmatik:
         puan = (
             ogrenci_no is not None
             and sonuc is AtimSonucu.KABUL
+            and self._veri is None
             and not self._sinira_ulasildi(ogrenci_no)
         )
         atim_id = self._store.kaydet_atim(

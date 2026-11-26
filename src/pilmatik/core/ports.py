@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Protocol
 
 from pilmatik.core.events import TrayPosition
-from pilmatik.core.models import Atim, Ogrenci, RaporSatiri, Supheli
+from pilmatik.core.models import Atim, Ogrenci, RaporSatiri, Supheli, VeriHedefi
 
 
 class Hardware(Protocol):
@@ -21,8 +21,11 @@ class Hardware(Protocol):
 
 
 class Camera(Protocol):
-    def request_capture(self) -> None:
-        """Start capturing and classifying 5 frames; the result arrives as an event."""
+    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
+        """Start capturing and classifying 5 frames; the result arrives as an event.
+
+        Only with a `hedef` (data collection mode) are the frames also written to disk;
+        without one nothing is ever saved."""
         ...
 
 

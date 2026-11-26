@@ -182,6 +182,14 @@ class SupheliEsikDegistirildi:
     aralik_s: float
 
 
+@dataclass(frozen=True)
+class VeriToplamaBaslat:
+    """Admin screen: start the data collection mode for `sinif` and the object `nesne_id`."""
+
+    sinif: Etiket
+    nesne_id: str
+
+
 Event = (
     SensorEdge
     | ClassificationResult
@@ -207,4 +215,5 @@ Event = (
     | AdSoyadDuzeltildi
     | AtimlariIptalEt
     | SupheliEsikDegistirildi
+    | VeriToplamaBaslat
 )

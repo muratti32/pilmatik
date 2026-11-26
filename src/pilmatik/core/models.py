@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
+from pilmatik.core.events import Etiket
+
 
 class AtimSonucu(Enum):
     KABUL = "kabul"
@@ -54,6 +56,15 @@ class RaporSatiri:
     toplam_puan: int
 
 
+@dataclass(frozen=True)
+class VeriHedefi:
+    """Where the camera saves the 5 frames of one throw in data collection mode."""
+
+    sinif: Etiket
+    nesne_id: str
+    atim_adi: str
+
+
 class Ekran(Enum):
     ANA = "ana"
     SIKISMA = "sikisma"
@@ -66,6 +77,7 @@ class Ekran(Enum):
     KURULUM_PIN = "kurulum_pin"
     KURULUM_SAAT = "kurulum_saat"
     YONETICI = "yonetici"
+    VERI_TOPLAMA = "veri_toplama"
 
 
 @dataclass(frozen=True)
@@ -91,6 +103,9 @@ class ScreenState:
     usb_takili: bool | None = None
     yedek_uyari: str | None = None
     son_yedek: datetime | None = None
+    veri_sinif: Etiket | None = None
+    veri_nesne_id: str | None = None
+    veri_atim_sayisi: int = 0
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from pilmatik.core.events import Etiket, FrameResult, TrayPosition
+from pilmatik.core.models import VeriHedefi
 
 
 class FakeClock:
@@ -36,9 +37,11 @@ class FakeHardware:
 class FakeCamera:
     def __init__(self) -> None:
         self.capture_requests = 0
+        self.hedefler: list[VeriHedefi | None] = []
 
-    def request_capture(self) -> None:
+    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
         self.capture_requests += 1
+        self.hedefler.append(hedef)
 
 
 def frames(label: Etiket, confidence: float = 0.95, count: int = 5) -> tuple[FrameResult, ...]:

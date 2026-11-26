@@ -10,6 +10,7 @@ from pathlib import Path
 from nicegui import app, ui
 from nicegui import events as ng_events
 
+from pilmatik.adapters.kare_arsivi import KareArsivi
 from pilmatik.adapters.mock import MockCamera, MockHardware, MockSistem, MockUsb
 from pilmatik.adapters.sqlite_store import SqliteStore
 from pilmatik.adapters.system_clock import SystemClock
@@ -35,6 +36,7 @@ from pilmatik.core.events import (
     SikismaOnayla,
     SupheliEsikDegistirildi,
     Tick,
+    VeriToplamaBaslat,
     YedekAl,
     YeniDonemBaslat,
     YoneticidenCik,
@@ -212,6 +214,18 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
     def submit_kurulum_pin() -> None:
         core.handle(PinBelirlendi(take_buffer()))
 
+    def veri_formu() -> None:
+        ui.label("Veri toplama").classes("text-2xl")
+        with ui.row().classes("items-center gap-4"):
+            sinif = ui.select(
+                {e.value: e.value for e in Etiket}, value=Etiket.PIL.value, label="Sınıf"
+            ).classes("w-40")
+            nesne = ui.input("Nesne kimliği").classes("w-64")
+            ui.button(
+                "Başlat",
+                on_click=lambda: core.handle(VeriToplamaBaslat(Etiket(sinif.value), nesne.value)),
+            ).props("size=lg color=primary")
+
     def saat_formu(state: ScreenState) -> None:
         simdi = (state.simdi or datetime.now().astimezone()).astimezone()
         tarih = ui.input("Tarih (YYYY-AA-GG)", value=simdi.strftime("%Y-%m-%d"))
@@ -343,6 +357,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                         ui.button("Yedekle", on_click=lambda: core.handle(YedekAl())).props(
                             "size=lg color=primary"
                         )
+                    veri_formu()
                     saat_formu(state)
                     ui.button("Öğrenci bul", on_click=lambda: start_mod("ara")).props(
                         "size=lg color=primary"
@@ -380,6 +395,15 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
                     )
                     ui.button("Yönetici", on_click=lambda: start_mod("admin_pin")).props(
                         "size=sm flat"
+                    )
+                case Ekran.VERI_TOPLAMA:
+                    ui.label("Veri toplama modu").classes("text-4xl font-bold")
+                    sinif_adi = state.veri_sinif.value if state.veri_sinif else ""
+                    ui.label(f"Sınıf: {sinif_adi}").classes("text-3xl")
+                    ui.label(f"Nesne: {state.veri_nesne_id}").classes("text-3xl")
+                    ui.label(f"Atım: {state.veri_atim_sayisi} (puan yazılmaz)").classes("text-2xl")
+                    ui.button("Bitir", on_click=lambda: core.handle(Bitir())).props(
+                        "size=xl color=primary"
                     )
                 case Ekran.SIKISMA | Ekran.BAKIMDA | Ekran.HAZNE_DOLU:
                     pass
@@ -429,7 +453,7 @@ def build_page(core: Pilmatik, hardware: MockHardware, camera: MockCamera) -> No
 def main() -> None:
     db_path = Path(os.environ.get("PILMATIK_DB", "pilmatik.db"))
     hardware = MockHardware()
-    camera = MockCamera()
+    camera = MockCamera(KareArsivi(Path(os.environ.get("PILMATIK_VERI", "veri"))))
     core = Pilmatik(
         hardware,
         camera,

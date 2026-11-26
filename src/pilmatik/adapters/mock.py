@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from pilmatik.adapters.kare_arsivi import KARE_SAYISI, KareArsivi
 from pilmatik.core.events import ClassificationResult, Etiket, FrameResult, TrayPosition
+from pilmatik.core.models import VeriHedefi
 
 
 class MockHardware:
@@ -27,18 +29,22 @@ class MockHardware:
 class MockCamera:
     """Answers a capture request with five frames of the label chosen from the keyboard."""
 
-    def __init__(self) -> None:
+    def __init__(self, arsiv: KareArsivi | None = None) -> None:
         self.next_label = Etiket.PIL
+        self._arsiv = arsiv
         self._pending = False
 
-    def request_capture(self) -> None:
+    def request_capture(self, hedef: VeriHedefi | None = None) -> None:
         self._pending = True
+        if hedef is not None and self._arsiv is not None:
+            # no real camera on the laptop: placeholder bytes keep the folder layout testable
+            self._arsiv.yaz(hedef, [f"mock-{i}".encode() for i in range(KARE_SAYISI)])
 
     def take_result(self) -> ClassificationResult | None:
         if not self._pending:
             return None
         self._pending = False
-        frames = tuple(FrameResult(self.next_label, 0.95) for _ in range(5))
+        frames = tuple(FrameResult(self.next_label, 0.95) for _ in range(KARE_SAYISI))
         return ClassificationResult(frames)
 
 
