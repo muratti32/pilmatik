@@ -14,19 +14,35 @@ from build123d import Part
 
 from pilmatik_cad.params import Material, Params
 from pilmatik_cad.parts.coupon import tolerance_coupon, tolerance_coupon_tongue
+from pilmatik_cad.parts.entry_rail import (
+    entry_body,
+    entry_body_assembled,
+    entry_flap,
+    entry_flap_assembled,
+    rail_end,
+    rail_segment_assembled,
+    rail_upper,
+)
 
 
 @dataclass(frozen=True)
 class PartSpec:
     name: str
+    # Baskı yönünde (taban z=0) üretir.
     build: Callable[[Params], Part]
     material: Material = Material.PLA
     count: int = 1
+    # Montaj koordinatında üretir; yoksa parça baskı yönüyle montajda aynı konumdadır.
+    build_assembled: Callable[[Params], Part] | None = None
 
 
 PARTS: tuple[PartSpec, ...] = (
     PartSpec("tolerans_kuponu", tolerance_coupon),
     PartSpec("tolerans_kuponu_dil", tolerance_coupon_tongue),
+    PartSpec("giris_agzi_govde", entry_body, build_assembled=entry_body_assembled),
+    PartSpec("giris_kapagi", entry_flap, build_assembled=entry_flap_assembled),
+    PartSpec("ray_ust", rail_upper, build_assembled=lambda p: rail_segment_assembled(p, 0)),
+    PartSpec("ray_son", rail_end, build_assembled=lambda p: rail_segment_assembled(p, 1)),
 )
 
 
@@ -39,3 +55,9 @@ def part_spec(name: str) -> PartSpec:
 
 def build_part(name: str, params: Params) -> Part:
     return part_spec(name).build(params)
+
+
+def build_assembled_part(name: str, params: Params) -> Part:
+    """Parçayı montaj koordinatında üretir (baskı yönüne döndürülmemiş)."""
+    spec = part_spec(name)
+    return (spec.build_assembled or spec.build)(params)

@@ -15,10 +15,12 @@ from dataclasses import dataclass
 
 from build123d import Compound, Location
 
+from pilmatik_cad.fasteners import joint_reference, reference_name
 from pilmatik_cad.geometry import AnyShape
 from pilmatik_cad.params import Params
-from pilmatik_cad.parts import build_part
+from pilmatik_cad.parts import build_assembled_part, build_part
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
+from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
 
 
 @dataclass(frozen=True)
@@ -83,8 +85,32 @@ def tolerance_coupon_assembly(params: Params) -> Assembly:
     )
 
 
+def entry_rail_items(params: Params) -> tuple[Placed, ...]:
+    """Giriş ağzı + ray modülünün öğeleri, modül koordinatında (giriş kapağı kapalı).
+
+    Mekanizma düzeneği (#23) modülü kendi montajına bu öğelerle alır; modülün iskelete
+    bağlanma noktaları `parts.entry_rail.mount_points` ile verilir.
+    """
+    printed = tuple(
+        Placed(name, build_assembled_part(name, params), printed=True)
+        for name in ("giris_agzi_govde", "giris_kapagi", "ray_ust", "ray_son")
+    )
+    references = [Placed("mentese_mili", hinge_pin(params), printed=False)]
+    for f in all_fastenings(params):
+        references.append(
+            Placed(reference_name(params, f), joint_reference(params, f), printed=False)
+        )
+    return (*printed, *references)
+
+
+def entry_rail_assembly(params: Params) -> Assembly:
+    """Giriş ağzı + ray modülü tek başına."""
+    return Assembly("giris_agzi_ray", entry_rail_items(params))
+
+
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tolerans_kuponu": tolerance_coupon_assembly,
+    "giris_agzi_ray": entry_rail_assembly,
 }
 
 

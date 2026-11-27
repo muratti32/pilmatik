@@ -152,10 +152,15 @@ class Bucket:
 
 @dataclass(frozen=True)
 class EntrySlot:
-    """Yarık giriş ağzı."""
+    """Yarık giriş ağzı (ön panelde yatay yarık).
 
-    width: float = 38.0
-    height: float = 66.0
+    `width` pilin boyuna (yan yatan pilin ekseni, X), `height` pilin çapına (Z) bakar: D pil
+    (Ø34.2×61.5) yan yatıp yuvarlanarak girer, 9V (48.5×26.5×17.5) düz yüzüyle geçer. Ağız
+    ölçüsü ~38×66'dır; uzun kenar yatay yönde olmalıdır, çünkü pil raya yan yatık iner.
+    """
+
+    width: float = 66.0
+    height: float = 38.0
 
 
 @dataclass(frozen=True)
@@ -166,6 +171,49 @@ class Rail:
     angle_range: Range = Range(40.0, 45.0)
     end_angle_deg: float = 30.0
     end_angle_min_deg: float = 30.0
+
+
+@dataclass(frozen=True)
+class EntryModule:
+    """Giriş ağzı + ray modülünün ölçüleri (ağız plakası, yan yanaklar, ray, giriş kapağı).
+
+    Modül koordinatı: orijin ağız tabanının ön yüzdeki orta noktası; X genişlik, Y içeri
+    (ön yüz y=0), Z yukarı.
+    """
+
+    plate_thickness: float = 4.0
+    # Ray duvarları arası genişlik = ağız genişliği + 2 × bu pay.
+    rail_side_clearance: float = 2.0
+    rail_wall_thickness: float = 4.0
+    # Duvar yüksekliği ray yüzeyine dik ölçülür.
+    rail_wall_height: float = 20.0
+    rail_floor_thickness: float = 4.0
+    # Taban plakasının duvarın dışına taşan, vidalandığı kanat genişliği.
+    rail_flange_width: float = 10.0
+    # Eğik bölümlerin boyu (yüzey boyunca): üst bölüm `Rail.angle_deg`, son bölüm
+    # `Rail.end_angle_deg` ile iner.
+    rail_upper_length: float = 90.0
+    rail_end_length: float = 50.0
+    # Yanakların ray alt yüzünden aşağı inen kalınlığı (heat-set cebi ve iskelet bağlantısı için).
+    cheek_depth_below_rail: float = 14.0
+    # Ray tabanını yanağa bağlayan vida yerleri: her bölümde yüzey boyunca bu oranlarda.
+    rail_screw_fractions: tuple[float, float] = (0.25, 0.75)
+    # İç iskelete bağlanma noktaları: yanak dış yüzünde, yanak tabanından bu kadar yukarıda,
+    # yanak uzunluğunun bu oranlarında.
+    mount_height_above_bottom: float = 7.0
+    mount_fractions: tuple[float, float] = (0.25, 0.75)
+    # Heat-set cebi, insert boyundan bu kadar derin.
+    heat_set_depth_extra: float = 0.8
+    # Giriş kapağı.
+    flap_thickness: float = 2.4
+    flap_hinge_radius: float = 2.5
+    flap_hinge_gap: float = 0.4
+    flap_hinge_above_slot: float = 7.0
+    flap_floor_clearance: float = 1.0
+    flap_open_angle_deg: float = 80.0
+    # Menteşe kulakları (ağız plakasından içeri uzanan, mili tutan).
+    hinge_ear_thickness: float = 8.0
+    hinge_ear_half_height: float = 6.0
 
 
 @dataclass(frozen=True)
@@ -243,6 +291,7 @@ class Params:
     bucket: Bucket = field(default_factory=Bucket)
     entry_slot: EntrySlot = field(default_factory=EntrySlot)
     rail: Rail = field(default_factory=Rail)
+    entry_module: EntryModule = field(default_factory=EntryModule)
     tray: Tray = field(default_factory=Tray)
     camera: Camera = field(default_factory=Camera)
     pi5: Pi5 = field(default_factory=Pi5)

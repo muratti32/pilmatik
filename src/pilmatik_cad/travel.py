@@ -1,0 +1,150 @@
+"""Pilin giriş ağzından ve raydan geçiş yolları (süpürme konumları).
+
+Yollar modül koordinatındadır (bkz. `parts.entry_rail`). Pil yan yatıktır: ekseni X, düz yüzlü
+pil raya düz yüzüyle yatar. Konumlar, `geometry.sweep` ile birleştirilecek `Location` listeleridir.
+"""
+
+from __future__ import annotations
+
+import math
+from itertools import pairwise
+
+from build123d import Location
+
+from pilmatik_cad.params import Box3, Params
+from pilmatik_cad.parts.entry_rail import Point, RailProfile
+
+# Ağız dışından başlayan yaklaşma yolunun uzunluğu (mm).
+APPROACH_LENGTH = 40.0
+# Düz yüzlü pilin yatıp devrilirken ağız kenarından ne kadar ileride durduğu (mm).
+TIP_OFFSET = 2.0
+
+
+def _steps(length: float, max_step: float) -> int:
+    return max(1, math.ceil(length / max_step))
+
+
+def _poly_length(poly: list[Point]) -> float:
+    return sum(math.dist(a, b) for a, b in pairwise(poly))
+
+
+def _resample(poly: list[Point], max_step: float) -> list[Point]:
+    """Çok çizgili yolu en çok `max_step` aralıkla örnekler; köşeler korunur."""
+    out: list[Point] = [poly[0]]
+    for a, b in pairwise(poly):
+        n = _steps(math.dist(a, b), max_step)
+        out += [
+            (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(1, n + 1)
+        ]
+    return out
+
+
+def _at(y: float, z: float) -> Location:
+    return Location((0.0, y, z))
+
+
+def rolling_poses(params: Params, radius: float, max_step: float | None = None) -> list[Location]:
+    """Yan yatık silindirik pilin (ekseni X) ağızdan ve raydan yuvarlanma yolu.
+
+    Pil ağız tabanında yaklaşır, ağız kenarında ray başlangıcının etrafında döner (merkez
+    yarıçap `radius` yayında) ve her iki ray bölümüne teğet kalarak iner.
+    """
+    step = max_step or radius / 2
+    prof = RailProfile(params)
+    s0, s1, s2 = prof.surface
+    n0, n1 = prof.normal(0), prof.normal(1)
+    alpha = math.radians(params.rail.angle_deg)
+
+    path: list[Point] = [(-APPROACH_LENGTH, radius), (s0[0], radius)]
+    arc_steps = 4
+    path += [
+        (s0[0] + radius * math.sin(alpha * i / arc_steps), radius * math.cos(alpha * i / arc_steps))
+        for i in range(1, arc_steps + 1)
+    ]
+    k = 1.0 / (1.0 + n0[0] * n1[0] + n0[1] * n1[1])
+    path.append((s1[0] + radius * (n0[0] + n1[0]) * k, s1[1] + radius * (n0[1] + n1[1]) * k))
+    path.append((s2[0] + radius * n1[0], s2[1] + radius * n1[1]))
+    return [_at(y, z) for y, z in _resample(path, step)]
+
+
+def _locate_front_contact(poly: list[Point], back_s: float, chord: float) -> Point | None:
+    """Arka temas noktasından `chord` uzaklıktaki ön temas noktası (yol üzerinde); yoksa None."""
+    total = _poly_length(poly)
+    back = _point_at(poly, back_s)
+    if math.dist(back, poly[-1]) < chord:
+        return None
+    lo, hi = back_s, total
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if math.dist(back, _point_at(poly, mid)) < chord:
+            lo = mid
+        else:
+            hi = mid
+    return _point_at(poly, hi)
+
+
+def _point_at(poly: list[Point], s: float) -> Point:
+    for a, b in pairwise(poly):
+        seg = math.dist(a, b)
+        if s <= seg or b is poly[-1]:
+            f = min(s / seg, 1.0)
+            return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+        s -= seg
+    return poly[-1]
+
+
+def sliding_poses(
+    params: Params, size: Box3, max_step: float = 8.0, rotation_steps: int = 4
+) -> list[Location]:
+    """Düz yüzlü pilin (kutu; X=boy, Y=kayma yönü, Z=kalınlık) ağızdan ve raydan kayma yolu.
+
+    Önce ağız tabanında düz yaklaşır, ağız kenarında arka alt köşesi etrafında ray açısına
+    yatar, sonra düz yüzüyle raya oturup iner. Ray bölüm geçişinde (vadi) kutu iki bölüme de
+    köşeleriyle değer, ortada yüzeyin üstünden köprü kurar.
+    """
+    prof = RailProfile(params)
+    s0 = prof.surface[0]
+    poly = [s0, prof.surface[1], prof.surface[2]]
+    half_t = size.z / 2
+
+    def pose(center: Point, angle_deg: float) -> Location:
+        return Location((0.0, center[0], center[1]), (1.0, 0.0, 0.0), -angle_deg)
+
+    poses: list[Location] = []
+    # Ağız tabanında düz yaklaşma; sonra arka alt köşe ağız kenarına gelir.
+    entry_end = s0[0] + size.y / 2 + TIP_OFFSET
+    n = _steps(entry_end + APPROACH_LENGTH, max_step)
+    for i in range(n + 1):
+        y = -APPROACH_LENGTH + (entry_end + APPROACH_LENGTH) * i / n
+        poses.append(pose((y, half_t), 0.0))
+    # Arka alt köşe ağız kenarında, ray açısına yatma.
+    for i in range(1, rotation_steps + 1):
+        phi = params.rail.angle_deg * i / rotation_steps
+        r = math.radians(phi)
+        d, nrm = (math.cos(r), -math.sin(r)), (math.sin(r), math.cos(r))
+        center = (
+            s0[0] + d[0] * size.y / 2 + nrm[0] * half_t,
+            s0[1] + d[1] * size.y / 2 + nrm[1] * half_t,
+        )
+        poses.append(pose(center, phi))
+    # Raya oturup iniş: arka temas noktası yüzey boyunca ilerler, ön temas noktası boy kadar önde.
+    total = _poly_length(poly)
+    back_s = 0.0
+    while True:
+        front = _locate_front_contact(poly, back_s, size.y)
+        if front is None:
+            break
+        back = _point_at(poly, back_s)
+        chord = (front[0] - back[0], front[1] - back[1])
+        length = math.hypot(*chord)
+        d = (chord[0] / length, chord[1] / length)
+        nrm = (-d[1], d[0])
+        center = (
+            (back[0] + front[0]) / 2 + nrm[0] * half_t,
+            (back[1] + front[1]) / 2 + nrm[1] * half_t,
+        )
+        poses.append(pose(center, math.degrees(math.atan2(-d[1], d[0]))))
+        back_s += max_step
+        if back_s > total:
+            break
+    return poses
