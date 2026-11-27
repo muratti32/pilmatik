@@ -23,6 +23,10 @@ Parçalar:
 - `servo_kelepcesi`: servo flanşına bastıran plaka (2 × M3). Servo flanş delikleri
   kullanılmaz; flanş yuvada kıstırılır.
 
+İç iskelete bağlantı (#23): her yan plakanın dış yüzünde üç ped (`Tray.mount_*`), her pedde bir
+M3 cebi. Üst iki ped plakanın üst kenarına (baskıda tablaya) dayanır; alt pedin üst yüzü 45°
+eğimlidir (baskıda sarkma ≤ 45°). Pedin yüzü `TrayLayout.mount_points` arayüzüdür.
+
 Desteksiz baskı: çatı ve gerekli bütün eğik yüzler ≤ 45° sarkar; servo penceresinin tavanı
 45° eğimli bir alınlıktır (pencerenin altında kalan boş üçgen, servo kasasının altında açık
 kalır); servo oturağı ve plakalar dikme duvar gibi basılır; boss'un üst/alt yüzleri 45° eğimlidir.
@@ -48,7 +52,7 @@ from pilmatik_cad.fasteners import (
     prism_x,
 )
 from pilmatik_cad.params import Params, ServoSpec
-from pilmatik_cad.parts.entry_rail import RailProfile
+from pilmatik_cad.parts.entry_rail import MountPoint, RailProfile
 
 Pt = tuple[float, float]
 # Tabla baskı yönünde montajdaki duruşuyla aynıdır (beşik yukarı); yatağın baskı yönü ters.
@@ -280,6 +284,7 @@ class TrayLayout:
                 UP_TRAY,
                 slot_dir=(0.0, sign, 0.0),
                 slot_length=slot,
+                grip=s.horn_thickness,
             )
             for i, sign in enumerate((1.0, -1.0), start=1)
         )
@@ -291,6 +296,8 @@ class TrayLayout:
             UP_TRAY,
             slot_dir=(0.0, 1.0, 0.0),
             slot_length=slot,
+            # Mil vidası sol plakanın dış yüzünden girer, plakadan ve boşluktan geçer.
+            grip=self.wall_gap + p.plate_thickness,
         )
         clamp = tuple(
             Fastening(
@@ -299,16 +306,59 @@ class TrayLayout:
                 (-1.0, 0.0, 0.0),
                 self.seat_thickness,
                 UP_CRADLE,
+                grip=p.clamp_thickness,
             )
             for i, y in enumerate(self.screw_y_rel, start=1)
         )
-        return (*horn, axle, *clamp)
+        return (*horn, axle, *clamp, *self.mount_fastenings())
 
     def tray_fastenings(self) -> tuple[Fastening, ...]:
         return tuple(f for f in self.fastenings() if f.name.startswith("tabla_"))
 
     def cradle_fastenings(self) -> tuple[Fastening, ...]:
-        return tuple(f for f in self.fastenings() if f.name.startswith("kelepce_"))
+        return tuple(f for f in self.fastenings() if f.name.startswith(("kelepce_", "yatak_")))
+
+    # --- İç iskelete bağlantı ---------------------------------------------------------------
+
+    @property
+    def mount_pad_thickness(self) -> float:
+        """Ped kalınlığı: plaka + ped, heat-set cebine ve dibindeki ete yeter."""
+        p = self.params.tray
+        need = heat_set_depth(self.params, self.params.entry_module.heat_set_depth_extra)
+        return max(0.0, need + p.mount_skin - p.plate_thickness)
+
+    @property
+    def mount_face_x(self) -> float:
+        """Ped yüzlerinin |x|'i (iskelet bu yüze oturur)."""
+        return self.wall_x + self.params.tray.plate_thickness + self.mount_pad_thickness
+
+    def mount_centers_rel(self) -> tuple[tuple[str, Pt], ...]:
+        """Ped merkezleri (rel): üstte iki köşe, altta mil ekseninin altında."""
+        p = self.params.tray
+        y_min, y_max = self.y_range_rel
+        top = self.pad_top_z - p.mount_inset
+        return (
+            ("ust_1", (y_min + p.mount_inset, top)),
+            ("ust_2", (y_max - p.mount_inset, top)),
+            ("alt", (0.0, -p.mount_low_below_axis)),
+        )
+
+    def mount_points(self) -> tuple[MountPoint, ...]:
+        """İç iskelete bağlanma noktaları: her yan plakanın dış yüzündeki pedlerde üç M3 cebi."""
+        py, pz = self.pivot
+        x = self.mount_face_x
+        return tuple(
+            MountPoint(f"yatak_{side}_{key}", (sign * x, py + y, pz + z), (-sign, 0.0, 0.0))
+            for side, sign in (("sol", -1.0), ("sag", 1.0))
+            for key, (y, z) in self.mount_centers_rel()
+        )
+
+    def mount_fastenings(self) -> tuple[Fastening, ...]:
+        through = self.params.tray.plate_thickness + self.mount_pad_thickness
+        return tuple(
+            Fastening(m.name, m.position, m.axis_into, through, UP_CRADLE)
+            for m in self.mount_points()
+        )
 
 
 def _abs(layout: TrayLayout, points: list[Pt]) -> list[Pt]:
@@ -414,6 +464,7 @@ def cradle_assembled(params: Params) -> Part:
     seat_y0, seat_y1 = lay.servo_center_y - lay.seat_half_y, lay.servo_center_y + lay.seat_half_y
     parts.append(_seat_block(py + seat_y0, py + seat_y1, pz, x0, x1, half_z, grow))
 
+    parts += _mount_pads(lay)
     body = parts[0].fuse(*parts[1:])
 
     # Kesimler.
@@ -458,6 +509,31 @@ def cradle_assembled(params: Params) -> Part:
         for f in lay.cradle_fastenings()
     ]
     return as_part(body.cut(*cuts).clean())
+
+
+def _mount_pads(lay: TrayLayout) -> list[Part]:
+    """İskelet bağlantı pedleri: yan plakaların dış yüzünde, kesiti (x, z) çokgeni Y'de uzatılır.
+
+    Üst pedler plakanın üst kenarına kadar çıkar (baskıda tablaya oturur); alt pedin üst yüzü
+    plakadan dışa 45° iner (baskıda sarkma 45°).
+    """
+    p = lay.params.tray
+    py, pz = lay.pivot
+    half = p.mount_pad_size / 2
+    x0 = lay.wall_x + p.plate_thickness - FUSE_OVERLAP
+    x1 = lay.mount_face_x
+    grow = x1 - x0
+    pads = []
+    for key, (y, z) in lay.mount_centers_rel():
+        if key.startswith("ust"):
+            section = [(x0, z - half), (x1, z - half), (x1, lay.pad_top_z), (x0, lay.pad_top_z)]
+        else:
+            section = [(x0, z - half), (x1, z - half), (x1, z + half), (x0, z + half + grow)]
+        for sign in (-1.0, 1.0):
+            pts = [Vector(sign * x, py + y - half, pz + zz) for x, zz in section]
+            face = Face(Wire.make_polygon(pts, close=True))
+            pads.append(Part([Solid.extrude(face, Vector(0.0, 2 * half, 0.0))]))
+    return pads
 
 
 def _seat_block(

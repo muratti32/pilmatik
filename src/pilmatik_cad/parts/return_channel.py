@@ -163,6 +163,7 @@ class ReturnLayout:
                         down,
                         through,
                         frame.normal3(),
+                        grip=self.params.return_channel.lid_thickness,
                     )
                 )
         return tuple(result)

@@ -6,6 +6,9 @@ pil vekilleri...) `printed=False` taşır; referanslar basılmaz, yalnız montaj
 kullanılır.
 
 Her montaj `ASSEMBLIES`'te adıyla kayıtlıdır; üretim komutu her birini STEP olarak yazar.
+
+Satın alınan her referans öğe `Hardware` etiketi taşır (listedeki adı ve cepse bulunduğu basılan
+parça); baskı ve montaj listesi (`bom`) montajdan bu etiketlerle üretilir.
 """
 
 from __future__ import annotations
@@ -15,7 +18,19 @@ from dataclasses import dataclass
 
 from build123d import Compound, Location, Plane
 
-from pilmatik_cad.fasteners import cylinder, joint_reference, reference_name, screw_tip_distance
+from pilmatik_cad.fasteners import (
+    Fastening,
+    Screw,
+    choose_screw,
+    cylinder,
+    insert_label,
+    joint_reference,
+    reference_name,
+    screw_label,
+    screw_name,
+    screw_reference,
+    screw_tip_distance,
+)
 from pilmatik_cad.geometry import AnyShape
 from pilmatik_cad.params import Params, ReturnMouthLightBlock
 from pilmatik_cad.parts import build_assembled_part, build_part
@@ -27,17 +42,52 @@ from pilmatik_cad.parts.return_channel import (
     brush_seal_reference,
     felt_curtain_reference,
 )
+from pilmatik_cad.parts.skeleton import (
+    BEAM_PART,
+    SIDES,
+    SPLICE_PART,
+    SkeletonLayout,
+    beam_assembled,
+    frame_assembled,
+    frame_name,
+    splice_assembled,
+)
 from pilmatik_cad.parts.tray import TrayLayout
 from pilmatik_cad.references import foam_pad_proxy, ir_led_proxy, servo_horn_proxy, servo_proxy
+
+IR_EMITTER = "IR break-beam verici (5 mm LED)"
+IR_RECEIVER = "IR break-beam alıcı (5 mm)"
+
+
+@dataclass(frozen=True)
+class Hardware:
+    """Satın alınan referans öğe: listedeki adı ve (bağlantı cebiyse) cebin bulunduğu parça.
+
+    `item` `None` ise öğe başka bir satın alınan öğeyle gelir (servo kornası servoyla) ve listeye
+    ayrıca yazılmaz.
+    """
+
+    item: str | None
+    host: str | None = None
 
 
 @dataclass(frozen=True)
 class Placed:
-    """Montaj koordinatlarına yerleştirilmiş bir katı."""
+    """Montaj koordinatlarına yerleştirilmiş bir katı.
+
+    `part`: basılan öğenin parça kaydındaki adı (`parts.PARTS`); aynı parça montajda birden çok
+    kez yer alabilir (iki kiriş). Boş verilirse `name`.
+    """
 
     name: str
     shape: AnyShape
     printed: bool
+    part: str = ""
+    hardware: Hardware | None = None
+
+    def __post_init__(self) -> None:
+        if not self.part:
+            object.__setattr__(self, "part", self.name)
 
 
 @dataclass(frozen=True)
@@ -88,8 +138,28 @@ def tolerance_coupon_assembly(params: Params) -> Assembly:
         (
             Placed("tolerans_kuponu", build_part("tolerans_kuponu", params), printed=True),
             Placed("tolerans_kuponu_dil", tongue, printed=True),
-            Placed("m3_somun", nut, printed=False),
+            Placed("m3_somun", nut, printed=False, hardware=Hardware("M3 somun (DIN 934)")),
         ),
+    )
+
+
+def pocket_item(params: Params, f: Fastening, host: str) -> Placed:
+    """Bağlantı cebindeki heat-set ya da somun (referans), cebin bulunduğu parça etiketiyle."""
+    return Placed(
+        reference_name(params, f),
+        joint_reference(params, f),
+        printed=False,
+        hardware=Hardware(insert_label(params), host),
+    )
+
+
+def screw_item(params: Params, screw: Screw, host: str) -> Placed:
+    """Bağlantıya giren M3 vida (referans), vidalandığı cebin parçası etiketiyle."""
+    return Placed(
+        screw_name(screw.fastening),
+        screw_reference(params, screw),
+        printed=False,
+        hardware=Hardware(screw_label(screw), host),
     )
 
 
@@ -103,12 +173,14 @@ def entry_rail_items(params: Params) -> tuple[Placed, ...]:
         Placed(name, build_assembled_part(name, params), printed=True)
         for name in ("giris_agzi_govde", "giris_kapagi", "ray_ust", "ray_son")
     )
-    references = [Placed("mentese_mili", hinge_pin(params), printed=False)]
-    for f in all_fastenings(params):
-        references.append(
-            Placed(reference_name(params, f), joint_reference(params, f), printed=False)
-        )
-    return (*printed, *references)
+    pin = Placed("mentese_mili", hinge_pin(params), printed=False, hardware=Hardware(None))
+    pockets = (pocket_item(params, f, host) for host, f in entry_rail_joints(params))
+    return (*printed, pin, *pockets)
+
+
+def entry_rail_joints(params: Params) -> tuple[tuple[str, Fastening], ...]:
+    """Modülün bağlantı cepleri ve bulundukları parça: hepsi gövdede (yanak, oturak, kulak)."""
+    return tuple(("giris_agzi_govde", f) for f in all_fastenings(params))
 
 
 def entry_rail_assembly(params: Params) -> Assembly:
@@ -141,21 +213,29 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
     axle_start = -(wx + tp)
     axle_length = -lay.x_end + screw_tip_distance(params, axle) - axle_start
     references = [
-        Placed("servo", servo_proxy(servo).moved(Location((wx, py, pz))), printed=False),
+        Placed(
+            "servo",
+            servo_proxy(servo).moved(Location((wx, py, pz))),
+            printed=False,
+            hardware=Hardware(f"{params.tray.servo.value} servo"),
+        ),
         Placed(
             "servo_korna",
             servo_horn_proxy(servo).moved(Location((lay.x_end, py, pz))),
             printed=False,
+            hardware=Hardware(None),
         ),
         Placed(
             "ir1_alici",
             led.moved(Location((wx + lay.seat_thickness - ir.barrel_length, py, beam_z))),
             printed=False,
+            hardware=Hardware(IR_RECEIVER),
         ),
         Placed(
             "ir1_verici",
             led.mirror(Plane.YZ).moved(Location((-(wx + tp) + ir.barrel_length, py, beam_z))),
             printed=False,
+            hardware=Hardware(IR_EMITTER),
         ),
         Placed(
             "ped",
@@ -169,18 +249,28 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
                 )
             ),
             printed=False,
+            hardware=Hardware(
+                f"köpük ped (EVA, {params.tray.pad_foam_width:g}×{foam_h:.0f}×{foam_t:g} mm)"
+            ),
         ),
         Placed(
             "tabla_mili",
             cylinder((axle_start, py, pz), (1.0, 0.0, 0.0), params.fasteners.m3 / 2, axle_length),
             printed=False,
+            hardware=Hardware(None),
         ),
     ]
-    for f in lay.fastenings():
-        references.append(
-            Placed(reference_name(params, f), joint_reference(params, f), printed=False)
-        )
-    return (*printed, *references)
+    pockets = (pocket_item(params, f, host) for host, f in tray_joints(params))
+    return (*printed, *references, *pockets)
+
+
+def tray_joints(params: Params) -> tuple[tuple[str, Fastening], ...]:
+    """Modülün bağlantı cepleri ve bulundukları parça (tabla uçları, yatak)."""
+    lay = TrayLayout(params)
+    return (
+        *(("tabla", f) for f in lay.tray_fastenings()),
+        *(("tabla_yatagi", f) for f in lay.cradle_fastenings()),
+    )
 
 
 # Tablayla birlikte dönen öğeler (tabla ekseninde): tabla, korna, mil vidası ve tabla cepleri.
@@ -213,15 +303,16 @@ def chute_items(params: Params) -> tuple[Placed, ...]:
             "ir2_alici",
             led.moved(Location((w.outer_half - ir.barrel_length, by, bz))),
             printed=False,
+            hardware=Hardware(IR_RECEIVER),
         ),
         Placed(
             "ir2_verici",
             led.mirror(Plane.YZ).moved(Location((-w.outer_half + ir.barrel_length, by, bz))),
             printed=False,
+            hardware=Hardware(IR_EMITTER),
         ),
     ]
-    for f in lay.fastenings():
-        items.append(Placed(reference_name(params, f), joint_reference(params, f), printed=False))
+    items += [pocket_item(params, f, "oluk") for f in lay.fastenings()]
     return tuple(items)
 
 
@@ -234,13 +325,26 @@ def return_channel_items(params: Params) -> tuple[Placed, ...]:
     ]
     match params.return_mouth_light_block:
         case ReturnMouthLightBlock.BRUSH_SEAL:
-            items.append(Placed("iade_firca_conta", brush_seal_reference(params), printed=False))
+            items.append(
+                Placed(
+                    "iade_firca_conta",
+                    brush_seal_reference(params),
+                    printed=False,
+                    hardware=Hardware("fırça conta şeridi (iade ağzı, boyuna kesilir)"),
+                )
+            )
         case ReturnMouthLightBlock.FELT_CURTAIN:
-            items.append(Placed("iade_kece_perde", felt_curtain_reference(params), printed=False))
+            items.append(
+                Placed(
+                    "iade_kece_perde",
+                    felt_curtain_reference(params),
+                    printed=False,
+                    hardware=Hardware("keçe / EVA perde (iade ağzı, ölçüsüne kesilir)"),
+                )
+            )
         case ReturnMouthLightBlock.OPEN_HOOD:
             pass
-    for f in lay.fastenings():
-        items.append(Placed(reference_name(params, f), joint_reference(params, f), printed=False))
+    items += [pocket_item(params, f, "iade_kanali") for f in lay.fastenings()]
     return tuple(items)
 
 
@@ -258,10 +362,60 @@ def mechanism_assembly(params: Params) -> Assembly:
     )
 
 
+def module_joints(params: Params) -> tuple[tuple[str, Fastening], ...]:
+    """Modüllerin bütün bağlantı cepleri ve bulundukları parça (modül koordinatı)."""
+    return (
+        *entry_rail_joints(params),
+        *tray_joints(params),
+        *(("oluk", f) for f in ChuteLayout(params).fastenings()),
+        *(("iade_kanali", f) for f in ReturnLayout(params).fastenings()),
+    )
+
+
+# Çekirdek montajdaki mil vekilleri; mekanizma düzeneğinde yerlerini vidalar alır.
+PIN_PROXIES = ("mentese_mili", "tabla_mili")
+
+
+def skeleton_items(params: Params) -> tuple[Placed, ...]:
+    """İç iskelet: çerçeveler, kirişler, ek levhaları, iskelet vidaları ve iskeletteki cepler."""
+    lay = SkeletonLayout(params)
+    printed = [
+        Placed(frame_name(side, piece), frame_assembled(params, side, piece), printed=True)
+        for piece in ("on", "arka")
+        for side, _ in SIDES
+    ]
+    printed += [
+        Placed(f"{BEAM_PART}_{b.name}", beam_assembled(params, b), True, part=BEAM_PART)
+        for b in lay.beams
+    ]
+    printed += [
+        Placed(f"{SPLICE_PART}_{side}", splice_assembled(params, side), True, part=SPLICE_PART)
+        for side, _ in SIDES
+    ]
+    hosts = {*(i.part for i in printed)}
+    screws = [screw_item(params, j.screw, j.host) for j in lay.joints]
+    pockets = [pocket_item(params, j.fastening, j.host) for j in lay.joints if j.host in hosts]
+    pockets += [pocket_item(params, f, host) for host, f in lay.case_fastenings()]
+    return (*printed, *screws, *pockets)
+
+
+def mechanism_frame_assembly(params: Params) -> Assembly:
+    """Mekanizma düzeneği: çekirdek modüller iç iskelete M3 ile bağlı, bütün vidalarıyla
+    (modül koordinatı). Menteşe ve tabla mili de M3 vidadır."""
+    core = [i for i in mechanism_assembly(params).items if i.name not in PIN_PROXIES]
+    module_screws = [
+        screw_item(params, choose_screw(params, f, f.grip), host)
+        for host, f in module_joints(params)
+        if f.grip is not None
+    ]
+    return Assembly("mekanizma_duzenegi", (*core, *module_screws, *skeleton_items(params)))
+
+
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tolerans_kuponu": tolerance_coupon_assembly,
     "giris_agzi_ray": entry_rail_assembly,
     "tabla_ray": mechanism_assembly,
+    "mekanizma_duzenegi": mechanism_frame_assembly,
 }
 
 

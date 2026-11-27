@@ -31,6 +31,13 @@ class Material(Enum):
     PETG = "PETG"
 
 
+class Finish(Enum):
+    """Baskı rengi: kameranın gördüğü iç yüzeyler mat siyah, diğerleri serbest."""
+
+    ANY = "serbest"
+    MATTE_BLACK = "mat siyah"
+
+
 class ServoType(Enum):
     MG90S = "MG90S"
     MG996R = "MG996R"
@@ -125,6 +132,16 @@ class Fasteners:
     m3_nut_thickness: float = 2.4
     # M3 heat-set somun boyu (yaygın M3×5.7).
     m3_heat_set_length: float = 5.7
+    # M3 silindir başlı vida (DIN 912): baş çapı, baş yüksekliği, satın alınabilen boylar.
+    m3_head_diameter: float = 5.5
+    m3_head_height: float = 3.0
+    m3_screw_lengths: tuple[float, ...] = (
+        *(4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 25.0),
+        *(30.0, 35.0, 40.0, 45.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0),
+    )
+    # Heat-set'te vidanın insert içine en az girdiği boy (mm). Vida boyu, cebin dibine
+    # değmeyen en uzun standart boydur; bu kadar giremiyorsa liste üretilmez (hata).
+    m3_min_engagement: float = 2.0
 
 
 @dataclass(frozen=True)
@@ -243,6 +260,8 @@ class ServoSpec:
     horn_screw_offset: float
     # Milin ucundaki merkez vida başı için tabla ucunda açılan cep çapı.
     center_screw_recess_diameter: float
+    # Kütle (g), ağırlık merkezi yaklaşımı için (⚠ üretici verisi).
+    mass: float
 
 
 @dataclass(frozen=True)
@@ -263,6 +282,7 @@ class Servos:
         horn_thickness=2.0,
         horn_screw_offset=8.0,
         center_screw_recess_diameter=8.0,
+        mass=13.4,
     )
     mg996r: ServoSpec = ServoSpec(
         body_length=40.7,
@@ -280,6 +300,7 @@ class Servos:
         horn_thickness=3.0,
         horn_screw_offset=14.0,
         center_screw_recess_diameter=9.0,
+        mass=55.0,
     )
 
     def spec(self, servo: ServoType) -> ServoSpec:
@@ -328,8 +349,9 @@ class Tray:
     # Servo yuvasının çevresi ile IR1 cebi arası en az et (mm).
     web_min: float = 1.5
     # Servo flanş sıkıştırma plakası: kalınlık, flanşa bastıran pabuç, yuva çevresi payı,
-    # vidaların flanş ucundan uzaklığı.
-    clamp_thickness: float = 3.0
+    # vidaların flanş ucundan uzaklığı. Kalınlık 4 mm: somun yuvasında vida somundan tam geçer,
+    # ucu yatağın iç yüzünden (oluğa doğru) taşmaz (MG90S M3×12, MG996R M3×20).
+    clamp_thickness: float = 4.0
     clamp_pad: float = 1.5
     clamp_margin: float = 2.0
     clamp_screw_offset: float = 4.5
@@ -349,6 +371,13 @@ class Tray:
     slide_start_deg: float = 25.0
     # Tabla ucundaki bağlantı cebi derinliği (korna/mil vidaları).
     end_pocket_depth: float = 10.0
+    # İç iskelete bağlanma pedleri (her yan plakanın dış yüzünde üç ped): ped kenarı, üst iki
+    # pedin plaka üst kenarından ve uçlarından içeriliği, alt pedin mil ekseninin altındaki
+    # derinliği, heat-set cebinin dibinde kalan et. Ped kalınlığı plaka + ped cebe yetecek kadar.
+    mount_pad_size: float = 12.0
+    mount_inset: float = 6.0
+    mount_low_below_axis: float = 38.0
+    mount_skin: float = 1.5
 
 
 @dataclass(frozen=True)
@@ -393,8 +422,9 @@ class Chute:
     ir2_distance: float = 30.0
     ir2_beam_height: float = 5.0
     # İç iskelete bağlanma noktaları: dış yüzde, tabandan bu kadar yukarıda, bu uzunluk oranlarında.
+    # Birinci nokta, büyük servonun (MG996R) iskeletteki servo penceresinin arkasında kalır.
     mount_height: float = 14.0
-    mount_fractions: tuple[float, float] = (0.2, 0.8)
+    mount_fractions: tuple[float, float] = (0.35, 0.85)
 
 
 @dataclass(frozen=True)
@@ -446,6 +476,58 @@ class ReturnChannel:
     # uzaklıklarda (yüzey boyunca).
     mount_height: float = 12.0
     mount_distances: tuple[float, float] = (30.0, 100.0)
+
+
+@dataclass(frozen=True)
+class Skeleton:
+    """İç iskelet (mekanizma düzeneğinin taşıyıcısı) ve kasa için ayrılan boş hacimler.
+
+    Her yanda ön ve arka iki yan çerçeve (X'e dik levha), birleşim çizgisinde dış yüzden ek
+    levhası; iki kiriş sol ve sağ çerçeveyi bağlar. Çerçeve, kenar çubuğu + bağlantı
+    noktalarında ped + pedi kenara bağlayan çubuktan oluşur; aralar boştur (hafiflik, kablo).
+    """
+
+    frame_thickness: float = 8.0
+    # Kenar çubuğu, ped ve bağlantı çubuğu genişliği.
+    rim_width: float = 12.0
+    # İç yüzden modül yüzüne uzanan vida taşıyıcısı (boss) yarıçapı.
+    boss_radius: float = 5.0
+    # Mekanizmanın en alçak noktası ile masaya basan taban arası.
+    base_clearance: float = 3.0
+    # Vida başı yuvası (havşa): çapı baş çapı + bu pay; yuvanın dibinde kalan en az et.
+    counterbore_clearance: float = 0.5
+    min_head_seat: float = 3.0
+    # Kirişler (aynı parça, iki adet): yatay gövde (Y genişlik × kalınlık), uçlarda çerçeve iç
+    # yüzüne oturan dikey flanşlar (X kalınlık × Z yükseklik); vida noktaları flanş kenarından.
+    beam_web_width: float = 24.0
+    beam_web_thickness: float = 6.0
+    beam_flange_thickness: float = 8.0
+    beam_flange_height: float = 30.0
+    beam_screw_inset: float = 6.0
+    # Kirişin üstünden geçen modüle (iade kanalı, oluk) en az boşluk.
+    beam_clearance: float = 5.0
+    # Ek levhası (ön ve arka çerçeveyi dış yüzden birleştirir): kalınlık, en çok Y genişlik
+    # (modül vidalarının başlarına `counterbore_clearance` kala daraltılır).
+    splice_thickness: float = 6.0
+    splice_width: float = 40.0
+    # Kablo erişimi: IR LED'lerinin arkasında çerçeve açıklığı; servo penceresi payı; servonun
+    # pencereden dışarı çekilebildiği yol.
+    ir_opening_diameter: float = 10.0
+    servo_window_clearance: float = 3.0
+    servo_access_travel: float = 30.0
+    # Kasa bağlantı noktalarının kenar boyunca yerleri (oran).
+    edge_fractions: tuple[float, float] = (1 / 3, 2 / 3)
+    rear_edge_fractions: tuple[float, float] = (0.25, 0.75)
+    front_edge_fractions: tuple[float, float] = (0.3, 0.7)
+    # Boş hacimler: kova (hazne #25) oluk çıkışının altında, tabla yatağının arkasında; kova
+    # yandaki bakım kapağından çekilir (çıkış yolu iki yana da boş). Kubbe (#24) tabla yatağının
+    # üstünde, lensin üstüne `dome_above_lens` kadar.
+    bucket_clearance: float = 5.0
+    bucket_top_below_outlet: float = 15.0
+    dome_half_width: float = 60.0
+    dome_above_lens: float = 40.0
+    # Ağırlık merkezinin ayak izi kenarına en az uzaklığı.
+    com_margin: float = 10.0
 
 
 @dataclass(frozen=True)
@@ -511,6 +593,7 @@ class Params:
     rail: Rail = field(default_factory=Rail)
     entry_module: EntryModule = field(default_factory=EntryModule)
     tray: Tray = field(default_factory=Tray)
+    skeleton: Skeleton = field(default_factory=Skeleton)
     channel: Channel = field(default_factory=Channel)
     chute: Chute = field(default_factory=Chute)
     return_channel: ReturnChannel = field(default_factory=ReturnChannel)
@@ -524,6 +607,8 @@ class Params:
     return_mouth_light_block: ReturnMouthLightBlock = ReturnMouthLightBlock.BRUSH_SEAL
     texts: Texts = field(default_factory=Texts)
     total_height_max: float = 450.0
+    # PLA yoğunluğu (g/cm³), ağırlık merkezi yaklaşımı için (dolu katı varsayımı).
+    pla_density: float = 1.24
 
 
 DEFAULT = Params()

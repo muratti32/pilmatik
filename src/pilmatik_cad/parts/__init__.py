@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 
 from build123d import Part
 
-from pilmatik_cad.params import Material, Params
+from pilmatik_cad.params import Finish, Material, Params
 from pilmatik_cad.parts.chute import chute, chute_assembled
 from pilmatik_cad.parts.coupon import tolerance_coupon, tolerance_coupon_tongue
 from pilmatik_cad.parts.entry_rail import (
@@ -30,6 +31,16 @@ from pilmatik_cad.parts.return_channel import (
     return_lid,
     return_lid_assembled,
 )
+from pilmatik_cad.parts.skeleton import (
+    BEAM_PART,
+    SIDES,
+    SPLICE_PART,
+    beam_part,
+    frame_assembled,
+    frame_name,
+    frame_part,
+    splice_part,
+)
 from pilmatik_cad.parts.tray import (
     cradle,
     cradle_assembled,
@@ -46,9 +57,23 @@ class PartSpec:
     # Baskı yönünde (taban z=0) üretir.
     build: Callable[[Params], Part]
     material: Material = Material.PLA
+    # Montajdaki adet (baskı ve montaj listesi).
     count: int = 1
     # Montaj koordinatında üretir; yoksa parça baskı yönüyle montajda aynı konumdadır.
     build_assembled: Callable[[Params], Part] | None = None
+    # Baskı rengi: kameranın gördüğü yüzeyler (tabla, yatak) mat siyah.
+    finish: Finish = Finish.ANY
+
+
+_SKELETON_FRAMES = tuple(
+    PartSpec(
+        frame_name(side, piece),
+        partial(frame_part, side=side, piece=piece),
+        build_assembled=partial(frame_assembled, side=side, piece=piece),
+    )
+    for piece in ("on", "arka")
+    for side, _ in SIDES
+)
 
 
 PARTS: tuple[PartSpec, ...] = (
@@ -58,12 +83,16 @@ PARTS: tuple[PartSpec, ...] = (
     PartSpec("giris_kapagi", entry_flap, build_assembled=entry_flap_assembled),
     PartSpec("ray_ust", rail_upper, build_assembled=lambda p: rail_segment_assembled(p, 0)),
     PartSpec("ray_son", rail_end, build_assembled=lambda p: rail_segment_assembled(p, 1)),
-    PartSpec("tabla", tray, build_assembled=tray_assembled),
-    PartSpec("tabla_yatagi", cradle, build_assembled=cradle_assembled),
+    PartSpec("tabla", tray, build_assembled=tray_assembled, finish=Finish.MATTE_BLACK),
+    PartSpec("tabla_yatagi", cradle, build_assembled=cradle_assembled, finish=Finish.MATTE_BLACK),
     PartSpec("servo_kelepcesi", servo_clamp, build_assembled=servo_clamp_assembled),
     PartSpec("oluk", chute, build_assembled=chute_assembled),
     PartSpec("iade_kanali", return_channel, build_assembled=return_channel_assembled),
     PartSpec("iade_kanali_tavani", return_lid, build_assembled=return_lid_assembled),
+    *_SKELETON_FRAMES,
+    # Kiriş ve ek levhası montajda iki yerde (ön/arka, sol/sağ) aynı parçadır.
+    PartSpec(BEAM_PART, beam_part, count=2),
+    PartSpec(SPLICE_PART, splice_part, count=2),
 )
 
 

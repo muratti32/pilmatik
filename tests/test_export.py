@@ -7,6 +7,7 @@ from build123d import import_step
 
 from pilmatik_cad.__main__ import main
 from pilmatik_cad.assembly import ASSEMBLIES
+from pilmatik_cad.export import BOM_ASSEMBLIES
 from pilmatik_cad.parts import PARTS
 
 
@@ -15,6 +16,7 @@ def test_uretim_her_parca_icin_stl_ve_step_montaj_icin_step_yazar(tmp_path: Path
 
     expected = {f"{s.name}.{ext}" for s in PARTS for ext in ("stl", "step")}
     expected |= {f"montaj_{name}.step" for name in ASSEMBLIES}
+    expected |= {f"liste_{name}.{ext}" for name in BOM_ASSEMBLIES for ext in ("csv", "md")}
     assert {p.name for p in tmp_path.iterdir()} == expected
     for name in expected:
         assert (tmp_path / name).stat().st_size > 0

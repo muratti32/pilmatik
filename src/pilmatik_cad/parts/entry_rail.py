@@ -243,6 +243,7 @@ def rail_screw_points(params: Params) -> tuple[tuple[int, Fastening], ...]:
                             PRINT_UP,
                             (-sign, 0.0, 0.0),
                             em.rail_flange_width / 2 + CUT_OVERRUN,
+                            grip=ft,
                         ),
                     )
                 )
@@ -258,6 +259,8 @@ def hinge_pocket(params: Params) -> Fastening:
         _x_axis(1.0),
         params.entry_module.hinge_ear_thickness,
         PRINT_UP,
+        # Mil sol kulağın dış yüzünden girer, kapak mafsalından geçer, sağ kulağa vidalanır.
+        grip=2 * h.clear_half + params.entry_module.hinge_ear_thickness,
     )
 
 

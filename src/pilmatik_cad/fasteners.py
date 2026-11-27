@@ -52,6 +52,9 @@ class Fastening:
     # kadar inmez, yandan sürmeli yuva (captive nut slot) olur.
     slot_dir: Vec3 | None = None
     slot_length: float = 0.0
+    # Vidanın karşı parçada geçtiği boy (başın oturduğu yüzden temas yüzüne). `None`: karşı
+    # parça iç iskelettir; boyu iskelet belirler (`parts.skeleton`).
+    grip: float | None = None
 
 
 def as_part(shape: AnyShape) -> Part:
@@ -194,3 +197,104 @@ def screw_tip_distance(params: Params, f: Fastening) -> float:
         return params.fasteners.m3_heat_set_length
     _, depth = _nut_geometry(params)
     return f.through_length - depth + params.fasteners.m3_nut_thickness / 2
+
+
+@dataclass(frozen=True)
+class Screw:
+    """Bir bağlantıya giren M3 silindir başlı vida: standart boy ve karşı parçadaki geçiş boyu."""
+
+    fastening: Fastening
+    length: float
+    grip: float
+
+    @property
+    def tip(self) -> float:
+        """Vida ucunun temas yüzünden eksen boyunca uzaklığı."""
+        return self.length - self.grip
+
+
+def screw_tip_range(params: Params, f: Fastening) -> tuple[float, float]:
+    """Vida ucunun temas yüzünden olabileceği (en az, en çok) uzaklık.
+
+    Heat-set: en az `m3_min_engagement`, en çok cebin dibi. Somun yuvası: en az somunun öbür
+    yüzü (vida somundan tam geçer), en çok malzemenin öbür yüzü.
+    """
+    if params.joining is JoiningMethod.HEAT_SET:
+        return (
+            params.fasteners.m3_min_engagement,
+            heat_set_depth(params, params.entry_module.heat_set_depth_extra),
+        )
+    _, depth = _nut_geometry(params)
+    return (f.through_length - depth + params.fasteners.m3_nut_thickness, f.through_length)
+
+
+def choose_screw(params: Params, f: Fastening, grip: float) -> Screw:
+    """Karşı parçası sabit kalınlıkta olan bağlantının vidası.
+
+    Heat-set: cebin dibine değmeyen en uzun standart boy. Somun yuvası: somundan tam geçen en
+    kısa standart boy (uç, malzemenin öbür yüzünden en çok bir boy adımı taşabilir; montaj
+    testleri taşan ucu sınar).
+    """
+    lo, hi = screw_tip_range(params, f)
+    lengths = sorted(params.fasteners.m3_screw_lengths)
+    if params.joining is JoiningMethod.HEAT_SET:
+        fitting = [length for length in lengths if grip + lo <= length <= grip + hi]
+        if fitting:
+            return Screw(f, fitting[-1], grip)
+    else:
+        longer = [length for length in lengths if length >= grip + lo]
+        if longer:
+            return Screw(f, longer[0], grip)
+    raise ValueError(
+        f"{f.name}: {grip + lo:.1f}–{grip + hi:.1f} mm arası standart M3 vida boyu yok "
+        "(Fasteners.m3_screw_lengths)"
+    )
+
+
+def choose_counterbored_screw(
+    params: Params, f: Fastening, grip: float, max_counterbore: float
+) -> tuple[Screw, float]:
+    """Başı havşaya (baş yuvasına) gömülebilen bağlantının vidası ve havşa derinliği.
+
+    Uç ne cebin dibine değer ne de malzemenin öbür yüzünden taşar: en uzun uyan standart boy
+    seçilir, eksik kalan boy havşayla alınır. Havşa `max_counterbore`'u aşarsa hata.
+    """
+    lo, hi = screw_tip_range(params, f)
+    for length in sorted(params.fasteners.m3_screw_lengths, reverse=True):
+        if length > grip + hi:
+            continue
+        depth = max(0.0, grip + lo - length)
+        if depth <= max_counterbore:
+            return Screw(f, length, grip - depth), depth
+    raise ValueError(
+        f"{f.name}: {grip:.1f} mm geçiş için havşası {max_counterbore:.1f} mm'yi aşmayan "
+        "standart M3 vida boyu yok"
+    )
+
+
+def screw_reference(params: Params, screw: Screw) -> Part:
+    """Vida (referans, basılmaz): baş karşı parçanın dış yüzünde, gövde eksen boyunca uca kadar."""
+    f, fs = screw.fastening, params.fasteners
+    seat = _along(f, -screw.grip)
+    shank = cylinder(seat, f.axis_into, fs.m3 / 2, screw.length)
+    head = cylinder(
+        _along(f, -screw.grip - fs.m3_head_height),
+        f.axis_into,
+        fs.m3_head_diameter / 2,
+        fs.m3_head_height,
+    )
+    return as_part(shank.fuse(head))
+
+
+def screw_name(f: Fastening) -> str:
+    return f"m3_vida_{f.name}"
+
+
+def screw_label(screw: Screw) -> str:
+    return f"M3×{screw.length:g} vida (DIN 912)"
+
+
+def insert_label(params: Params) -> str:
+    if params.joining is JoiningMethod.HEAT_SET:
+        return f"M3 heat-set insert (M3×{params.fasteners.m3_heat_set_length:g})"
+    return "M3 somun (DIN 934)"
