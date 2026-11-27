@@ -217,17 +217,138 @@ class EntryModule:
 
 
 @dataclass(frozen=True)
+class ServoSpec:
+    """Servo gövdesi, flanşı, mili ve çift kollu kornası (⚠ üretici çizimlerinden yaklaşık).
+
+    Servo yatık takılır: mil ekseni X, uzun kenar Y, genişlik Z. `top_to_flange`: mil tarafındaki
+    üst yüzden flanşın mil tarafındaki yüzüne mesafe. `shaft_length`: üst yüzden mil ucuna kadar;
+    tabla ucu ile hazne duvarı arasındaki boşluğu da bu belirler.
+    """
+
+    body_length: float
+    body_width: float
+    body_height: float
+    flange_length: float
+    flange_thickness: float
+    top_to_flange: float
+    # Mil ekseninin gövdenin yakın kısa kenarına uzaklığı (uzun kenar boyunca).
+    shaft_offset: float
+    spline_diameter: float
+    shaft_length: float
+    horn_arm_length: float
+    horn_arm_width: float
+    horn_hub_diameter: float
+    horn_thickness: float
+    # Korna vida deliklerinin mil eksenine uzaklığı (kol boyunca, iki yanda).
+    horn_screw_offset: float
+    # Milin ucundaki merkez vida başı için tabla ucunda açılan cep çapı.
+    center_screw_recess_diameter: float
+
+
+@dataclass(frozen=True)
+class Servos:
+    mg90s: ServoSpec = ServoSpec(
+        body_length=22.8,
+        body_width=12.2,
+        body_height=22.7,
+        flange_length=32.5,
+        flange_thickness=2.5,
+        top_to_flange=4.0,
+        shaft_offset=6.0,
+        spline_diameter=4.8,
+        shaft_length=6.0,
+        horn_arm_length=22.0,
+        horn_arm_width=7.0,
+        horn_hub_diameter=8.0,
+        horn_thickness=2.0,
+        horn_screw_offset=8.0,
+        center_screw_recess_diameter=8.0,
+    )
+    mg996r: ServoSpec = ServoSpec(
+        body_length=40.7,
+        body_width=19.7,
+        body_height=37.0,
+        flange_length=54.4,
+        flange_thickness=2.5,
+        top_to_flange=12.0,
+        shaft_offset=10.0,
+        spline_diameter=5.8,
+        shaft_length=7.5,
+        horn_arm_length=38.0,
+        horn_arm_width=9.0,
+        horn_hub_diameter=14.0,
+        horn_thickness=3.0,
+        horn_screw_offset=14.0,
+        center_screw_recess_diameter=9.0,
+    )
+
+    def spec(self, servo: ServoType) -> ServoSpec:
+        return self.mg90s if servo is ServoType.MG90S else self.mg996r
+
+
+@dataclass(frozen=True)
+class IRBreakBeam:
+    """5 mm LED'li IR break-beam çifti (verici/alıcı aynı gövde; ⚠ yaklaşık ölçü)."""
+
+    led_diameter: float = 5.0
+    # Uç (lens) ile flanşın tabanı arası.
+    barrel_length: float = 5.8
+    flange_diameter: float = 5.8
+    flange_thickness: float = 1.0
+
+
+@dataclass(frozen=True)
 class Tray:
-    """Üç konumlu devrilen tabla."""
+    """Üç konumlu devrilen tabla ve onu taşıyan yatak (plakalar, ped duvarı, huni).
+
+    Tabla koordinatı: mafsal ekseni X'e paralel; V-beşiğin dibi eksenin `axis_below_cradle`
+    üstündedir, tabanı eksenin `base_thickness` altındadır.
+    """
 
     length: float = 70.0
     # Sığ V-beşik: her iki yüzün yatayla açısı (⚠ varsayım, prototip belirler).
     v_cradle_angle_deg: float = 10.0
+    # Beşiğin kenar yüksekliği (dibe göre); beşik yarı genişliği = kenar yüksekliği / tan(açı).
+    cradle_edge_height: float = 4.0
     positions_deg: tuple[float, float, float] = (0.0, 45.0, -45.0)
     wall_gap_min: float = 5.0
     # IR1 ışını V-beşik dibinden bu kadar yukarıda.
     ir1_beam_height: float = 5.0
     servo: ServoType = ServoType.MG90S
+    # Tablanın mil ekseninden tabanına kalınlık.
+    base_thickness: float = 6.0
+    # Mil ekseni beşik dibinin en az bu kadar altındadır; IR1 cepleri ve servo yuvası
+    # çakışmasın diye gerekirse (büyük servo) arttırılır.
+    axis_below_cradle_min: float = 6.0
+    # Ray bitişinden (yüzey ucu) tablanın ray tarafındaki üst kenarına yatay boşluk ve düşey iniş.
+    rail_gap: float = 18.0
+    entry_drop: float = 20.0
+    # Yan plakalar ve servo yuvası.
+    plate_thickness: float = 4.0
+    # Servo yuvasının çevresi ile IR1 cebi arası en az et (mm).
+    web_min: float = 1.5
+    # Servo flanş sıkıştırma plakası: kalınlık, flanşa bastıran pabuç, yuva çevresi payı,
+    # vidaların flanş ucundan uzaklığı.
+    clamp_thickness: float = 3.0
+    clamp_pad: float = 1.5
+    clamp_margin: float = 2.0
+    clamp_screw_offset: float = 4.5
+    # Huni (kapalı çatı): yüzeyi yatayla bu açıda (≥ 45° desteksiz basılır), kalınlığı yüzeye dik,
+    # tabla dönüş dairesine en az bu kadar uzak.
+    roof_angle_deg: float = 45.0
+    roof_thickness: float = 3.0
+    roof_clearance: float = 5.5
+    # Ped duvarı (tablanın +Y tarafında, sabit): kalınlık, yükseklik, köpük ped ölçüsü.
+    pad_wall_thickness: float = 6.0
+    pad_height: float = 28.0
+    pad_foam_thickness: float = 3.0
+    pad_foam_width: float = 60.0
+    # Pilin ped duvarının alt kenarından geçerken bıraktığı en az boşluk.
+    pad_clearance: float = 2.0
+    # Düz yüzeyde pilin kaymaya başladığı eğim (sürtünme açısı, ⚠ PLA için varsayım).
+    slide_start_deg: float = 25.0
+    # Tabla ucundaki bağlantı cebi derinliği (korna/mil vidaları).
+    end_pocket_depth: float = 10.0
 
 
 @dataclass(frozen=True)
@@ -293,6 +414,8 @@ class Params:
     rail: Rail = field(default_factory=Rail)
     entry_module: EntryModule = field(default_factory=EntryModule)
     tray: Tray = field(default_factory=Tray)
+    servos: Servos = field(default_factory=Servos)
+    ir: IRBreakBeam = field(default_factory=IRBreakBeam)
     camera: Camera = field(default_factory=Camera)
     pi5: Pi5 = field(default_factory=Pi5)
     display: Display = field(default_factory=Display)

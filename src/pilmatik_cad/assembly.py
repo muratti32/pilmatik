@@ -13,14 +13,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from build123d import Compound, Location
+from build123d import Compound, Location, Plane
 
-from pilmatik_cad.fasteners import joint_reference, reference_name
+from pilmatik_cad.fasteners import cylinder, joint_reference, reference_name, screw_tip_distance
 from pilmatik_cad.geometry import AnyShape
 from pilmatik_cad.params import Params
 from pilmatik_cad.parts import build_assembled_part, build_part
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
+from pilmatik_cad.parts.tray import TrayLayout
+from pilmatik_cad.references import foam_pad_proxy, ir_led_proxy, servo_horn_proxy, servo_proxy
 
 
 @dataclass(frozen=True)
@@ -108,9 +110,93 @@ def entry_rail_assembly(params: Params) -> Assembly:
     return Assembly("giris_agzi_ray", entry_rail_items(params))
 
 
+def tray_items(params: Params) -> tuple[Placed, ...]:
+    """Tabla + servo yuvası modülünün öğeleri, modül koordinatında (tabla 0°'de).
+
+    Tabla, horn, mil vidası ve bağlantı referansları tablayla birlikte döner
+    (`MOVING_WITH_TRAY`); yatak, servo, IR1 ve ped sabittir.
+    """
+    lay = TrayLayout(params)
+    py, pz = lay.pivot
+    tp = params.tray.plate_thickness
+    servo = lay.servo
+    wx = lay.wall_x
+    ir = params.ir
+    beam_z = pz + lay.beam_z_rel
+    foam_t = params.tray.pad_foam_thickness
+    foam_h = lay.pad_top_z - lay.pad_bottom_z - 2 * foam_t
+
+    printed = tuple(
+        Placed(name, build_assembled_part(name, params), printed=True)
+        for name in ("tabla", "tabla_yatagi", "servo_kelepcesi")
+    )
+    led = ir_led_proxy(ir)
+    axle = next(f for f in lay.tray_fastenings() if f.name == "tabla_mil")
+    axle_start = -(wx + tp)
+    axle_length = -lay.x_end + screw_tip_distance(params, axle) - axle_start
+    references = [
+        Placed("servo", servo_proxy(servo).moved(Location((wx, py, pz))), printed=False),
+        Placed(
+            "servo_korna",
+            servo_horn_proxy(servo).moved(Location((lay.x_end, py, pz))),
+            printed=False,
+        ),
+        Placed(
+            "ir1_alici",
+            led.moved(Location((wx + lay.seat_thickness - ir.barrel_length, py, beam_z))),
+            printed=False,
+        ),
+        Placed(
+            "ir1_verici",
+            led.mirror(Plane.YZ).moved(Location((-(wx + tp) + ir.barrel_length, py, beam_z))),
+            printed=False,
+        ),
+        Placed(
+            "ped",
+            foam_pad_proxy(params.tray.pad_foam_width, foam_h, foam_t).moved(
+                Location(
+                    (
+                        0.0,
+                        py + lay.pad_face_y + foam_t / 2,
+                        pz + (lay.pad_top_z + lay.pad_bottom_z) / 2,
+                    )
+                )
+            ),
+            printed=False,
+        ),
+        Placed(
+            "tabla_mili",
+            cylinder((axle_start, py, pz), (1.0, 0.0, 0.0), params.fasteners.m3 / 2, axle_length),
+            printed=False,
+        ),
+    ]
+    for f in lay.fastenings():
+        references.append(
+            Placed(reference_name(params, f), joint_reference(params, f), printed=False)
+        )
+    return (*printed, *references)
+
+
+# Tablayla birlikte dönen öğeler (tabla ekseninde): tabla, korna, mil vidası ve tabla cepleri.
+MOVING_WITH_TRAY = ("tabla", "servo_korna", "tabla_mili")
+
+
+def moves_with_tray(item_name: str) -> bool:
+    """Öğe tablayla birlikte mi döner (tabla ucundaki bağlantı referansları dahil)."""
+    return item_name in MOVING_WITH_TRAY or item_name.endswith(
+        ("_tabla_korna_1", "_tabla_korna_2", "_tabla_mil")
+    )
+
+
+def mechanism_assembly(params: Params) -> Assembly:
+    """Giriş ağzı + ray + tabla + servo yuvası (modül koordinatı, kasasız çekirdek)."""
+    return Assembly("tabla_ray", (*entry_rail_items(params), *tray_items(params)))
+
+
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tolerans_kuponu": tolerance_coupon_assembly,
     "giris_agzi_ray": entry_rail_assembly,
+    "tabla_ray": mechanism_assembly,
 }
 
 

@@ -28,7 +28,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from build123d import Axis, Face, Location, Part, Solid, Vector, Wire
+from build123d import Axis, Part
 
 from pilmatik_cad.fasteners import (
     CUT_OVERRUN,
@@ -36,6 +36,8 @@ from pilmatik_cad.fasteners import (
     as_part,
     cylinder,
     joint_cut,
+    print_pose,
+    prism_x,
     screw_tip_distance,
 )
 from pilmatik_cad.params import Params
@@ -190,13 +192,6 @@ class HingeLayout:
         return -(self.clear_half + self.params.entry_module.hinge_ear_thickness)
 
 
-def _prism_x(points: tuple[Point, ...] | list[Point], x0: float, x1: float) -> Part:
-    """(y, z) çokgenini X boyunca x0'dan x1'e uzatır."""
-    wire = Wire.make_polygon([Vector(x0, y, z) for y, z in points], close=True)
-    solid = Solid.extrude(Face(wire), Vector(x1 - x0, 0.0, 0.0))
-    return Part([solid])
-
-
 def _x_axis(sign: float) -> tuple[float, float, float]:
     return (sign, 0.0, 0.0)
 
@@ -283,7 +278,7 @@ def entry_body_assembled(params: Params) -> Part:
     t, hw = em.plate_thickness, hinge.outer_half
     z_bot = prof.cheek_bottom_z
 
-    plate = _prism_x(
+    plate = prism_x(
         [(0.0, z_bot), (t, z_bot), (t, hinge.plate_top_z), (0.0, hinge.plate_top_z)], -hw, hw
     )
 
@@ -291,7 +286,7 @@ def entry_body_assembled(params: Params) -> Part:
     seat = prof.seat()
     inner = hinge.clear_half + em.rail_wall_thickness
     cheek_poly = [(t, z_bot), (t, seat[0][1]), seat[1], seat[2], (seat[2][0], z_bot)]
-    cheeks = [_prism_x(cheek_poly, inner, hw), _prism_x(cheek_poly, -hw, -inner)]
+    cheeks = [prism_x(cheek_poly, inner, hw), prism_x(cheek_poly, -hw, -inner)]
 
     # Menteşe kulakları: plakadan içeri, ray duvarlarının üstünde.
     eh = em.hinge_ear_half_height
@@ -302,11 +297,11 @@ def entry_body_assembled(params: Params) -> Part:
         (t, hinge.axis_z + eh),
     ]
     ears = [
-        _prism_x(ear_poly, hinge.clear_half, hinge.clear_half + em.hinge_ear_thickness),
-        _prism_x(ear_poly, -(hinge.clear_half + em.hinge_ear_thickness), -hinge.clear_half),
+        prism_x(ear_poly, hinge.clear_half, hinge.clear_half + em.hinge_ear_thickness),
+        prism_x(ear_poly, -(hinge.clear_half + em.hinge_ear_thickness), -hinge.clear_half),
     ]
 
-    mouth = _prism_x(
+    mouth = prism_x(
         [
             (-CUT_OVERRUN, 0.0),
             (t + CUT_OVERRUN, 0.0),
@@ -340,7 +335,7 @@ def entry_flap_assembled(params: Params) -> Part:
     # yatar) ve ağırlık merkezi milin arkasında kalır.
     back = hinge.axis_y + r
     z0 = em.flap_floor_clearance
-    plate = _prism_x(
+    plate = prism_x(
         [
             (back - em.flap_thickness, z0),
             (back, z0),
@@ -379,9 +374,9 @@ def rail_segment_assembled(params: Params, segment: int) -> Part:
     inner = hinge.clear_half
     outer = inner + em.rail_wall_thickness
     pieces = [
-        _prism_x(floor_poly, -hinge.outer_half, hinge.outer_half),
-        _prism_x(wall_poly, inner, outer),
-        _prism_x(wall_poly, -outer, -inner),
+        prism_x(floor_poly, -hinge.outer_half, hinge.outer_half),
+        prism_x(wall_poly, inner, outer),
+        prism_x(wall_poly, -outer, -inner),
     ]
     n = prof.normal(segment)
     holes = []
@@ -404,9 +399,7 @@ def rail_segment_assembled(params: Params, segment: int) -> Part:
 
 def _print_pose(shape: Part, rotate_x_deg: float) -> Part:
     """X ekseni etrafında döndürüp tabanı z=0'a oturtur (baskı yönü)."""
-    rotated = shape.rotate(Axis.X, rotate_x_deg)
-    low = rotated.bounding_box(optimal=True).min.Z
-    return as_part(rotated.moved(Location((0.0, 0.0, -low))))
+    return print_pose(shape, Axis.X, rotate_x_deg)
 
 
 def entry_body(params: Params) -> Part:

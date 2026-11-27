@@ -23,9 +23,10 @@ küçük köprüdür.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
-from build123d import Face, Part, Plane, Solid, Vector, Wire
+from build123d import Axis, Face, Location, Part, Plane, Solid, Vector, Wire
 
 from pilmatik_cad.geometry import AnyShape
 from pilmatik_cad.params import JoiningMethod, Params
@@ -56,6 +57,19 @@ class Fastening:
 def as_part(shape: AnyShape) -> Part:
     """Katıları `Part` içinde toplar (hacim ve boolean işlemleri için Compound gerekir)."""
     return Part(list(shape.solids()))
+
+
+def print_pose(shape: AnyShape, rotation: Axis | None = None, angle_deg: float = 0.0) -> Part:
+    """Katıyı `rotation` ekseni etrafında `angle_deg` döndürüp tabanı z=0'a oturtur (baskı yönü)."""
+    rotated = shape.rotate(rotation, angle_deg) if rotation is not None else shape
+    low = rotated.bounding_box(optimal=True).min.Z
+    return as_part(rotated.moved(Location((0.0, 0.0, -low))))
+
+
+def prism_x(points: Sequence[tuple[float, float]], x0: float, x1: float) -> Part:
+    """(y, z) çokgenini X boyunca x0'dan x1'e uzatır."""
+    wire = Wire.make_polygon([Vector(x0, y, z) for y, z in points], close=True)
+    return Part([Solid.extrude(Face(wire), Vector(x1 - x0, 0.0, 0.0))])
 
 
 def cylinder(origin: Vec3, axis: Vec3, radius: float, length: float) -> Part:

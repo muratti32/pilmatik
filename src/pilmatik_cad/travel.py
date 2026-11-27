@@ -11,8 +11,9 @@ from itertools import pairwise
 
 from build123d import Location
 
-from pilmatik_cad.params import Box3, Params
+from pilmatik_cad.params import Battery, Box3, Params
 from pilmatik_cad.parts.entry_rail import Point, RailProfile
+from pilmatik_cad.parts.tray import TrayLayout
 
 # Ağız dışından başlayan yaklaşma yolunun uzunluğu (mm).
 APPROACH_LENGTH = 40.0
@@ -147,4 +148,100 @@ def sliding_poses(
         back_s += max_step
         if back_s > total:
             break
+    return poses
+
+
+def _rotated(layout: TrayLayout, local: Point, tilt_deg: float) -> Point:
+    """Tabla yerelindeki (y, z) noktasının, tabla `tilt_deg` devrilmişken modül koordinatı."""
+    tilt = math.radians(tilt_deg)
+    y, z = local
+    py, pz = layout.pivot
+    return (
+        py + y * math.cos(tilt) + z * math.sin(tilt),
+        pz - y * math.sin(tilt) + z * math.cos(tilt),
+    )
+
+
+def tray_rest_pose(params: Params, battery: Battery) -> Location:
+    """Pilin V-beşikte (tabla 0°) durduğu konum: silindir iki yüze, 9V iki alt kenarıyla oturur."""
+    lay = TrayLayout(params)
+    py, pz = lay.pivot
+    if battery.box is not None:
+        edge = lay.axis_below_cradle + (battery.box.y / 2) * math.tan(lay.cradle_angle_rad)
+        return Location((0.0, py, pz + edge + battery.box.z / 2))
+    assert battery.diameter is not None
+    return Location((0.0, py, pz + lay.rest_center_rel(battery.diameter / 2)[1]))
+
+
+def _interpolate(start: Location, end: Location, steps: int) -> list[Location]:
+    """İki konum arasında konum ve X dönüşünü eşit adımlarla geçer (uçlar dahil)."""
+    a, b = start.position, end.position
+    ang_a, ang_b = start.orientation.X, end.orientation.X
+    poses = []
+    for i in range(steps + 1):
+        f = i / steps
+        pos = (a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f, a.Z + (b.Z - a.Z) * f)
+        poses.append(Location(pos, (1.0, 0.0, 0.0), ang_a + (ang_b - ang_a) * f))
+    return poses
+
+
+def tray_entry_poses(params: Params, battery: Battery, steps: int = 6) -> list[Location]:
+    """Pilin ağızdan, raydan ve rayın bitişinden tablaya (V-beşik) geçiş yolu."""
+    if battery.box is not None:
+        box = battery.box
+        poses = sliding_poses(params, Box3(box.x, box.y, box.z))
+        # Düz yüzlü pil önce rayın son bölümü yönünde kayıp uçtan tamamen çıkar, sonra tablaya
+        # yatarak iner.
+        last = poses[-1]
+        a = math.radians(params.rail.end_angle_deg)
+        run = box.y
+        slid = Location(
+            (
+                0.0,
+                last.position.Y + run * math.cos(a),
+                last.position.Z - run * math.sin(a),
+            ),
+            (1.0, 0.0, 0.0),
+            last.orientation.X,
+        )
+        poses = [*poses, *_interpolate(last, slid, 3)[1:]]
+    else:
+        assert battery.diameter is not None
+        poses = rolling_poses(params, battery.diameter / 2)
+    return [*poses, *_interpolate(poses[-1], tray_rest_pose(params, battery), steps)[1:]]
+
+
+def tray_slide_poses(
+    params: Params, battery: Battery, tilt_deg: float, steps: int = 8
+) -> list[Location]:
+    """Tabla `tilt_deg` (±) devrilmişken pilin beşikten alçak ucuna kayıp tablayı terk etme yolu.
+
+    Pil alçalan yüzün üstünde, yüze paralel kayar; yol, pilin tablanın ucundan tamamen
+    çıkmasına kadar sürer. +45° hazneye (+Y), −45° iadeye (−Y) kayar.
+    """
+    lay = TrayLayout(params)
+    sign = 1.0 if tilt_deg > 0 else -1.0
+    a = lay.cradle_angle_rad
+    face_dir = (sign * math.cos(a), math.sin(a))
+    normal = (-sign * math.sin(a), math.cos(a))
+    base_z = lay.axis_below_cradle
+    if battery.box is not None:
+        lift, start = battery.box.z / 2, battery.box.y / 2
+        body = battery.box.y
+    else:
+        assert battery.diameter is not None
+        lift = battery.diameter / 2
+        start = lift * math.tan(a)
+        body = battery.diameter
+    end = lay.half_width / math.cos(a) + body
+    poses = []
+    for i in range(steps + 1):
+        t = start + (end - start) * i / steps
+        local = (
+            face_dir[0] * t + normal[0] * lift,
+            base_z + face_dir[1] * t + normal[1] * lift,
+        )
+        y, z = _rotated(lay, local, tilt_deg)
+        angle = (sign * math.degrees(a) - tilt_deg) if battery.box is not None else 0.0
+        poses.append(Location((0.0, y, z), (1.0, 0.0, 0.0), angle))
     return poses

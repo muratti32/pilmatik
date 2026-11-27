@@ -23,6 +23,14 @@ from pilmatik_cad.parts.entry_rail import (
     rail_segment_assembled,
     rail_upper,
 )
+from pilmatik_cad.parts.tray import (
+    cradle,
+    cradle_assembled,
+    servo_clamp,
+    servo_clamp_assembled,
+    tray,
+    tray_assembled,
+)
 
 
 @dataclass(frozen=True)
@@ -43,6 +51,9 @@ PARTS: tuple[PartSpec, ...] = (
     PartSpec("giris_kapagi", entry_flap, build_assembled=entry_flap_assembled),
     PartSpec("ray_ust", rail_upper, build_assembled=lambda p: rail_segment_assembled(p, 0)),
     PartSpec("ray_son", rail_end, build_assembled=lambda p: rail_segment_assembled(p, 1)),
+    PartSpec("tabla", tray, build_assembled=tray_assembled),
+    PartSpec("tabla_yatagi", cradle, build_assembled=cradle_assembled),
+    PartSpec("servo_kelepcesi", servo_clamp, build_assembled=servo_clamp_assembled),
 )
 
 
