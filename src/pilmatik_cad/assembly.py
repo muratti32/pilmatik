@@ -17,10 +17,16 @@ from build123d import Compound, Location, Plane
 
 from pilmatik_cad.fasteners import cylinder, joint_reference, reference_name, screw_tip_distance
 from pilmatik_cad.geometry import AnyShape
-from pilmatik_cad.params import Params
+from pilmatik_cad.params import Params, ReturnMouthLightBlock
 from pilmatik_cad.parts import build_assembled_part, build_part
+from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
+from pilmatik_cad.parts.return_channel import (
+    ReturnLayout,
+    brush_seal_reference,
+    felt_curtain_reference,
+)
 from pilmatik_cad.parts.tray import TrayLayout
 from pilmatik_cad.references import foam_pad_proxy, ir_led_proxy, servo_horn_proxy, servo_proxy
 
@@ -188,9 +194,68 @@ def moves_with_tray(item_name: str) -> bool:
     )
 
 
+# Esneyen ışık kesme malzemeleri (fırça kılı, keçe/EVA perde): pil geçerken iter, çarpışma
+# testlerinde katı sayılmaz.
+FLEXIBLE_REFERENCES = ("iade_firca_conta", "iade_kece_perde")
+
+
+def chute_items(params: Params) -> tuple[Placed, ...]:
+    """Oluk modülünün öğeleri (modül koordinatı): oluk, IR2 verici/alıcı, bağlantı referansları."""
+    lay = ChuteLayout(params)
+    w = lay.widths
+    by, bz = lay.beam_point
+    ir = params.ir
+    led = ir_led_proxy(ir)
+    # Flanş dış yüzde, mercek duvar içinde: IR1 ile aynı düzen.
+    items = [
+        Placed("oluk", build_assembled_part("oluk", params), printed=True),
+        Placed(
+            "ir2_alici",
+            led.moved(Location((w.outer_half - ir.barrel_length, by, bz))),
+            printed=False,
+        ),
+        Placed(
+            "ir2_verici",
+            led.mirror(Plane.YZ).moved(Location((-w.outer_half + ir.barrel_length, by, bz))),
+            printed=False,
+        ),
+    ]
+    for f in lay.fastenings():
+        items.append(Placed(reference_name(params, f), joint_reference(params, f), printed=False))
+    return tuple(items)
+
+
+def return_channel_items(params: Params) -> tuple[Placed, ...]:
+    """İade kanalı modülünün öğeleri: kanal, tavan, ışık kesme malzemesi, bağlantı referansları."""
+    lay = ReturnLayout(params)
+    items = [
+        Placed("iade_kanali", build_assembled_part("iade_kanali", params), printed=True),
+        Placed("iade_kanali_tavani", build_assembled_part("iade_kanali_tavani", params), True),
+    ]
+    match params.return_mouth_light_block:
+        case ReturnMouthLightBlock.BRUSH_SEAL:
+            items.append(Placed("iade_firca_conta", brush_seal_reference(params), printed=False))
+        case ReturnMouthLightBlock.FELT_CURTAIN:
+            items.append(Placed("iade_kece_perde", felt_curtain_reference(params), printed=False))
+        case ReturnMouthLightBlock.OPEN_HOOD:
+            pass
+    for f in lay.fastenings():
+        items.append(Placed(reference_name(params, f), joint_reference(params, f), printed=False))
+    return tuple(items)
+
+
 def mechanism_assembly(params: Params) -> Assembly:
-    """Giriş ağzı + ray + tabla + servo yuvası (modül koordinatı, kasasız çekirdek)."""
-    return Assembly("tabla_ray", (*entry_rail_items(params), *tray_items(params)))
+    """Giriş ağzı + ray + tabla + servo yuvası + oluk + iade kanalı (modül koordinatı, kasasız
+    çekirdek)."""
+    return Assembly(
+        "tabla_ray",
+        (
+            *entry_rail_items(params),
+            *tray_items(params),
+            *chute_items(params),
+            *return_channel_items(params),
+        ),
+    )
 
 
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {

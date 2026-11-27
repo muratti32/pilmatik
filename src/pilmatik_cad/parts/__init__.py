@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from build123d import Part
 
 from pilmatik_cad.params import Material, Params
+from pilmatik_cad.parts.chute import chute, chute_assembled
 from pilmatik_cad.parts.coupon import tolerance_coupon, tolerance_coupon_tongue
 from pilmatik_cad.parts.entry_rail import (
     entry_body,
@@ -22,6 +23,12 @@ from pilmatik_cad.parts.entry_rail import (
     rail_end,
     rail_segment_assembled,
     rail_upper,
+)
+from pilmatik_cad.parts.return_channel import (
+    return_channel,
+    return_channel_assembled,
+    return_lid,
+    return_lid_assembled,
 )
 from pilmatik_cad.parts.tray import (
     cradle,
@@ -54,6 +61,9 @@ PARTS: tuple[PartSpec, ...] = (
     PartSpec("tabla", tray, build_assembled=tray_assembled),
     PartSpec("tabla_yatagi", cradle, build_assembled=cradle_assembled),
     PartSpec("servo_kelepcesi", servo_clamp, build_assembled=servo_clamp_assembled),
+    PartSpec("oluk", chute, build_assembled=chute_assembled),
+    PartSpec("iade_kanali", return_channel, build_assembled=return_channel_assembled),
+    PartSpec("iade_kanali_tavani", return_lid, build_assembled=return_lid_assembled),
 )
 
 

@@ -147,6 +147,16 @@ class TrayLayout:
             (-hw, -p.base_thickness),
         ]
 
+    def tilted_point(self, local: Pt, tilt_deg: float) -> Pt:
+        """Tabla yerelindeki (y, z) noktasının, tabla `tilt_deg` devrilmişken modül koordinatı."""
+        tilt = math.radians(tilt_deg)
+        y, z = local
+        py, pz = self.pivot
+        return (
+            py + y * math.cos(tilt) + z * math.sin(tilt),
+            pz - y * math.sin(tilt) + z * math.cos(tilt),
+        )
+
     def rest_center_rel(self, radius: float) -> Pt:
         """V-beşikte yatan Ø2·radius silindirin eksen konumu (mafsal eksenine göre)."""
         return (0.0, self.axis_below_cradle + radius / math.cos(self.cradle_angle_rad))

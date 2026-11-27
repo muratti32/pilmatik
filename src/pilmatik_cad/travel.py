@@ -12,7 +12,10 @@ from itertools import pairwise
 from build123d import Location
 
 from pilmatik_cad.params import Battery, Box3, Params
+from pilmatik_cad.parts.channel import ChannelFrame
+from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.entry_rail import Point, RailProfile
+from pilmatik_cad.parts.return_channel import ReturnLayout
 from pilmatik_cad.parts.tray import TrayLayout
 
 # Ağız dışından başlayan yaklaşma yolunun uzunluğu (mm).
@@ -245,3 +248,71 @@ def tray_slide_poses(
         angle = (sign * math.degrees(a) - tilt_deg) if battery.box is not None else 0.0
         poses.append(Location((0.0, y, z), (1.0, 0.0, 0.0), angle))
     return poses
+
+
+def _body_and_lift(battery: Battery) -> tuple[float, float]:
+    """Pilin kayma yönündeki boyu ve yüzeye değen yüzünden merkezine uzaklık."""
+    if battery.box is not None:
+        return battery.box.y, battery.box.z / 2
+    assert battery.diameter is not None
+    return battery.diameter, battery.diameter / 2
+
+
+def channel_poses(
+    frame: ChannelFrame,
+    battery: Battery,
+    start_u: float,
+    end_u: float,
+    max_step: float = 4.0,
+    x_offset: float = 0.0,
+    yaw_deg: float = 0.0,
+) -> list[Location]:
+    """Pilin kanal tabanında (yüzeye değerek) `start_u`'dan `end_u`'ya kayma konumları.
+
+    `u`, pilin merkezinin taban boyunca konumu. Silindir pil tabana yan yatar (ekseni X), 9V düz
+    yüzüyle yatar. `x_offset` pili kanalın yanına öteler, `yaw_deg` tabana dik eksen etrafında
+    döndürür (kanalın içinde pil nasıl durursa dursun).
+    """
+    _, lift = _body_and_lift(battery)
+    tilt = -frame.angle_deg if frame.toward_plus_y else frame.angle_deg
+    tilt_loc = Location((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), tilt)
+    yaw_loc = Location((0.0, 0.0, 0.0), frame.normal3(), yaw_deg)
+    poses = []
+    for i in range(_steps(abs(end_u - start_u), max_step) + 1):
+        u = start_u + (end_u - start_u) * i / _steps(abs(end_u - start_u), max_step)
+        y, z = frame.point(u, lift)
+        poses.append(Location((x_offset, y, z)) * yaw_loc * tilt_loc)
+    return poses
+
+
+def _u_of(frame: ChannelFrame, pose: Location) -> float:
+    """Konumun merkezinin kanal tabanı boyunca u'su."""
+    d = frame.direction
+    return (pose.position.Y - frame.start[0]) * d[0] + (pose.position.Z - frame.start[1]) * d[1]
+
+
+def _exit_path(
+    params: Params, frame: ChannelFrame, battery: Battery, tilt_deg: float, end_u: float
+) -> list[Location]:
+    """Tabla `tilt_deg` devrilmişken pilin tablayı terk edişi, kanal tabanında `end_u`'ya inişi."""
+    slide = tray_slide_poses(params, battery, tilt_deg)
+    floor = channel_poses(frame, battery, _u_of(frame, slide[-1]), end_u)
+    return [*slide, *_interpolate(slide[-1], floor[0], 2)[1:], *floor]
+
+
+def chute_path(params: Params, battery: Battery, tilt_deg: float | None = None) -> list[Location]:
+    """Pilin tablada (`tilt_deg`, varsayılan +45°) kayıp oluğa girişi ve oluğun ucundan çıkışı
+    (pil tamamen taban dışına çıkana dek)."""
+    lay = ChuteLayout(params)
+    body, _ = _body_and_lift(battery)
+    tilt = max(params.tray.positions_deg) if tilt_deg is None else tilt_deg
+    return _exit_path(params, lay.frame, battery, tilt, params.chute.length + body / 2)
+
+
+def return_path(params: Params, battery: Battery, tilt_deg: float | None = None) -> list[Location]:
+    """Pilin tablada (`tilt_deg`, varsayılan −45°) kayıp iade kanalına girişi ve iade ağzından
+    çıkışı (pil tamamen taban dışına çıkana dek)."""
+    lay = ReturnLayout(params)
+    body, _ = _body_and_lift(battery)
+    tilt = min(params.tray.positions_deg) if tilt_deg is None else tilt_deg
+    return _exit_path(params, lay.frame, battery, tilt, lay.u_floor_end + body / 2)

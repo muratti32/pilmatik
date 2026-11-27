@@ -352,6 +352,103 @@ class Tray:
 
 
 @dataclass(frozen=True)
+class Channel:
+    """Oluk ve iade kanalının ortak ölçüleri (ikisi de tabla yüzeyinin devamında kayma yolu).
+
+    İç genişlik, en uzun pilin (D) boyu + 2 × `side_clearance`. Dış yarı genişlik, tabla yatağı
+    plakalarının iç yüzünden `plate_gap` içeridedir: kanallar plakaların arasına girer ve tablanın
+    ucundan başlar.
+    """
+
+    side_clearance: float = 1.5
+    plate_gap: float = 0.5
+    floor_thickness: float = 4.0
+    # Tabla ucundan (V-beşik yüzünün devrik uç noktası) kanal tabanının başlangıcına, yüzey
+    # boyunca boşluk: tabla ile kanal arası ≥ `Tray.wall_gap_min` kalmalı.
+    start_gap: float = 5.5
+    # Kanal tabanı, tabla yüzeyinin devamından bu kadar aşağıdadır (yüzeye dik): basamak aşağıya
+    # doğrudur, pil takılmaz.
+    floor_drop: float = 1.0
+    # Duvar et kalınlığı en az: heat-set cebi derinliği + bu et.
+    wall_skin: float = 1.5
+
+
+@dataclass(frozen=True)
+class Chute:
+    """Oluk: +45° tablanın kayma yolunun devamı, hazneye iner; IR2 ışını oluğun içinden geçer.
+
+    Oluk girişi, tabla +45° devrilmişken pilin tablayı terk ettiği yere hizalıdır. Çıkışı
+    (`ChuteLayout.outlet`) hazne/kova ağzının (#25) yerleştirileceği arayüzdür.
+    """
+
+    # Taban açısı (yatayla). Tabla yüzeyi 45° − V-beşik açısı kadardır; PLA'da kayma için en az
+    # `Tray.slide_start_deg`.
+    angle_deg: float = 35.0
+    # Taban uzunluğu (yüzey boyunca) ve duvar yüksekliği (yüzeye dik).
+    length: float = 60.0
+    wall_height: float = 24.0
+    # Giriş kenarından IR2 ışınına uzaklık (yüzey boyunca) ve ışının tabandan yüksekliği
+    # (yüzeye dik). Işın, yatay yatan en ince pilin (AAA) çapından düşük olmalı ki oluğun
+    # neresinde olursa olsun kessin.
+    ir2_distance: float = 30.0
+    ir2_beam_height: float = 5.0
+    # İç iskelete bağlanma noktaları: dış yüzde, tabandan bu kadar yukarıda, bu uzunluk oranlarında.
+    mount_height: float = 14.0
+    mount_fractions: tuple[float, float] = (0.2, 0.8)
+
+
+@dataclass(frozen=True)
+class LightBlock:
+    """İade ağzı ışık kesme seçeneklerinin ölçüleri (hazır malzeme: fırça şeridi, keçe/EVA)."""
+
+    # Ağız tavanının bittiği yerden bu kadar içeride (yüzey boyunca).
+    station_from_mouth: float = 14.0
+    # Fırça conta: tavandaki şerit tutucunun yuvası (yüzey yönünde × derinlik) ve kıl kalınlığı;
+    # kıllar tabana `brush_floor_gap` kala biter (esner, pil geçerken itilir).
+    brush_holder_width: float = 6.0
+    brush_holder_depth: float = 4.0
+    brush_bristle_thickness: float = 3.0
+    brush_floor_gap: float = 2.5
+    # Keçe/EVA perde: kalınlık; tavan, yan duvar ve tabandaki yuva derinlikleri; perdenin yatay
+    # yarığı (yükseklik) ve yarığın iki yanda bıraktığı kenar payı.
+    felt_thickness: float = 2.5
+    felt_lid_depth: float = 4.0
+    felt_wall_depth: float = 2.0
+    felt_floor_depth: float = 1.5
+    felt_slit_height: float = 1.0
+    felt_slit_margin: float = 6.0
+
+
+@dataclass(frozen=True)
+class ReturnChannel:
+    """İade kanalı ve iade ağzı: −45° tablanın kayma yolunun devamı, ön yüzdeki ağza iner.
+
+    Kanalın tabla tarafı açık oluktur (`trough_wall_height`); `lid_start`'tan sonra tavanla
+    kapanan tünele döner. Tavan ayrı parçadır (desteksiz basılabilmesi için). Ağız ön yüzde
+    (`mouth_y`, giriş ağzı plakasının ön yüzüyle aynı düzlem) biter; ağzın konumu ön panelle (#28)
+    eşleşir (`ReturnLayout.mouth`).
+    """
+
+    angle_deg: float = 35.0
+    # Tünel iç yüksekliği = D pil çapı + 2 × bu pay (yüzeye dik).
+    clear_clearance: float = 2.0
+    trough_wall_height: float = 24.0
+    lid_thickness: float = 6.0
+    # Tavanın kanal başından itibaren başladığı yer (yüzey boyunca): tabla −35°'de bile pili
+    # kaydırırsa (yüzey eğimi 25°) pil tavanın önünden oluğa düşer; ray yanaklarının altında kalır.
+    lid_start: float = 68.0
+    mouth_y: float = 0.0
+    # Kapaksız siper seçeneğinde duvarlar ve tavan, ağız düzleminin bu kadar dışına uzar.
+    hood_overhang: float = 15.0
+    # Tavan vidaları: tavan uzunluğunun bu oranlarında, her duvarın üstünde.
+    lid_screw_fractions: tuple[float, float] = (0.12, 0.40)
+    # İç iskelete bağlanma noktaları: dış yüzde, tabandan bu kadar yukarıda, kanal başından bu
+    # uzaklıklarda (yüzey boyunca).
+    mount_height: float = 12.0
+    mount_distances: tuple[float, float] = (30.0, 100.0)
+
+
+@dataclass(frozen=True)
 class Camera:
     """Camera Module 3 (standart)."""
 
@@ -414,6 +511,10 @@ class Params:
     rail: Rail = field(default_factory=Rail)
     entry_module: EntryModule = field(default_factory=EntryModule)
     tray: Tray = field(default_factory=Tray)
+    channel: Channel = field(default_factory=Channel)
+    chute: Chute = field(default_factory=Chute)
+    return_channel: ReturnChannel = field(default_factory=ReturnChannel)
+    light_block: LightBlock = field(default_factory=LightBlock)
     servos: Servos = field(default_factory=Servos)
     ir: IRBreakBeam = field(default_factory=IRBreakBeam)
     camera: Camera = field(default_factory=Camera)
