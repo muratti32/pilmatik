@@ -13,3 +13,6 @@ __pycache__/
 build/
 *.stl
 *.step
+
+# Resmi Pi 5 STEP'i gibi ağdan indirilen referans modeller (git'e girmez; bkz. references.pi5_model)
+vendor/

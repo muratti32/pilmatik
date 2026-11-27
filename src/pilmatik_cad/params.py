@@ -136,6 +136,10 @@ class Fasteners:
     m2_head_diameter: float = 3.8
     m2_head_height: float = 2.0
     m2_screw_lengths: tuple[float, ...] = (4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0)
+    # M2.5 silindir başlı vida (Pi 5 aralayıcıları): baş çapı, baş yüksekliği, satın alınan boy.
+    m2_5_head_diameter: float = 4.5
+    m2_5_head_height: float = 1.6
+    m2_5_screw_length: float = 5.0
     # M3 somun: anahtar ağzı ve kalınlık (DIN 934).
     m3_nut_across_flats: float = 5.5
     m3_nut_thickness: float = 2.4
@@ -582,9 +586,12 @@ class Camera:
     # kablo yolunda kullanılan yarıçap.
     min_bend_radius: float = 5.0
     bend_radius: float = 8.0
-    # Kablonun kubbeden çıktıktan sonra Pi tarafına (#26) kalan en az serbest boyu (⚠ Pi
-    # yerleşimi #26'da kesinleşir).
-    min_free_length: float = 120.0
+    # Kablonun her iki ucunun konnektöre girdiği boy (⚠): yol uzunluğuna eklenir.
+    connector_insertion: float = 4.0
+    # Pi 5 ucundaki dar (22 pin, 0.5 mm) şerit: genişlik ve konnektöre doğru bu uç boyu (⚠
+    # kablo satıcısına göre değişir). Kablo yolu bu uçta daralır.
+    pi_ribbon_width: float = 12.5
+    pi_end_length: float = 10.0
 
 
 @dataclass(frozen=True)
@@ -635,12 +642,187 @@ class Dome:
 
 
 @dataclass(frozen=True)
+class PiBlock:
+    """Pi 5 kartı üstündeki konnektör bloğu (⚠ resmi mekanik çizimden yaklaşık).
+
+    `u`, `v` bloğun orta noktası (Pi koordinatı, `Pi5` belgesine bakın); `height` kartın üst
+    yüzünden yükseklik. Blok kartın kenarından dışa taşabilir.
+    """
+
+    name: str
+    u: float
+    v: float
+    size_u: float
+    size_v: float
+    height: float
+
+
+@dataclass(frozen=True)
 class Pi5:
+    """Raspberry Pi 5: kart, montaj delikleri, konnektörler, 40 pin başlık ve Active Cooler.
+
+    Pi koordinatı (vekil model ve `references.pi5_model`): `u` uzun kenar boyunca (0..85), `v`
+    kısa kenar boyunca, `w` kartın alt yüzünden yukarı. v = 0 bağlantı kenarıdır (USB-C,
+    micro-HDMI, iki CSI/DSI konnektörü); v = 56 kenarında 40 pin başlık vardır; sağ kısa kenarda
+    (u = 85) USB ve Ethernet blokları durur. Ölçüler resmi mekanik çizimden yaklaşık (⚠):
+    gerçek STEP `vendor_step` yolundaysa vekil yerine o kullanılır.
+    """
+
     hole_diameter: float = 2.7
     hole_spacing_x: float = 58.0
     hole_spacing_y: float = 49.0
+    # İlk deliğin kart köşesinden uzaklığı (kenardan 3.5 mm).
+    hole_u0: float = 3.5
+    hole_v0: float = 3.5
+    board_length: float = 85.0
+    board_width: float = 56.0
+    board_thickness: float = 1.6
     # 40 pin kenarında IDC şerit kablo için boşluk.
     gpio_edge_clearance: float = 20.0
+    # 40 pin başlık (2×20, 2.54 mm): ilk pinin u'su, uzunluk, genişlik, orta çizgisinin v'si,
+    # siyah plastik taban yüksekliği.
+    header_u0: float = 7.1
+    header_length: float = 50.8
+    header_width: float = 5.08
+    header_v: float = 52.5
+    header_base_height: float = 2.5
+    # İki CSI/DSI (22 pin FPC) konnektörü bağlantı kenarında: kamera `csi_u`, ekran `dsi_u`
+    # (⚠ resmi çizimden doğrulanacak). Konnektör kablo ağzı kart kenarına bakar.
+    csi_u: float = 50.0
+    dsi_u: float = 72.0
+    fpc_connector_width: float = 13.0
+    fpc_connector_depth: float = 5.0
+    fpc_connector_height: float = 2.8
+    # FPC kablo düzleminin kartın üst yüzünden yüksekliği.
+    fpc_cable_height: float = 1.2
+    blocks: tuple[PiBlock, ...] = (
+        PiBlock("usb_c", 11.2, 3.5, 9.0, 8.0, 3.3),
+        PiBlock("micro_hdmi_0", 25.8, 3.0, 7.5, 7.0, 3.4),
+        PiBlock("micro_hdmi_1", 39.2, 3.0, 7.5, 7.0, 3.4),
+        PiBlock("usb_a_0", 76.3, 13.0, 17.2, 13.1, 15.6),
+        PiBlock("usb_a_1", 76.3, 31.0, 17.2, 13.1, 15.6),
+        PiBlock("ethernet", 76.3, 47.0, 21.2, 16.0, 13.5),
+    )
+    # Active Cooler: taban dikdörtgeni (köşesi, boyutu) ve kartın üstünden yüksekliği; hava girişi
+    # üst yüzdedir, önü `cooler_inlet_clearance` kadar açık kalmalıdır.
+    cooler_u0: float = 17.0
+    cooler_v0: float = 8.0
+    cooler_length: float = 40.0
+    cooler_width: float = 40.0
+    cooler_height: float = 14.0
+    cooler_inlet_clearance: float = 15.0
+    # İsteğe bağlı resmi STEP (depo kökünden göreli, gitignore'lu; yoksa vekil model kullanılır).
+    # Beklenen koordinat: orijin kartın alt yüzündeki köşe, u uzun kenar, v kısa kenar.
+    vendor_step: str = "vendor/raspberry-pi-5.step"
+
+
+@dataclass(frozen=True)
+class Breakout:
+    """40 pin GPIO klemens kartı (breakout): vidalı klemensler + erkek pin başlıklı (⚠ ölçü
+    bilinmiyor, vekil).
+
+    Kart koordinatı: `u` genişlik, `v` yükseklik (Pi'ye bakan kenar v = 0, uzaklaştıkça artar);
+    IDC şerit kablonun erkek başlığı Pi'ye bakan kenara yakındır, vidalı klemensler karşı uçtadır.
+    """
+
+    length: float = 60.0
+    height: float = 26.0
+    thickness: float = 1.6
+    # Montaj delikleri (M3): köşelerden uzaklık.
+    hole_inset: float = 3.5
+    # IDC başlığı (2×20): orta çizgisinin Pi'ye bakan kenardan uzaklığı (montaj deliklerinin
+    # üstünden geçmesin diye deliklerden uzakta), uzunluk, genişlik, taban yüksekliği.
+    header_from_edge: float = 11.0
+    # Başlığın orta çizgisinin kartın sol kenarından uzaklığı (başlık kartta ortalı değil: sol
+    # taşıyıcı delik oluk duvarının ucundan uzakta kalsın diye kart sola taşar).
+    header_u_center: float = 32.0
+    header_length: float = 50.8
+    header_width: float = 5.08
+    header_base_height: float = 2.5
+    # Vidalı klemens sırası: kartın uzak ucunda, boyut, yükseklik ve uzak kenardan uzaklığı.
+    terminal_length: float = 40.0
+    terminal_depth: float = 7.0
+    terminal_height: float = 10.0
+    terminal_from_far_edge: float = 2.0
+
+
+@dataclass(frozen=True)
+class FuseHolder:
+    """Sigorta yuvası (3–4 A, ⚠ vekil): gövde uzunluğu, genişliği, yüksekliği."""
+
+    length: float = 30.0
+    width: float = 12.0
+    height: float = 12.0
+
+
+@dataclass(frozen=True)
+class Capacitor:
+    """Servo kapasitörü (470–1000 µF, ≥ 10 V, radyal; ⚠ vekil): çap ve boy."""
+
+    diameter: float = 10.0
+    length: float = 20.0
+
+
+@dataclass(frozen=True)
+class Electronics:
+    """Elektronik tablası (#26): iskeletin arka kenarına M3 ile bağlanan dikey PETG levha; Pi 5,
+    klemens kartı, sigorta yuvası ve kapasitör öne bakan yüzünde durur (levha baskıda arka
+    yüzüyle tablaya yatar, parçalar yukarı büyür).
+
+    Konumlar levha düzleminde (x, z), montaj koordinatında. 5 V DC jak arka panelde olur
+    (#28/#29); burada yalnız jak kablosunun sigorta yuvasına geldiği nokta arayüzdür.
+    """
+
+    plate_thickness: float = 5.0
+    # Levhanın altı iskeletin arka alt kenarından bu kadar yukarıda (kenar çubuğuna değmez).
+    plate_floor_gap: float = 1.0
+    # M2.5 aralayıcı (dişi–dişi, altıgen): boy, anahtar ağzı, levhadaki oturma derinliği. Vida
+    # arkadan baş yuvasına (havşa) gömülür; havşa çapı baş çapı + pay, derinliği baş + pay.
+    spacer_length: float = 8.0
+    spacer_across_flats: float = 5.0
+    spacer_seat_depth: float = 1.5
+    counterbore_clearance: float = 0.5
+    counterbore_extra_depth: float = 0.4
+    # Kamera kablosunun Pi konnektörüne düz girdiği boy (yay bittikten sonra, kart kenarına kadar;
+    # en az `Camera.pi_end_length` + 2 mm).
+    csi_lead: float = 12.0
+    # Kablo geçidi: kablo levhayı bu yarıktan geçer (kablo kalınlığının iki yanında pay).
+    cable_passage_clearance: float = 1.5
+    # Klemens kartı taşıyıcıları (M3 heat-set / somun yuvası cepli): çap.
+    boss_diameter: float = 8.0
+    # 40 pin IDC dişi–dişi şerit kablo: soket boyutu (uzunluk, kart kenarına dik derinlik,
+    # yükseklik), şerit genişliği ve kalınlığı, satın alınan boy (⚠ 15–20 cm).
+    idc_socket_length: float = 53.3
+    idc_socket_depth: float = 8.0
+    idc_socket_height: float = 8.5
+    idc_ribbon_width: float = 51.0
+    idc_ribbon_thickness: float = 1.4
+    idc_cable_length: float = 150.0
+    # Ekran DSI kablosunun Pi konnektöründen çıkışında ayrılan serbest boy (öbür ucu #27'de;
+    # kablo bu boydan sonra yayla dönüp aynı geçitten levhayı geçer).
+    dsi_stub_length: float = 8.0
+    # Oluk duvarlarının levhaya girdiği yerde açılan pencerenin payı.
+    chute_clearance: float = 1.5
+    # Alt giriş havalandırma yarıkları: Pi'nin 40 pin kenarının altındaki boşlukta (IDC şeridinin
+    # arkasında); Pi kenarından boşluk, yarık genişliği, yüksekliği; başlık ortasında `vent_pitch`
+    # aralıklı `vent_count` yarık; en az toplam alan (mm²).
+    vent_edge_margin: float = 3.5
+    vent_width: float = 3.0
+    vent_height: float = 15.0
+    vent_pitch: float = 6.0
+    vent_count: int = 9
+    vent_area_min: float = 400.0
+    # Sigorta yuvası ve kapasitör yerleri (levha düzleminde orta noktalar; ikisi X boyunca yatar,
+    # Pi'nin sağ altındaki boşta), eyer bloğu, tabanı, duvarı ve bağ (kablo bağı) yarığı.
+    fuse_center: tuple[float, float] = (32.0, -166.0)
+    capacitor_center: tuple[float, float] = (32.0, -138.0)
+    saddle_block: float = 4.0
+    saddle_floor: float = 2.0
+    saddle_wall: float = 3.0
+    saddle_clearance: float = 0.4
+    tie_slot_width: float = 4.0
+    tie_slot_height: float = 1.6
+    tie_slot_offset: float = 3.0
 
 
 @dataclass(frozen=True)
@@ -693,6 +875,10 @@ class Params:
     camera: Camera = field(default_factory=Camera)
     dome: Dome = field(default_factory=Dome)
     pi5: Pi5 = field(default_factory=Pi5)
+    breakout: Breakout = field(default_factory=Breakout)
+    fuse_holder: FuseHolder = field(default_factory=FuseHolder)
+    capacitor: Capacitor = field(default_factory=Capacitor)
+    electronics: Electronics = field(default_factory=Electronics)
     display: Display = field(default_factory=Display)
     power: Power = field(default_factory=Power)
     return_mouth_light_block: ReturnMouthLightBlock = ReturnMouthLightBlock.BRUSH_SEAL

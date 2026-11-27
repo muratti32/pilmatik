@@ -2,10 +2,24 @@
 
 from __future__ import annotations
 
-from build123d import Box, Cylinder, Location, Part, Rot
+from pathlib import Path
+
+from build123d import Box, Cylinder, Location, Part, Plane, Rot, import_step
 
 from pilmatik_cad.fasteners import as_part, cylinder
-from pilmatik_cad.params import Battery, Camera, IRBreakBeam, ServoSpec
+from pilmatik_cad.params import (
+    Battery,
+    Breakout,
+    Camera,
+    Capacitor,
+    FuseHolder,
+    IRBreakBeam,
+    Pi5,
+    ServoSpec,
+)
+
+# Depo kökü (resmi Pi 5 STEP'i gibi gitignore'lu dosyalar buna göreli aranır).
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Silindirik pil ve çubuk eksenleri X'tir (ağızdan yan yatık girerler).
 
@@ -118,3 +132,131 @@ def camera_proxy(cam: Camera) -> Part:
     cw = cam.connector_width / 2
     conn = _box(-cw, cw, y1 - cam.connector_depth, y1, 0.0, cam.connector_height)
     return as_part(board.fuse(lens, conn))
+
+
+# --- Elektronik tablası referansları (#26) ------------------------------------------------------
+# Kart koordinatı (Pi 5, klemens kartı): `u` uzun kenar, `v` kısa kenar, `w` kartın alt yüzünden
+# yukarı. Montajda `board_location` ile levhanın önüne dönülür (u → +X, v → −Z).
+
+
+def board_location(x_left: float, y_bottom: float, z_top: float) -> Location:
+    """Kart koordinatını (u, v, w) levha önüne yerleştirir: u → +X, v → −Z (v = 0 bağlantı
+    kenarı yukarıda), w → +Y (kartın üst yüzü levhadan uzağa bakar). `x_left`: u = 0 kenarının
+    X'i, `y_bottom`: kartın alt yüzü, `z_top`: v = 0 kenarının Z'si."""
+    plane = Plane(origin=(x_left, y_bottom, z_top), x_dir=(1.0, 0.0, 0.0), z_dir=(0.0, 1.0, 0.0))
+    return Location(plane)
+
+
+def pi5_proxy(pi: Pi5) -> Part:
+    """Pi 5 vekili (⚠ resmi mekanik çizimden yaklaşık), kart koordinatında: Ø2.7 montaj delikleri,
+    40 pin başlığın siyah tabanı, bağlantı kenarı blokları, iki CSI/DSI konnektörü, sağ kenarda USB
+    ve Ethernet blokları. Active Cooler ayrıdır (`active_cooler_proxy`)."""
+    t = pi.board_thickness
+    board = _box(0.0, pi.board_length, 0.0, pi.board_width, 0.0, t)
+    for du in (0.0, pi.hole_spacing_x):
+        for dv in (0.0, pi.hole_spacing_y):
+            hole = cylinder(
+                (pi.hole_u0 + du, pi.hole_v0 + dv, -1.0),
+                (0.0, 0.0, 1.0),
+                pi.hole_diameter / 2,
+                t + 2.0,
+            )
+            board = as_part(board.cut(hole))
+    parts = [
+        _box(
+            pi.header_u0,
+            pi.header_u0 + pi.header_length,
+            pi.header_v - pi.header_width / 2,
+            pi.header_v + pi.header_width / 2,
+            t,
+            t + pi.header_base_height,
+        )
+    ]
+    for b in pi.blocks:
+        parts.append(
+            _box(
+                b.u - b.size_u / 2,
+                b.u + b.size_u / 2,
+                b.v - b.size_v / 2,
+                b.v + b.size_v / 2,
+                t,
+                t + b.height,
+            )
+        )
+    for u in (pi.csi_u, pi.dsi_u):
+        parts.append(
+            _box(
+                u - pi.fpc_connector_width / 2,
+                u + pi.fpc_connector_width / 2,
+                0.0,
+                pi.fpc_connector_depth,
+                t,
+                t + pi.fpc_connector_height,
+            )
+        )
+    return as_part(board.fuse(*parts))
+
+
+def pi5_model(pi: Pi5, step_path: Path | None = None) -> Part:
+    """Pi 5 modeli, kart koordinatında. `step_path` (varsayılan: `Pi5.vendor_step`, depo köküne
+    göreli, gitignore'lu) bir dosyaysa vekil yerine o resmi STEP yüklenir (orijin kartın alt
+    yüzündeki köşe, u uzun kenar, v kısa kenar varsayılır); dosya yoksa vekil model."""
+    path = step_path if step_path is not None else REPO_ROOT / pi.vendor_step
+    if not path.is_file():
+        return pi5_proxy(pi)
+    model = as_part(import_step(path))
+    if not model.solids():
+        raise ValueError(f"{path}: STEP dosyasında katı yok")
+    return model
+
+
+def active_cooler_proxy(pi: Pi5) -> Part:
+    """Active Cooler vekili (⚠), kart koordinatında: kartın üst yüzüne oturan kutu; hava girişi
+    üst yüzdedir."""
+    t = pi.board_thickness
+    return _box(
+        pi.cooler_u0,
+        pi.cooler_u0 + pi.cooler_length,
+        pi.cooler_v0,
+        pi.cooler_v0 + pi.cooler_width,
+        t,
+        t + pi.cooler_height,
+    )
+
+
+def breakout_proxy(b: Breakout) -> Part:
+    """Klemens kartı vekili (⚠ ölçü bilinmiyor), kart koordinatında (v = 0 Pi'ye bakan kenar):
+    kart, M3 montaj delikleri, o kenara yakın erkek IDC başlığının taban plastiği, karşı uçta
+    vidalı klemens sırası."""
+    t = b.thickness
+    board = _box(0.0, b.length, 0.0, b.height, 0.0, t)
+    for u in (b.hole_inset, b.length - b.hole_inset):
+        for v in (b.hole_inset, b.height - b.hole_inset):
+            board = as_part(board.cut(cylinder((u, v, -1.0), (0.0, 0.0, 1.0), 1.65, t + 2.0)))
+    header = _box(
+        b.header_u_center - b.header_length / 2,
+        b.header_u_center + b.header_length / 2,
+        b.header_from_edge - b.header_width / 2,
+        b.header_from_edge + b.header_width / 2,
+        t,
+        t + b.header_base_height,
+    )
+    terminals = _box(
+        (b.length - b.terminal_length) / 2,
+        (b.length + b.terminal_length) / 2,
+        b.height - b.terminal_from_far_edge - b.terminal_depth,
+        b.height - b.terminal_from_far_edge,
+        t,
+        t + b.terminal_height,
+    )
+    return as_part(board.fuse(header, terminals))
+
+
+def fuse_holder_proxy(f: FuseHolder) -> Part:
+    """Sigorta yuvası vekili: X boyunca uzun kutu (Y yükseklik, Z genişlik), orijinde ortalı."""
+    return Box(f.length, f.height, f.width)
+
+
+def capacitor_proxy(c: Capacitor) -> Part:
+    """Kapasitör vekili: ekseni X, orijinde ortalı silindir."""
+    return Rot(Y=90) * Cylinder(c.diameter / 2, c.length)

@@ -24,6 +24,11 @@ from pilmatik_cad.parts.dome import (
     dome,
     dome_assembled,
 )
+from pilmatik_cad.parts.electronics import (
+    ELECTRONICS_PART,
+    electronics_tray,
+    electronics_tray_assembled,
+)
 from pilmatik_cad.parts.entry_rail import (
     entry_body,
     entry_body_assembled,
@@ -109,6 +114,13 @@ PARTS: tuple[PartSpec, ...] = (
         count=2,
         build_assembled=diffuser_assembled,
         finish=Finish.WHITE,
+    ),
+    # Elektronik tablası (Pi 5, klemens kartı, havalandırma): ısıya dayansın diye PETG.
+    PartSpec(
+        ELECTRONICS_PART,
+        electronics_tray,
+        material=Material.PETG,
+        build_assembled=electronics_tray_assembled,
     ),
 )
 
