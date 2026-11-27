@@ -36,6 +36,8 @@ class Finish(Enum):
 
     ANY = "serbest"
     MATTE_BLACK = "mat siyah"
+    # Işığı dağıtan ince plaka (kubbe difüzörü): beyaz, ince (≤ 1 mm) basılır.
+    WHITE = "beyaz"
 
 
 class ServoType(Enum):
@@ -127,6 +129,13 @@ class Fasteners:
     m2: float = 2.0
     m2_5: float = 2.5
     m3: float = 3.0
+    # M2 somun (DIN 934) ve silindir başlı vida (DIN 912): kamera kartı M2 vida + somunla
+    # bağlanır (kubbe).
+    m2_nut_across_flats: float = 4.0
+    m2_nut_thickness: float = 1.6
+    m2_head_diameter: float = 3.8
+    m2_head_height: float = 2.0
+    m2_screw_lengths: tuple[float, ...] = (4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0)
     # M3 somun: anahtar ağzı ve kalınlık (DIN 934).
     m3_nut_across_flats: float = 5.5
     m3_nut_thickness: float = 2.4
@@ -532,9 +541,15 @@ class Skeleton:
 
 @dataclass(frozen=True)
 class Camera:
-    """Camera Module 3 (standart)."""
+    """Camera Module 3 (standart) ve kamera kablosu.
 
-    # Lens ile tabla tabanı arası.
+    Kart yerel koordinatı: orijin lens ekseninin kartın arka yüzündeki noktası; +Y kablo
+    konnektörüne doğru. Lens kartın ön yüzünden `lens_block_height` çıkar; konnektör arka
+    yüzdedir ve kablo kartın +Y kenarından çıkar. ⚠ Kartın boyutları, lensin kart üstündeki yeri
+    ve delik satırı kumpasla doğrulanacak.
+    """
+
+    # Lens ile tabla tabanı (V-beşik dibi) arası.
     lens_to_tray: float = 145.0
     lens_to_tray_range: Range = Range(140.0, 150.0)
     # Montaj delik aralığı (⚠ PDF'ten okundu, kumpasla ölçülecek).
@@ -542,6 +557,81 @@ class Camera:
     hole_spacing_y: float = 12.5
     hole_diameter: float = 2.2
     cable_length: float = 300.0
+    # Kart (25×24, 1 mm) ve lens ekseninin lens tarafındaki kart kenarına uzaklığı (⚠).
+    board_width: float = 25.0
+    board_height: float = 24.0
+    board_thickness: float = 1.0
+    lens_from_edge: float = 9.5
+    # İlk delik satırının lens tarafındaki kart kenarına uzaklığı (⚠); ikinci satır
+    # `hole_spacing_y` ötede. Varsayılan: ilk satır lens eksenindeki satırdır.
+    hole_row_from_edge: float = 9.5
+    # Lens bloğu (kare gövde) ve kartın ön yüzünden çıkıntısı; toplam kalınlık 11.5 mm
+    # (konnektör + kart + lens bloğu).
+    lens_block_size: float = 8.5
+    lens_block_height: float = 8.5
+    # Arka yüzdeki 15 pin FPC konnektörü: genişlik, kart kenarından içeri derinlik, yükseklik.
+    connector_width: float = 17.5
+    connector_depth: float = 5.0
+    connector_height: float = 2.0
+    # Dar kablo ucu (15 pin): şerit genişliği ve kalınlığı; kablonun kubbede ayrılan yolunun
+    # kalınlığı (şerit + katlanma payı).
+    ribbon_width: float = 16.0
+    ribbon_thickness: float = 0.3
+    corridor_thickness: float = 2.0
+    # CSI şerit kablonun en küçük bükülme yarıçapı (keskin katlanma yok) ve kubbedeki
+    # kablo yolunda kullanılan yarıçap.
+    min_bend_radius: float = 5.0
+    bend_radius: float = 8.0
+    # Kablonun kubbeden çıktıktan sonra Pi tarafına (#26) kalan en az serbest boyu (⚠ Pi
+    # yerleşimi #26'da kesinleşir).
+    min_free_length: float = 120.0
+
+
+@dataclass(frozen=True)
+class Dome:
+    """Kamera ve LED kubbesi (iskeletin üstüne, tabla yatağının üzerine oturan kapak).
+
+    Baskıda ters durur: kamera plakası tablada, duvarlar dışa doğru açılır (desteksiz). Montajda
+    açık yüzü aşağıda, iskeletin üst kenarındadır.
+    """
+
+    wall: float = 3.0
+    # Ön duvarın iç yüzü, lensten tabla tabanının ön kenarına çizilen görüş çizgisinden bu kadar
+    # dışarıdadır: kamera tablanın bütününü görür, duvar yine de ray ucundan inen pilin
+    # geçtiği yerin ötesinde durur.
+    view_margin: float = 2.0
+    # Kamera plakası kalınlığı: kart plakanın altına oturur, M2 somunları üstten yuvaya girer.
+    plate_thickness: float = 5.0
+    # Kartın çevresinde bırakılan boşluk (kubbe iç boşluğunun tavan dikdörtgeni).
+    board_margin: float = 2.0
+    # İskelet vidası bağlantısı: alt flanşın dikey kalınlığı (vida başı bu yükseklikte oturur) ve
+    # dikey yüksekliği; flanşın üstünde baş yuvası (yandan açık yarık) vardır.
+    screw_seat: float = 6.0
+    flange_height: float = 6.0
+    # Alt flanştan sonra dış yüzün içe doğru en çok eğimi (yatayla değil dikeyden; ≤ 45° desteksiz).
+    outer_slope_deg: float = 45.0
+    # Heat-set/somun yerine kubbe vidası başının yuva payı (baş çapı + pay).
+    head_slot_clearance: float = 0.5
+    # LED şerit (5 V, 8 mm geniş): kesilen boy, genişlik, kalınlık; yuvanın şerit çevresi payı.
+    led_strip_length: float = 50.0
+    led_strip_width: float = 8.0
+    led_strip_thickness: float = 2.0
+    led_pocket_margin: float = 0.5
+    # Şeridin iç yüzeydeki yeri: kubbe tabanından yüksekliği ve şeridin önündeki hava boşluğu
+    # (şerit yüzeyi ile difüzör arası).
+    led_height_above_base: float = 40.0
+    led_air_gap: float = 1.0
+    # Difüzör: ince beyaz plaka (PLA), şeridi örter ve iç yüzeyin oyuğuna (rabbet) oturur.
+    diffuser_thickness: float = 0.8
+    diffuser_overlap: float = 2.0
+    # Kablo yolu: şeridin kubbe arka duvarına en az uzaklığı, kablonun duvardan çıktığı çentik
+    # (genişlik × yükseklik) ve kubbenin dışına uzanan serbest uç.
+    cable_wall_gap: float = 3.0
+    cable_notch_width: float = 22.0
+    cable_notch_height: float = 12.0
+    cable_exit_stub: float = 20.0
+    # Kablo konnektörünün üstündeki şeridin kart arka yüzünden yüksekliği.
+    cable_slot_height: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -601,6 +691,7 @@ class Params:
     servos: Servos = field(default_factory=Servos)
     ir: IRBreakBeam = field(default_factory=IRBreakBeam)
     camera: Camera = field(default_factory=Camera)
+    dome: Dome = field(default_factory=Dome)
     pi5: Pi5 = field(default_factory=Pi5)
     display: Display = field(default_factory=Display)
     power: Power = field(default_factory=Power)

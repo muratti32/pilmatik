@@ -5,7 +5,7 @@ from __future__ import annotations
 from build123d import Box, Cylinder, Location, Part, Rot
 
 from pilmatik_cad.fasteners import as_part, cylinder
-from pilmatik_cad.params import Battery, IRBreakBeam, ServoSpec
+from pilmatik_cad.params import Battery, Camera, IRBreakBeam, ServoSpec
 
 # Silindirik pil ve çubuk eksenleri X'tir (ağızdan yan yatık girerler).
 
@@ -92,3 +92,29 @@ def ir_led_proxy(ir: IRBreakBeam) -> Part:
 def foam_pad_proxy(width: float, height: float, thickness: float) -> Part:
     """Köpük/lastik ped: X genişlik, Y kalınlık, Z yükseklik; orijinde ortalı."""
     return Box(width, thickness, height)
+
+
+def camera_proxy(cam: Camera) -> Part:
+    """Camera Module 3 vekili: orijin lens ekseninin kartın arka yüzündeki noktası, lens -Z'ye
+    bakar, +Y kablo konnektörüne doğru. Kart montaj delikli; lens bloğu karenin gövdesi;
+    konnektör arka yüzdedir (⚠ ölçüler kumpasla doğrulanacak)."""
+    t = cam.board_thickness
+    y0 = -cam.lens_from_edge
+    y1 = y0 + cam.board_height
+    hw = cam.board_width / 2
+    board = _box(-hw, hw, y0, y1, -t, 0.0)
+    row0 = y0 + cam.hole_row_from_edge
+    for k in (0, 1):
+        for sx in (-1.0, 1.0):
+            hole = cylinder(
+                (sx * cam.hole_spacing_x / 2, row0 + k * cam.hole_spacing_y, -t - 1.0),
+                (0.0, 0.0, 1.0),
+                cam.hole_diameter / 2,
+                t + 2.0,
+            )
+            board = as_part(board.cut(hole))
+    half = cam.lens_block_size / 2
+    lens = _box(-half, half, -half, half, -t - cam.lens_block_height, -t)
+    cw = cam.connector_width / 2
+    conn = _box(-cw, cw, y1 - cam.connector_depth, y1, 0.0, cam.connector_height)
+    return as_part(board.fuse(lens, conn))

@@ -50,9 +50,10 @@ def test_heat_set_somun_ve_vidalar_montajdan_sayilir(asm: Assembly) -> None:
     nuts = [r for r in refs if r.name.startswith("m3_somun_")]
     screws = [r for r in refs if r.name.startswith("m3_vida_")]
     assert screws
-    assert sum(c for item, c in bought.items() if "heat-set" in item) == len(inserts)
-    assert sum(c for item, c in bought.items() if "somun" in item) == len(nuts)
-    assert sum(c for item, c in bought.items() if " vida" in item) == len(screws)
+    m3 = {item: c for item, c in bought.items() if not item.startswith("M2")}
+    assert sum(c for item, c in m3.items() if "heat-set" in item) == len(inserts)
+    assert sum(c for item, c in m3.items() if "somun" in item) == len(nuts)
+    assert sum(c for item, c in m3.items() if " vida" in item) == len(screws)
     # Her basılan parçadaki insert/somun adedi o parçaya ait ceplerden gelir.
     per_host = Counter(r.hardware.host for r in (*inserts, *nuts) if r.hardware is not None)
     assert {row.name: row.inserts for row in bom.printed if row.inserts} == dict(per_host)
@@ -61,7 +62,7 @@ def test_heat_set_somun_ve_vidalar_montajdan_sayilir(asm: Assembly) -> None:
 def test_vida_boylari_standart_ve_listede_boyuyla_yazili(asm: Assembly) -> None:
     bom = bill_of_materials(asm)
     lengths = DEFAULT.fasteners.m3_screw_lengths
-    screw_rows = [row for row in bom.purchased if " vida" in row.item]
+    screw_rows = [row for row in bom.purchased if " vida" in row.item and row.item.startswith("M3")]
     assert len(screw_rows) >= 3
     for row in screw_rows:
         assert row.item.startswith("M3×")
@@ -77,8 +78,8 @@ def test_birlestirme_yontemi_listeyi_degistirir() -> None:
         build_assembly(ASSEMBLY, _params(JoiningMethod.NUT_TRAP, ServoType.MG90S))
     )
     assert any("heat-set" in r.item for r in heat.purchased)
-    assert not any("somun" in r.item for r in heat.purchased)
-    assert any("somun" in r.item for r in nut.purchased)
+    assert not any("somun" in r.item and r.item.startswith("M3") for r in heat.purchased)
+    assert any("somun" in r.item and r.item.startswith("M3") for r in nut.purchased)
     assert not any("heat-set" in r.item for r in nut.purchased)
 
 

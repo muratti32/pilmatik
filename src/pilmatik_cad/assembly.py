@@ -36,6 +36,17 @@ from pilmatik_cad.params import Params, ReturnMouthLightBlock
 from pilmatik_cad.parts import build_assembled_part, build_part
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
+from pilmatik_cad.parts.dome import (
+    DIFFUSER_PART,
+    DOME_PART,
+    M2_NUT_LABEL,
+    DomeLayout,
+    diffuser_assembled,
+    dome_assembled,
+    m2_nut_reference,
+    m2_screw_label,
+    m2_screw_reference,
+)
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
 from pilmatik_cad.parts.return_channel import (
     ReturnLayout,
@@ -53,10 +64,18 @@ from pilmatik_cad.parts.skeleton import (
     splice_assembled,
 )
 from pilmatik_cad.parts.tray import TrayLayout
-from pilmatik_cad.references import foam_pad_proxy, ir_led_proxy, servo_horn_proxy, servo_proxy
+from pilmatik_cad.references import (
+    camera_proxy,
+    foam_pad_proxy,
+    ir_led_proxy,
+    servo_horn_proxy,
+    servo_proxy,
+)
 
 IR_EMITTER = "IR break-beam verici (5 mm LED)"
 IR_RECEIVER = "IR break-beam alıcı (5 mm)"
+CAMERA_ITEM = "Raspberry Pi Camera Module 3 (standart)"
+CAMERA_CABLE_ITEM = "Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, 300 mm)"
 
 
 @dataclass(frozen=True)
@@ -399,16 +418,93 @@ def skeleton_items(params: Params) -> tuple[Placed, ...]:
     return (*printed, *screws, *pockets)
 
 
+def dome_items(params: Params) -> tuple[Placed, ...]:
+    """Kamera ve LED kubbesi (#24): kubbe, iki difüzör, kamera, M2 vida + somun, LED şeritleri,
+    kamera kablosu ve kubbeyi iskelete bağlayan M3 vidalar (iskelet cepleri iskelet öğelerinde).
+
+    Kubbe iskeletin `kubbe_*` bağlantı noktalarına oturur; mekanizma düzeneğine ve kasaya aynı
+    biçimde takılır.
+    """
+    lay = DomeLayout(params)
+    items = [
+        Placed(DOME_PART, dome_assembled(params), printed=True),
+        *(
+            Placed(
+                f"{DIFFUSER_PART}_{side}",
+                shape,
+                printed=True,
+                part=DIFFUSER_PART,
+            )
+            for side, shape in (
+                ("sag", diffuser_assembled(params)),
+                ("sol", diffuser_assembled(params).mirror(Plane.YZ)),
+            )
+        ),
+    ]
+    strip = lay.strip_slab()
+    items += [
+        Placed(
+            f"led_serit_{side}",
+            shape,
+            printed=False,
+            hardware=Hardware(
+                f"5 V LED şerit ({params.dome.led_strip_width:g} mm geniş, "
+                f"{params.dome.led_strip_length:g} mm'ye kesilir)"
+            ),
+        )
+        for side, shape in (("sag", strip), ("sol", strip.mirror(Plane.YZ)))
+    ]
+    items.append(
+        Placed(
+            "kamera",
+            camera_proxy(params.camera).moved(Location(lay.camera_origin)),
+            printed=False,
+            hardware=Hardware(CAMERA_ITEM),
+        )
+    )
+    for x, y in lay.camera_holes():
+        name = lay.m2_fastening(x, y).name.removeprefix("kamera_m2_")
+        items.append(
+            Placed(
+                f"m2_vida_kamera_{name}",
+                m2_screw_reference(params, lay, x, y),
+                printed=False,
+                hardware=Hardware(m2_screw_label(lay), DOME_PART),
+            )
+        )
+        items.append(
+            Placed(
+                f"m2_somun_kamera_{name}",
+                m2_nut_reference(params, lay, x, y),
+                printed=False,
+                hardware=Hardware(M2_NUT_LABEL, DOME_PART),
+            )
+        )
+    items.append(
+        Placed(
+            "kamera_kablosu",
+            lay.cable_corridor(),
+            printed=False,
+            hardware=Hardware(CAMERA_CABLE_ITEM),
+        )
+    )
+    items += [screw_item(params, lay.mount_screw(f), host) for host, f in lay.mounts]
+    return tuple(items)
+
+
 def mechanism_frame_assembly(params: Params) -> Assembly:
     """Mekanizma düzeneği: çekirdek modüller iç iskelete M3 ile bağlı, bütün vidalarıyla
-    (modül koordinatı). Menteşe ve tabla mili de M3 vidadır."""
+    (modül koordinatı), üstünde kamera ve LED kubbesi. Menteşe ve tabla mili de M3 vidadır."""
     core = [i for i in mechanism_assembly(params).items if i.name not in PIN_PROXIES]
     module_screws = [
         screw_item(params, choose_screw(params, f, f.grip), host)
         for host, f in module_joints(params)
         if f.grip is not None
     ]
-    return Assembly("mekanizma_duzenegi", (*core, *module_screws, *skeleton_items(params)))
+    return Assembly(
+        "mekanizma_duzenegi",
+        (*core, *module_screws, *skeleton_items(params), *dome_items(params)),
+    )
 
 
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {

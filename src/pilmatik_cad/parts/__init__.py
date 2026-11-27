@@ -16,6 +16,14 @@ from build123d import Part
 from pilmatik_cad.params import Finish, Material, Params
 from pilmatik_cad.parts.chute import chute, chute_assembled
 from pilmatik_cad.parts.coupon import tolerance_coupon, tolerance_coupon_tongue
+from pilmatik_cad.parts.dome import (
+    DIFFUSER_PART,
+    DOME_PART,
+    diffuser,
+    diffuser_assembled,
+    dome,
+    dome_assembled,
+)
 from pilmatik_cad.parts.entry_rail import (
     entry_body,
     entry_body_assembled,
@@ -93,6 +101,15 @@ PARTS: tuple[PartSpec, ...] = (
     # Kiriş ve ek levhası montajda iki yerde (ön/arka, sol/sağ) aynı parçadır.
     PartSpec(BEAM_PART, beam_part, count=2),
     PartSpec(SPLICE_PART, splice_part, count=2),
+    # Kubbe: iç yüzeyleri mat siyah; ters basılır (plaka tablada). Difüzör ayrı ince beyaz plaka.
+    PartSpec(DOME_PART, dome, build_assembled=dome_assembled, finish=Finish.MATTE_BLACK),
+    PartSpec(
+        DIFFUSER_PART,
+        diffuser,
+        count=2,
+        build_assembled=diffuser_assembled,
+        finish=Finish.WHITE,
+    ),
 )
 
 

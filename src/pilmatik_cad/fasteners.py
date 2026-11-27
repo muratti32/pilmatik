@@ -87,7 +87,7 @@ def _along(f: Fastening, distance: float) -> Vec3:
     return (p[0] + a[0] * distance, p[1] + a[1] * distance, p[2] + a[2] * distance)
 
 
-def _hex_prism(
+def hex_prism(
     f: Fastening, start: float, length: float, across_flats: float, with_slot: bool = False
 ) -> Part:
     """Eksen boyunca `start`'tan `length` uzunlukta altıgen prizma; düz kenarlar `up`'a bakar.
@@ -157,7 +157,7 @@ def joint_cut(params: Params, f: Fastening, heat_set_extra: float) -> Part:
         (params.fasteners.m3 + params.tolerances.hole_clearance) / 2,
         f.through_length + 2 * CUT_OVERRUN,
     )
-    pocket = _hex_prism(
+    pocket = hex_prism(
         f, f.through_length - depth, depth + CUT_OVERRUN, across_flats, with_slot=True
     )
     return as_part(screw.fuse(pocket))
@@ -175,7 +175,7 @@ def joint_reference(params: Params, f: Fastening) -> Part:
         )
     _, depth = _nut_geometry(params)
     thickness = params.fasteners.m3_nut_thickness
-    nut = _hex_prism(f, f.through_length - depth, thickness, params.fasteners.m3_nut_across_flats)
+    nut = hex_prism(f, f.through_length - depth, thickness, params.fasteners.m3_nut_across_flats)
     hole = cylinder(
         _along(f, f.through_length - depth - CUT_OVERRUN),
         f.axis_into,

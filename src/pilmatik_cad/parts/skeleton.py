@@ -26,8 +26,9 @@ Kasa arayüzü (`mount_points`): sonraki işler için adlandırılmış M3 ceple
 çerçevenin üst kenarında, hazne (#25) arka bölümün alt kenarında, elektronik tablası (#26) arka
 kenarda, ön panel (#28) ön kenarda, yan paneller (#28) dış yüzde.
 
-Boş hacimler (`reserved_volumes`): kubbe (tabla yatağının üstü, lens–tabla aralığı + kubbe
-yüksekliği), kova (oluk çıkışının altında, tabla yatağının arkasında) ve kovanın yana çıkış yolu.
+Boş hacimler (`reserved_volumes`): kubbe (tabla yatağının üstü, iskeletin üst kenarından
+başlayıp lens–tabla aralığı + kubbe yüksekliğine kadar; Y'de arka kubbe vidasına kadar uzar),
+kova (oluk çıkışının altında, tabla yatağının arkasında) ve kovanın yana çıkış yolu.
 İskelet bu hacimlere girmez (test edilir).
 
 Baskı yönü ve desteksiz baskı: çerçeveler dış yüzü tablada, pedler ve taşıyıcılar yukarı
@@ -343,14 +344,25 @@ class SkeletonLayout:
         """Arka çerçevenin kova üstündeki bölümünün alt kenarı."""
         return self.bucket_top_z
 
+    @cached_property
+    def floor_z(self) -> float:
+        """Tabla tabanı: V-beşik dibinin z'si (tabla 0°'de); kamera mesafesi buradan ölçülür."""
+        return self.tray.pivot[1] + self.tray.axis_below_cradle
+
+    @cached_property
+    def dome_y_range(self) -> tuple[float, float]:
+        """Kubbenin Y aralığı: tabla yatağının önünden, arka kubbe bağlantı noktasının (vida
+        başı yuvası dahil) `rim_width / 2` arkasına kadar."""
+        y0, y1 = self.cradle_y_range
+        lug = max(m.position[1] for _, m, _ in self.case_mounts if m.name.startswith("kubbe_"))
+        return y0, max(y1, lug + self.rim / 2)
+
     def dome_reserve(self) -> Part:
         p = self.params
-        lay = self.tray
-        floor_z = lay.pivot[1] + lay.axis_below_cradle
-        top = floor_z + p.camera.lens_to_tray_range.high + p.skeleton.dome_above_lens
-        y0, y1 = self.cradle_y_range
+        top = self.floor_z + p.camera.lens_to_tray_range.high + p.skeleton.dome_above_lens
+        y0, y1 = self.dome_y_range
         w = p.skeleton.dome_half_width
-        return prism_x(_rect_poly((y0, y1, self.cradle_top_z, top)), -w, w)
+        return prism_x(_rect_poly((y0, y1, self.rear_top_z, top)), -w, w)
 
     def bucket_reserve(self) -> Part:
         bottom = self.bucket_bottom_z

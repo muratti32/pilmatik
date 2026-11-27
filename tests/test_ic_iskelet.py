@@ -351,6 +351,8 @@ def test_kasa_baglanti_noktalari_her_iki_yanda_tanimli(s: Setup, consumer: str) 
         ref = inserts[m.name]
         assert ref.hardware is not None and ref.hardware.host in SKELETON_PARTS
         assert any(min_distance(ref.shape, p.shape) < 1e-6 for p in skeleton), m.name
+        if consumer == "kubbe":
+            continue  # kubbe (#24) bu noktalara oturur; vidası ve kubbesi cebin önündedir.
         # Karşı parça dışarıdan gelir: cebin önü (ekseninin tersine) bütün öğelerden boş.
         start = tuple(m.position[k] - m.axis_into[k] * 0.2 for k in range(3))
         plane = Plane(origin=start, z_dir=tuple(-a for a in m.axis_into))
@@ -379,7 +381,8 @@ def test_iskelet_ceplerinin_ve_vidalarinin_birbirine_girmez(s: Setup) -> None:
 def test_iskelet_kubbe_kova_ve_giris_kapagi_hacimlerine_girmez(s: Setup) -> None:
     reserves = reserved_volumes(s.params)
     assert set(reserves) == {"kubbe", "kova", "kova_cikis_yolu"}
-    occupants = s.new_items()
+    # Kubbe vidaları (#24) kubbe hacmine girer: kubbeye aittirler.
+    occupants = [i for i in s.new_items() if not i.name.startswith(f"{SCREW_PREFIX}kubbe_")]
     for name, volume in reserves.items():
         _assert_clear(volume, occupants, f"{name} hacmi")
     # Açık giriş kapağının süpürme hacmi.
