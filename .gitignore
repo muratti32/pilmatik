@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Araç önbellekleri
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# CAD çıktıları (STL/STEP): git'e girmez, `uv run python -m pilmatik_cad` ile üretilir
+build/
+*.stl
+*.step

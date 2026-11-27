@@ -1,0 +1,256 @@
+"""Tek parametre kaynağı: Pilmatik'in bütün baskı ölçüleri burada, adlandırılmış durur.
+
+Ölçülerin kaynağı `docs/proje-notlari.md` ("3D tasarım" bölümü) ve spec #18. Birimler mm ve
+derece. Bu modül build123d'ye bağlı değildir; parçalar, montaj ve testler ölçüleri buradan okur.
+
+Doğrulanmamış (⚠) ölçüler parametre olarak durur ve doğrulanınca burada güncellenir:
+- Zaxe X1 baskı hacmi (üçüncü taraf kaynak),
+- Camera Module 3 delik aralığı (PDF'ten okundu, kumpasla ölçülecek),
+- kova ölçüsü (kutu alınana dek varsayım),
+- 5" Touch Display 2 STEP'i (bulunamazsa datasheet ölçülerinden kutu modeli).
+
+Tolerans kuponu basılıp denenince seçilen paylar `Tolerances` alanlarına ve birleştirme yöntemi
+`Params.joining` alanına girilir; sonraki bütün parçalar Zaxe X1'e göre kalibre olur.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+class JoiningMethod(Enum):
+    """Parçaların birleştirme yöntemi (kuponla seçilir)."""
+
+    HEAT_SET = "heat-set"
+    NUT_TRAP = "somun yuvası"
+
+
+class Material(Enum):
+    PLA = "PLA"
+    PETG = "PETG"
+
+
+class ServoType(Enum):
+    MG90S = "MG90S"
+    MG996R = "MG996R"
+
+
+class ReturnMouthLightBlock(Enum):
+    """İade ağzının ışık kesme seçeneği; prototip seçer."""
+
+    BRUSH_SEAL = "fırça conta yuvası"
+    FELT_CURTAIN = "keçe perde yarığı"
+    OPEN_HOOD = "kapaksız siper"
+
+
+@dataclass(frozen=True)
+class Range:
+    """Kapalı aralık [low, high]."""
+
+    low: float
+    high: float
+
+    def contains(self, value: float) -> bool:
+        return self.low <= value <= self.high
+
+
+@dataclass(frozen=True)
+class Box3:
+    x: float
+    y: float
+    z: float
+
+
+@dataclass(frozen=True)
+class PrintBounds:
+    """Bir parçanın baskı yönünde sığması gereken hacim."""
+
+    # Zaxe X1 baskı hacmi (⚠ üçüncü taraf kaynak: 200×200×220).
+    printer_volume: Box3 = Box3(200.0, 200.0, 220.0)
+    # Her eksende pay; parça sınırı = yazıcı hacmi − pay = 190×190×210.
+    margin: float = 10.0
+
+    @property
+    def part_limit(self) -> Box3:
+        v = self.printer_volume
+        return Box3(v.x - self.margin, v.y - self.margin, v.z - self.margin)
+
+
+@dataclass(frozen=True)
+class Tolerances:
+    """Zaxe X1'e göre seçilen paylar (tolerans kuponundan). Kupon basılana dek varsayılan."""
+
+    # Vida geçiş deliği: delik çapı = nominal + pay.
+    hole_clearance: float = 0.2
+    # Geçme dili/yuvası: yuva genişliği = dil genişliği + pay.
+    fit_clearance: float = 0.2
+    # M3 heat-set deliği çapı.
+    heat_set_hole_diameter: float = 4.0
+    # M3 somun yuvası: anahtar ağzı = somun anahtar ağzı + pay.
+    nut_clearance: float = 0.2
+
+
+@dataclass(frozen=True)
+class Battery:
+    """Pil dış ölçüsü. Silindir piller için diameter/length; 9V için kutu."""
+
+    name: str
+    diameter: float | None = None
+    length: float | None = None
+    box: Box3 | None = None
+
+
+@dataclass(frozen=True)
+class Batteries:
+    aa: Battery = Battery("AA", diameter=14.5, length=50.5)
+    aaa: Battery = Battery("AAA", diameter=10.5, length=44.5)
+    c: Battery = Battery("C", diameter=26.2, length=50.0)
+    d: Battery = Battery("D", diameter=34.2, length=61.5)
+    nine_volt: Battery = Battery("9V", box=Box3(48.5, 26.5, 17.5))
+
+    def all(self) -> tuple[Battery, ...]:
+        return (self.aa, self.aaa, self.c, self.d, self.nine_volt)
+
+
+@dataclass(frozen=True)
+class Fasteners:
+    """Vida, somun ve heat-set nominal ölçüleri."""
+
+    m2: float = 2.0
+    m2_5: float = 2.5
+    m3: float = 3.0
+    # M3 somun: anahtar ağzı ve kalınlık (DIN 934).
+    m3_nut_across_flats: float = 5.5
+    m3_nut_thickness: float = 2.4
+    # M3 heat-set somun boyu (yaygın M3×5.7).
+    m3_heat_set_length: float = 5.7
+
+
+@dataclass(frozen=True)
+class CouponTrials:
+    """Tolerans kuponunda denenen değerler. Her biri kuponda kabartma etiketlidir."""
+
+    hole_clearances: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4)
+    fit_clearances: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4)
+    heat_set_hole_diameters: tuple[float, ...] = (3.8, 4.0, 4.2, 4.4)
+    nut_clearances: tuple[float, ...] = (0.0, 0.1, 0.2, 0.3, 0.4)
+    # Geçme dili kesiti (yuva genişliği = dil genişliği + pay).
+    tongue_width: float = 4.0
+    tongue_height: float = 8.0
+    tongue_length: float = 30.0
+    groove_depth: float = 5.0
+
+
+@dataclass(frozen=True)
+class Bucket:
+    """Hazne içindeki metal kova (⚠ kutu alınana dek varsayım)."""
+
+    diameter: float = 130.0
+    height: float = 180.0
+
+
+@dataclass(frozen=True)
+class EntrySlot:
+    """Yarık giriş ağzı."""
+
+    width: float = 38.0
+    height: float = 66.0
+
+
+@dataclass(frozen=True)
+class Rail:
+    """Eğimli ray. Değerleri prototip belirler."""
+
+    angle_deg: float = 45.0
+    angle_range: Range = Range(40.0, 45.0)
+    end_angle_deg: float = 30.0
+    end_angle_min_deg: float = 30.0
+
+
+@dataclass(frozen=True)
+class Tray:
+    """Üç konumlu devrilen tabla."""
+
+    length: float = 70.0
+    # Sığ V-beşik: her iki yüzün yatayla açısı (⚠ varsayım, prototip belirler).
+    v_cradle_angle_deg: float = 10.0
+    positions_deg: tuple[float, float, float] = (0.0, 45.0, -45.0)
+    wall_gap_min: float = 5.0
+    # IR1 ışını V-beşik dibinden bu kadar yukarıda.
+    ir1_beam_height: float = 5.0
+    servo: ServoType = ServoType.MG90S
+
+
+@dataclass(frozen=True)
+class Camera:
+    """Camera Module 3 (standart)."""
+
+    # Lens ile tabla tabanı arası.
+    lens_to_tray: float = 145.0
+    lens_to_tray_range: Range = Range(140.0, 150.0)
+    # Montaj delik aralığı (⚠ PDF'ten okundu, kumpasla ölçülecek).
+    hole_spacing_x: float = 21.0
+    hole_spacing_y: float = 12.5
+    hole_diameter: float = 2.2
+    cable_length: float = 300.0
+
+
+@dataclass(frozen=True)
+class Pi5:
+    hole_diameter: float = 2.7
+    hole_spacing_x: float = 58.0
+    hole_spacing_y: float = 49.0
+    # 40 pin kenarında IDC şerit kablo için boşluk.
+    gpio_edge_clearance: float = 20.0
+
+
+@dataclass(frozen=True)
+class Display:
+    """Touch Display 2, 5" (⚠ STEP doğrulanmadı; yoksa bu ölçülerden kutu modeli)."""
+
+    outer_width: float = 143.4
+    outer_height: float = 91.46
+    active_width: float = 110.4
+    active_height: float = 62.1
+    screw: float = 2.5
+    screw_count: int = 8
+
+
+@dataclass(frozen=True)
+class Power:
+    dc_jack_outer: float = 5.5
+    dc_jack_inner: float = 2.1
+
+
+@dataclass(frozen=True)
+class Texts:
+    """Panellerdeki kabartma/gömme yazılar."""
+
+    brand: str = "Pilmatik"
+    accepted: str = "AA · AAA · C · D · 9V"
+    warning: str = "Li-ion / şişmiş pil atmayın"
+
+
+@dataclass(frozen=True)
+class Params:
+    print_bounds: PrintBounds = field(default_factory=PrintBounds)
+    tolerances: Tolerances = field(default_factory=Tolerances)
+    joining: JoiningMethod = JoiningMethod.HEAT_SET
+    fasteners: Fasteners = field(default_factory=Fasteners)
+    coupon: CouponTrials = field(default_factory=CouponTrials)
+    batteries: Batteries = field(default_factory=Batteries)
+    bucket: Bucket = field(default_factory=Bucket)
+    entry_slot: EntrySlot = field(default_factory=EntrySlot)
+    rail: Rail = field(default_factory=Rail)
+    tray: Tray = field(default_factory=Tray)
+    camera: Camera = field(default_factory=Camera)
+    pi5: Pi5 = field(default_factory=Pi5)
+    display: Display = field(default_factory=Display)
+    power: Power = field(default_factory=Power)
+    return_mouth_light_block: ReturnMouthLightBlock = ReturnMouthLightBlock.BRUSH_SEAL
+    texts: Texts = field(default_factory=Texts)
+    total_height_max: float = 450.0
+
+
+DEFAULT = Params()
