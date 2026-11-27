@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pilmatik_cad.export import DEFAULT_OUTPUT_DIR, export_all
 from pilmatik_cad.params import DEFAULT
+from pilmatik_cad.references import display_model
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for path in result.files:
         print(f"{path}  ({path.stat().st_size / 1024:.0f} KB)")
+    print(f"ekran modeli: {display_model(DEFAULT.display).source.value}")
     print(f"{len(result.files)} dosya yazıldı: {output_dir}")
     return 0
 

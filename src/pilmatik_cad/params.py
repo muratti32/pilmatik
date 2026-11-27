@@ -45,6 +45,17 @@ class ServoType(Enum):
     MG996R = "MG996R"
 
 
+class DisplaySide(Enum):
+    """Ekranın yan kenarı: ön yüzden bakana göre sol (-X) ya da sağ (+X)."""
+
+    LEFT = "sol"
+    RIGHT = "sağ"
+
+    @property
+    def sign(self) -> float:
+        return -1.0 if self is DisplaySide.LEFT else 1.0
+
+
 class ReturnMouthLightBlock(Enum):
     """İade ağzının ışık kesme seçeneği; prototip seçer."""
 
@@ -136,6 +147,13 @@ class Fasteners:
     m2_head_diameter: float = 3.8
     m2_head_height: float = 2.0
     m2_screw_lengths: tuple[float, ...] = (4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0)
+    # M2.5 somun (DIN 934) ve silindir başlı vida (DIN 912): ekran kartı M2.5 vida + somunla
+    # çerçeveye bağlanır (ekran çerçevesi).
+    m2_5_nut_across_flats: float = 5.0
+    m2_5_nut_thickness: float = 2.0
+    m2_5_head_diameter: float = 4.5
+    m2_5_head_height: float = 2.5
+    m2_5_screw_lengths: tuple[float, ...] = (6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0)
     # M3 somun: anahtar ağzı ve kalınlık (DIN 934).
     m3_nut_across_flats: float = 5.5
     m3_nut_thickness: float = 2.4
@@ -645,7 +663,15 @@ class Pi5:
 
 @dataclass(frozen=True)
 class Display:
-    """Touch Display 2, 5" (⚠ STEP doğrulanmadı; yoksa bu ölçülerden kutu modeli)."""
+    """Touch Display 2, 5", yatay (1280×720; dönüş yazılımda).
+
+    Resmi STEP bulunamadı / doğrulanmadı (⚠): `step_path`'te dosya yoksa datasheet ölçülerinden
+    kutu vekil model kullanılır (dış 91.46×143.4, aktif alan 62.1×110.4). Aşağıdaki ⚠ ölçüler
+    datasheet'te yok; gerçek ekran gelince kumpasla ölçülüp güncellenir.
+
+    Ekran yerel koordinatı: orijin ekranın ön yüzünün merkezi; X genişlik, Z yükseklik, Y
+    ekranın içine (arkaya) doğru; ön yüz y=0, arka yüz y=`thickness`.
+    """
 
     outer_width: float = 143.4
     outer_height: float = 91.46
@@ -653,6 +679,85 @@ class Display:
     active_height: float = 62.1
     screw: float = 2.5
     screw_count: int = 8
+    # ⚠ Toplam kalınlık (ön yüzden arka yüze, konnektörler hariç).
+    thickness: float = 8.0
+    # ⚠ Aktif alanın ekran merkezinden kayması (X, Z).
+    active_offset_x: float = 0.0
+    active_offset_z: float = 0.0
+    # ⚠ 8 M2.5 vida deliği (kartın içinden geçen Ø2.7): dış kenardan içeri payı. Delikler dört
+    # köşede, uzun kenar ortalarında ve kısa kenar ortalarındadır.
+    hole_diameter: float = 2.7
+    hole_inset: float = 4.0
+    # İsteğe bağlı resmi STEP: depo köküne göre (gitignore'lu `vendor/`) ya da mutlak yol.
+    # Ön yüz -Y'ye bakar, genişlik X, yükseklik Z olmalı; ölçüsü bu `outer_*`'dan
+    # `step_size_tolerance` kadardan fazla sapıyorsa hata verilir.
+    step_path: str = "vendor/touch-display-2-5inch.step"
+    step_size_tolerance: float = 1.0
+    # ⚠ Konnektörler arka yüzde, bu yan kenardadır; kenardan içeri payı, merkezden dikey
+    # kaçıklığı (Z) ve gövdesi (genişlik Z, kenara dik derinlik, arka yüzden yükseklik).
+    connector_side: DisplaySide = DisplaySide.RIGHT
+    dsi_z: float = 20.0
+    dsi_edge_inset: float = 1.0
+    dsi_connector_width: float = 17.5
+    dsi_connector_depth: float = 5.0
+    dsi_connector_height: float = 2.5
+    # DSI şerit kablonun (15 pin) genişliği.
+    dsi_ribbon_width: float = 16.0
+    # ⚠ 5 V / GND besleme konnektörü (klemens kartına gider).
+    power_z: float = -20.0
+    power_edge_inset: float = 1.0
+    power_connector_width: float = 8.0
+    power_connector_depth: float = 6.0
+    power_connector_height: float = 5.0
+
+
+@dataclass(frozen=True)
+class DisplayFrame:
+    """Ekran çerçevesi (tek parça): ön tarafta pencereli ön yüz plakası (ekranın ön yüzünü tutar),
+    çevresinde yan duvarlar, yan kenarlarda ön panele bağlanan M3 kulaklar.
+
+    Ekran arkadan yuvaya konur; 8 M2.5 vida ekranın deliklerinden geçip ön yüz plakasındaki somun
+    yuvalarına sıkılır. Yerleşim (modül koordinatı): çerçevenin ön yüzü `front_y`'de (ön panelin
+    arka yüzü, iskeletin ön yüzüyle aynı düzlem); alt kenarı giriş kapağı plakasının üstünde
+    `gap_above_entry` boşlukla durur. Gerçek ön panel (#28) gelince bu iki değer panelin yerine
+    göre güncellenir.
+    """
+
+    wall: float = 3.0
+    # Ön yüz plakasının kalınlığı: somun yuvası + vida ucu rahatlığı + et sığmalıdır.
+    bezel_thickness: float = 6.0
+    # Duvarın ekranın arka yüzünden bu kadar yukarı uzaması (sertlik).
+    rim_above_rear: float = 3.0
+    # Pencere, aktif alandan her kenarda bu kadar geniş.
+    window_margin: float = 1.5
+    # Vida ucunun somunun altına taşan kısmı için delik payı; delik tabanında kalan en az et.
+    screw_relief_extra: float = 0.5
+    relief_skin: float = 1.0
+    # Ön panele bağlanma kulakları (her yanda): genişlik (duvar dışına), yükseklik, ekran
+    # merkezinden dikey yerleri, heat-set cebinin dibinde kalan et.
+    mount_ear_width: float = 12.0
+    mount_ear_height: float = 12.0
+    mount_z: tuple[float, ...] = (-28.0, 28.0)
+    mount_skin: float = 1.5
+    # Konnektör yan duvarındaki kablo geçidi: kablonun iki yanında pay, ekranın arka yüzünün
+    # altına inen taban, kablonun duvarın dışında yayına başlamadan önce düz gittiği mesafe.
+    relief_margin: float = 1.5
+    relief_below_rear: float = 1.0
+    cable_exit_gap: float = 2.0
+    # DSI kablosu: en küçük bükülme yarıçapı (keskin katlanma yok), kullanılan yarıçap, şerit +
+    # kablo yolu kalınlığı, çıkış yayından sonra serbest uç (Pi tarafı #26 buna bağlanır).
+    dsi_min_bend_radius: float = 5.0
+    dsi_bend_radius: float = 8.0
+    dsi_corridor_thickness: float = 1.6
+    dsi_exit_length: float = 20.0
+    # 5 V / GND besleme kablosu (2 telli), klemens kartına (#26) gider.
+    power_min_bend_radius: float = 6.0
+    power_bend_radius: float = 10.0
+    power_corridor_thickness: float = 3.0
+    power_exit_length: float = 20.0
+    # Yerleşim.
+    front_y: float = 0.0
+    gap_above_entry: float = 5.0
 
 
 @dataclass(frozen=True)
@@ -694,6 +799,7 @@ class Params:
     dome: Dome = field(default_factory=Dome)
     pi5: Pi5 = field(default_factory=Pi5)
     display: Display = field(default_factory=Display)
+    display_frame: DisplayFrame = field(default_factory=DisplayFrame)
     power: Power = field(default_factory=Power)
     return_mouth_light_block: ReturnMouthLightBlock = ReturnMouthLightBlock.BRUSH_SEAL
     texts: Texts = field(default_factory=Texts)

@@ -16,6 +16,11 @@ from build123d import Part
 from pilmatik_cad.params import Finish, Material, Params
 from pilmatik_cad.parts.chute import chute, chute_assembled
 from pilmatik_cad.parts.coupon import tolerance_coupon, tolerance_coupon_tongue
+from pilmatik_cad.parts.display_frame import (
+    DISPLAY_FRAME_PART,
+    display_frame,
+    display_frame_assembled,
+)
 from pilmatik_cad.parts.dome import (
     DIFFUSER_PART,
     DOME_PART,
@@ -97,6 +102,8 @@ PARTS: tuple[PartSpec, ...] = (
     PartSpec("oluk", chute, build_assembled=chute_assembled),
     PartSpec("iade_kanali", return_channel, build_assembled=return_channel_assembled),
     PartSpec("iade_kanali_tavani", return_lid, build_assembled=return_lid_assembled),
+    # Ekran çerçevesi: görünen yüzü ön panelin arkasında kalır, rengi serbest.
+    PartSpec(DISPLAY_FRAME_PART, display_frame, build_assembled=display_frame_assembled),
     *_SKELETON_FRAMES,
     # Kiriş ve ek levhası montajda iki yerde (ön/arka, sol/sağ) aynı parçadır.
     PartSpec(BEAM_PART, beam_part, count=2),

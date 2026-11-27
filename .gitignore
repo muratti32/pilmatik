@@ -13,3 +13,6 @@ __pycache__/
 build/
 *.stl
 *.step
+
+# Resmi referans modeller (ör. 5" Touch Display 2 STEP'i): ağdan indirilir, git'e girmez
+vendor/

@@ -18,7 +18,7 @@ DEFAULT_OUTPUT_DIR = Path("build/cad")
 STL_TOLERANCE = 0.01
 STL_ANGULAR_TOLERANCE = 0.2
 # Baskı ve montaj listesi yazılan montajlar (`liste_<ad>.csv`, `liste_<ad>.md`).
-BOM_ASSEMBLIES = ("mekanizma_duzenegi",)
+BOM_ASSEMBLIES = ("mekanizma_duzenegi", "ekran_cercevesi")
 
 
 @dataclass(frozen=True)

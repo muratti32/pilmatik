@@ -36,6 +36,16 @@ from pilmatik_cad.params import Params, ReturnMouthLightBlock
 from pilmatik_cad.parts import build_assembled_part, build_part
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
+from pilmatik_cad.parts.display_frame import (
+    DISPLAY_FRAME_PART,
+    DISPLAY_ITEM,
+    M2_5_NUT_LABEL,
+    POWER_CABLE_ITEM,
+    FrameLayout,
+    m2_5_nut_reference,
+    m2_5_screw_label,
+    m2_5_screw_reference,
+)
 from pilmatik_cad.parts.dome import (
     DIFFUSER_PART,
     DOME_PART,
@@ -66,6 +76,7 @@ from pilmatik_cad.parts.skeleton import (
 from pilmatik_cad.parts.tray import TrayLayout
 from pilmatik_cad.references import (
     camera_proxy,
+    display_model,
     foam_pad_proxy,
     ir_led_proxy,
     servo_horn_proxy,
@@ -507,11 +518,63 @@ def mechanism_frame_assembly(params: Params) -> Assembly:
     )
 
 
+def display_frame_items(params: Params) -> tuple[Placed, ...]:
+    """Ekran çerçevesi (#27): çerçeve, ekran (STEP ya da kutu vekil), 8 M2.5 vida + somun, ön
+    panele bağlanan M3 cepleri, DSI ve besleme kablosu yolları.
+
+    Çerçeve ön yüzde, giriş ağzının üstünde durur (`DisplayFrame.front_y`, `gap_above_entry`);
+    modül koordinatındadır, mekanizma düzeneğiyle aynı koordinatta olduğundan onunla birlikte
+    gösterilebilir.
+    """
+    lay = FrameLayout(params)
+    d = params.display
+    screen = display_model(d).shape.moved(Location((0.0, lay.back_y, lay.center_z)))
+    items = [
+        Placed(DISPLAY_FRAME_PART, build_assembled_part(DISPLAY_FRAME_PART, params), printed=True),
+        Placed("ekran", screen, printed=False, hardware=Hardware(DISPLAY_ITEM)),
+    ]
+    for k, (x, z) in enumerate(lay.holes, start=1):
+        items.append(
+            Placed(
+                f"m2_5_vida_ekran_{k}",
+                m2_5_screw_reference(params, lay, x, z),
+                printed=False,
+                hardware=Hardware(m2_5_screw_label(lay), DISPLAY_FRAME_PART),
+            )
+        )
+        items.append(
+            Placed(
+                f"m2_5_somun_ekran_{k}",
+                m2_5_nut_reference(params, lay, k, x, z),
+                printed=False,
+                hardware=Hardware(M2_5_NUT_LABEL, DISPLAY_FRAME_PART),
+            )
+        )
+    items += [pocket_item(params, f, DISPLAY_FRAME_PART) for f in lay.mount_fastenings]
+    # DSI kablosu ekranla gelir; besleme kablosu ayrıca alınır.
+    items += [
+        Placed("dsi_kablosu", lay.dsi_corridor(), printed=False, hardware=Hardware(None)),
+        Placed(
+            "ekran_besleme_kablosu",
+            lay.power_corridor(),
+            printed=False,
+            hardware=Hardware(POWER_CABLE_ITEM),
+        ),
+    ]
+    return tuple(items)
+
+
+def display_frame_assembly(params: Params) -> Assembly:
+    """Ekran çerçevesi ve ekran, ön yüzde (modül koordinatı)."""
+    return Assembly("ekran_cercevesi", display_frame_items(params))
+
+
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tolerans_kuponu": tolerance_coupon_assembly,
     "giris_agzi_ray": entry_rail_assembly,
     "tabla_ray": mechanism_assembly,
     "mekanizma_duzenegi": mechanism_frame_assembly,
+    "ekran_cercevesi": display_frame_assembly,
 }
 
 
