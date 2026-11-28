@@ -5,15 +5,18 @@ Bu oturum gözetimsiz çalışıyor ve kullanım limiti dolunca kesilebilir; cro
 ## 0. Kaldığın yerden devam et (her başlangıçta)
 
 1. Bitti işareti `~/.local/state/pilmatik-run/DONE` varsa hiçbir şey yapma, çık.
-2. Dal: `feature/pilmatik-v1` (yazılım işleri #2–#14 bu dalda zaten commit'li). Bu dala geç; başka dal açma.
-3. Çalışma ağacında izlenen dosyalarda değişiklik varsa bu yarım kalmış bir iştir: `git stash push -m "yarim-kalan-$(date +%F-%H%M)"` ile kenara al (silme) ve o işi baştan yap. İzlenmeyen dosyalara dokunma (`-u` kullanma).
+2. Durum (2026-11-28 itibarıyla):
+   - **Yazılım bitti:** #2–#14, `main`'e merge edildi ve kapatıldı. Dokunma.
+   - **3D işleri** `feat/3d-kasa` dalında yürüyor. Dal, `/Volumes/ssd/upwork/pilmatik-wt/3d` worktree'sine açık. 3D işini yalnızca o dizinde yap.
+   - `wip/26-elektronik-tablasi` dalında #26'nın yarım işi var (commit `19f08b3`). #26'ya sıra gelince o commit'ten devam et (`feat/3d-kasa`'ya cherry-pick et ve kararı uygula), baştan yazma.
+   - **Video ve talimat sayfası** `feat/demo` dalında yapılır: dal `main`'den açılır ve içine `feat/3d-kasa` merge edilir (bölüm 4).
+3. Çalışacağın worktree'de izlenen dosyalarda değişiklik varsa bu yarım kalmış bir iştir: `git stash push -m "yarim-kalan-$(date +%F-%H%M)"` ile kenara al (silme) ve o işi baştan yap. İzlenmeyen dosyalara dokunma (`-u` kullanma). Ana worktree'de (`/Volumes/ssd/upwork/pilmatik`, `main`) hiçbir şeyi stash'leme.
 4. Durumu git ve GitHub'dan çıkar, kendi hafızana güvenme. Bir iş şu durumlardan birindeyse **tamam** sayılır:
-   - `git log feature/pilmatik-v1` içinde mesajı `(#<n>)` ile biten bir `feat:` commit'i var,
+   - ilgili dalda mesajı `(#<n>)` ya da `(Refs #<n>)` ile biten bir `feat:` commit'i var,
    - issue kapalı,
    - 3D işinde issue'da "Modeli tamamlandı, baskı bekleniyor" yorumu var.
-   - Atlanmış = `needs-info` etiketi var.
+   - Atlanmış = `needs-info` etiketi var. Etiket kaldırılmışsa ve issue'da Yapımcı'nın karar yorumu varsa işi o karara göre yap.
    - Sıradaki iş = aşağıdaki sırada tamam ya da atlanmış olmayan ilk iş.
-   - Yazılım işlerinin issue'larını kapatma; başka bir akış (review/merge) onları yönetiyor.
 
 ## 1. Önce oku (bir kez; her subagent'a da okut)
 
@@ -23,10 +26,9 @@ Bu oturum gözetimsiz çalışıyor ve kullanım limiti dolunca kesilebilir; cro
 - `docs/proje-notlari.md`
 - Spec'ler: yazılım #1, 3D #18 (`gh issue view <n> --comments`)
 
-## 2. Sıra (tek dal: `feature/pilmatik-v1`)
+## 2. Sıra
 
-1. Yazılım: #2 → #3 → #5 → #4 → #6 → #7 → #8 → #9 → #10 → #11 → #12 → #13 → #14 (hepsi commit'li olmalı; eksik varsa onu yap). #15, #16 ve #17 `ready-for-human`: dokunma.
-2. 3D: #19 → #20 → #21 → #22 → #23 → #24 → #25 → #26 → #27 → #28 → #29 → #30 → #31.
+1. 3D (`feat/3d-kasa`, worktree `/Volumes/ssd/upwork/pilmatik-wt/3d`): #19 → #20 → #21 → #22 → #23 → #24 → #25 → #26 → #27 → #28 → #29 → #30 → #31. #15, #16 ve #17 `ready-for-human`: dokunma.
 3. Demo videosu (bölüm 4).
 4. Talimat sayfası (bölüm 5).
 
@@ -48,13 +50,14 @@ Bir işe başlamadan önce "Blocked by" listesindeki her işin tamam olduğunu (
 5. Kontrollerden biri kırmızıysa aynı subagent'a en fazla 2 kez düzelttir. Hâlâ kırmızıysa: değişikliği `git stash push -m "basarisiz-#<n>"` ile kenara al (yeni dosyalar varsa önce `git add` et), hatayı issue'ya yorum olarak yaz, `needs-info` ekle, devam et.
 6. Kontroller yeşilse commit et. Mesaj örneği: `feat: <iş başlığı> (Refs #<n>)`.
 7. Issue'yu güncelle:
-   - **Yazılım (yalnızca bu oturumda yaptığın eksik işler):** yorum yaz (ne yapıldı, eklenen testler, kontrol çıktısı, commit hash'i). Issue'yu kapatma.
    - **3D:** Kapatma. Yorum yaz: "Modeli tamamlandı, baskı bekleniyor". Yoruma üretilen parçaları, geometrik testleri, kontrol çıktısını, commit hash'ini ve "STL/STEP üretmek için: <komut>" satırını ekle. "Baskıda denendi" maddesi hariç kabul şartlarını işaretle; o madde Yapımcı'nındır.
    - #19 kuponu basılmadığı için 3D parçalar varsayılan tolerans parametreleriyle üretilir. Bunu her 3D yorumuna not olarak yaz: kupon sonucu gelince parçalar yeniden üretilecek.
 
 ## 4. Demo videosu
 
-Bütün işler bittikten (ya da atlandıktan) sonra çalışan sistemin videosunu hazırla.
+Bütün 3D işleri bittikten (ya da atlandıktan) sonra çalışan sistemin videosunu hazırla.
+
+- **Dal:** Ana repoda (`/Volumes/ssd/upwork/pilmatik`) branch değiştirme. Bunun yerine `git worktree add /Volumes/ssd/upwork/pilmatik-wt/demo -b feat/demo main` ile ayrı bir worktree aç; dal ve worktree zaten varsa onları kullan. `feat/3d-kasa`'yı içine merge et. Çakışma olursa (örneğin `pyproject.toml`) iki tarafın bağımlılıklarını da koru, sonra kontrolleri çalıştır. Video ve talimat sayfası bu worktree'de üretilir ve commit edilir.
 
 - **Çıktı:** `docs/video/pilmatik-demo.mp4`; H.264, 1280×720, 2–4 dakika. Her sahnede ekranın altında kısa Türkçe açıklama yazısı olsun. Ses gerekmez.
 - **Yazılım bölümü:**
