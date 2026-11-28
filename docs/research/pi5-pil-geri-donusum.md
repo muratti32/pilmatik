@@ -57,10 +57,12 @@ picam2.configure(config)
 picam2.start()
 
 # Sabit kasa içi: odağı ve pozlamayı sabitle → her kare tutarlı olsun (sınıflandırmayı kolaylaştırır)
-picam2.set_controls({"AfMode": controls.AfModeEnum.Manual, "LensPosition": 8.0})  # dioptri = 1/metre → ~12.5 cm (Camera Module 3)
+picam2.set_controls(
+    {"AfMode": controls.AfModeEnum.Manual, "LensPosition": 8.0}
+)  # dioptri = 1/metre → ~12.5 cm (Camera Module 3)
 picam2.set_controls({"ExposureTime": 10000, "AnalogueGain": 1.0})
 
-frame = picam2.capture_array("main")   # numpy dizisi → modele verilir
+frame = picam2.capture_array("main")  # numpy dizisi → modele verilir
 ```
 
 - `LensPosition` birimi dioptridir (1/metre), 0 = sonsuz [S4]. `ExposureTime`/`AnalogueGain` elle ayarlanabilir [S4].
