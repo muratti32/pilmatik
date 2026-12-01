@@ -39,8 +39,9 @@ from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
 from pilmatik_cad.parts.display_frame import (
     DISPLAY_FRAME_PART,
     DISPLAY_ITEM,
+    HDMI_CABLE_ITEM,
     M2_5_NUT_LABEL,
-    POWER_CABLE_ITEM,
+    TOUCH_CABLE_ITEM,
     FrameLayout,
     m2_5_nut_reference,
     m2_5_screw_label,
@@ -519,8 +520,8 @@ def mechanism_frame_assembly(params: Params) -> Assembly:
 
 
 def display_frame_items(params: Params) -> tuple[Placed, ...]:
-    """Ekran çerçevesi (#27): çerçeve, ekran (STEP ya da kutu vekil), 8 M2.5 vida + somun, ön
-    panele bağlanan M3 cepleri, DSI ve besleme kablosu yolları.
+    """Ekran çerçevesi (#27): çerçeve, ekran (STEP ya da kutu vekil), 4 M2.5 vida + somun, ön
+    panele bağlanan M3 cepleri, HDMI fişi ve kablosu, dokunmatik / besleme jumper demeti.
 
     Çerçeve ön yüzde, giriş ağzının üstünde durur (`DisplayFrame.front_y`, `gap_above_entry`);
     modül koordinatındadır, mekanizma düzeneğiyle aynı koordinatta olduğundan onunla birlikte
@@ -528,7 +529,7 @@ def display_frame_items(params: Params) -> tuple[Placed, ...]:
     """
     lay = FrameLayout(params)
     d = params.display
-    screen = display_model(d).shape.moved(Location((0.0, lay.back_y, lay.center_z)))
+    screen = display_model(d).shape.moved(Location((0.0, lay.screen_front_y, lay.center_z)))
     items = [
         Placed(DISPLAY_FRAME_PART, build_assembled_part(DISPLAY_FRAME_PART, params), printed=True),
         Placed("ekran", screen, printed=False, hardware=Hardware(DISPLAY_ITEM)),
@@ -551,14 +552,13 @@ def display_frame_items(params: Params) -> tuple[Placed, ...]:
             )
         )
     items += [pocket_item(params, f, DISPLAY_FRAME_PART) for f in lay.mount_fastenings]
-    # DSI kablosu ekranla gelir; besleme kablosu ayrıca alınır.
     items += [
-        Placed("dsi_kablosu", lay.dsi_corridor(), printed=False, hardware=Hardware(None)),
+        Placed("hdmi_kablosu", lay.hdmi_cable(), printed=False, hardware=Hardware(HDMI_CABLE_ITEM)),
         Placed(
-            "ekran_besleme_kablosu",
-            lay.power_corridor(),
+            "dokunmatik_kablosu",
+            lay.touch_bundle(),
             printed=False,
-            hardware=Hardware(POWER_CABLE_ITEM),
+            hardware=Hardware(TOUCH_CABLE_ITEM),
         ),
     ]
     return tuple(items)

@@ -127,14 +127,14 @@ def camera_proxy(cam: Camera) -> Part:
     return as_part(board.fuse(lens, conn))
 
 
-# --- Touch Display 2 (5") ------------------------------------------------------------------------
+# --- Waveshare 5inch HDMI LCD -------------------------------------------------------------------
 
 
 class DisplaySource(Enum):
     """Montaja giren ekran modelinin kaynağı."""
 
     PROXY = "kutu vekil model"
-    STEP = "resmi STEP"
+    STEP = "Waveshare STEP"
 
 
 @dataclass(frozen=True)
@@ -144,96 +144,89 @@ class DisplayModel:
 
 
 def display_hole_offsets(display: Display) -> tuple[tuple[float, float], ...]:
-    """8 M2.5 vida deliğinin (x, z) yeri, ekran merkezine göre: dört köşe, iki uzun kenar ortası,
-    iki kısa kenar ortası."""
-    hx = display.outer_width / 2 - display.hole_inset
-    hz = display.outer_height / 2 - display.hole_inset
-    corners = tuple((sx * hx, sz * hz) for sx in (-1.0, 1.0) for sz in (-1.0, 1.0))
-    long_mid = tuple((0.0, sz * hz) for sz in (-1.0, 1.0))
-    short_mid = tuple((sx * hx, 0.0) for sx in (-1.0, 1.0))
-    return (*corners, *long_mid, *short_mid)
+    """4 köşe deliğinin (x, z) yeri, ekran merkezine göre."""
+    hx, hz = display.hole_spacing_x / 2, display.hole_spacing_z / 2
+    return tuple((sx * hx, sz * hz) for sx in (-1.0, 1.0) for sz in (-1.0, 1.0))
 
 
-def display_connector_box(
-    display: Display, z: float, width: float, depth: float, height: float, edge_inset: float
-) -> tuple[float, float, float, float, float, float]:
-    """Arka yüzdeki konnektör kutusu (x0, x1, y0, y1, z0, z1), ekran yerel koordinatında."""
-    sign = display.connector_side.sign
-    outer = sign * (display.outer_width / 2 - edge_inset)
-    inner = sign * (display.outer_width / 2 - edge_inset - depth)
-    return (
-        min(inner, outer),
-        max(inner, outer),
-        display.thickness,
-        display.thickness + height,
-        z - width / 2,
-        z + width / 2,
-    )
+def display_rear_boxes(
+    display: Display,
+) -> dict[str, tuple[float, float, float, float, float, float]]:
+    """Kartın arka yüzündeki öğeler (x0, x1, y0, y1, z0, z1), ekran yerel koordinatında."""
+    rear = display.thickness
+    return {
+        "hdmi": (
+            display.hdmi_x0,
+            display.hdmi_x1,
+            rear,
+            rear + display.hdmi_height,
+            display.hdmi_z0,
+            display.hdmi_z1,
+        ),
+        "header": (
+            display.header_x0,
+            display.header_x1,
+            rear,
+            rear + display.header_height,
+            display.header_z0,
+            display.header_z1,
+        ),
+        "side": (
+            display.side_x0,
+            display.side_x1,
+            rear,
+            rear + display.side_height,
+            display.side_z0,
+            display.side_z1,
+        ),
+    }
 
 
 def display_proxy(display: Display) -> Part:
-    """Kutu vekil model: dış ölçülü kutu, 8 vida deliği, arka yüzde DSI ve besleme konnektörü."""
-    body = _box(
-        -display.outer_width / 2,
-        display.outer_width / 2,
-        0.0,
-        display.thickness,
-        -display.outer_height / 2,
-        display.outer_height / 2,
-    )
+    """Kutu vekil model: ön katman (cam ölçüsünde), 4 delikli kart, arka yüzde HDMI soketi, 26 pin
+    başlık ve yan konnektörler."""
+    gw, gh = display.glass_width / 2, display.glass_height / 2
+    bw, bh = display.board_width / 2, display.board_height / 2
+    stack = _box(-gw, gw, 0.0, display.front_stack, -gh, gh)
+    board = _box(-bw, bw, display.front_stack, display.thickness, -bh, bh)
     for x, z in display_hole_offsets(display):
-        body = as_part(
-            body.cut(
+        board = as_part(
+            board.cut(
                 cylinder(
-                    (x, -1.0, z), (0.0, 1.0, 0.0), display.hole_diameter / 2, display.thickness + 2
+                    (x, display.front_stack - 1.0, z),
+                    (0.0, 1.0, 0.0),
+                    display.hole_diameter / 2,
+                    display.board_thickness + 2.0,
                 )
             )
         )
-    dsi = _box(
-        *display_connector_box(
-            display,
-            display.dsi_z,
-            display.dsi_connector_width,
-            display.dsi_connector_depth,
-            display.dsi_connector_height,
-            display.dsi_edge_inset,
-        )
-    )
-    power = _box(
-        *display_connector_box(
-            display,
-            display.power_z,
-            display.power_connector_width,
-            display.power_connector_depth,
-            display.power_connector_height,
-            display.power_edge_inset,
-        )
-    )
-    return as_part(body.fuse(dsi, power))
+    rear = [_box(*b) for b in display_rear_boxes(display).values()]
+    return as_part(stack.fuse(board, *rear))
 
 
 def load_display_step(display: Display, path: Path) -> Part:
-    """Resmi STEP'i ekran yerel koordinatına yerleştirir (X ve Z'de ortalı, ön yüz y=0).
+    """Waveshare STEP'ini ekran yerel koordinatına yerleştirir: camın ön yüzünün merkezi orijine,
+    ön yüz -Y'ye, üst kenar +Z'ye.
 
-    Ölçüsü `outer_*`'dan `step_size_tolerance`'tan fazla saparsa `ValueError`: yanlış yönde ya da
-    yanlış ekranın dosyası sessizce montaja girmez. Kalınlık denetlenmez (konnektörler dahil
-    olabilir); `Display.thickness` elle güncellenir.
+    Ölçüsü kart ölçüsünden `step_size_tolerance`'tan fazla saparsa `ValueError`: yanlış yönde ya da
+    yanlış ekranın dosyası sessizce montaja girmez.
     """
     shape = import_step(path)
-    box = shape.bounding_box()
+    cx, cy, cz = display.step_front_center
+    placed = Rot(X=90) * shape.moved(Location((-cx, -cy, -cz)))
+    box = placed.bounding_box()
     tol = display.step_size_tolerance
-    if abs(box.size.X - display.outer_width) > tol or abs(box.size.Z - display.outer_height) > tol:
+    if abs(box.size.X - display.board_width) > tol or abs(box.size.Z - display.board_height) > tol:
         raise ValueError(
             f"{path}: STEP ölçüsü {box.size.X:.1f}×{box.size.Z:.1f} mm (X×Z), beklenen "
-            f"{display.outer_width}×{display.outer_height} mm; ön yüz -Y'ye bakacak biçimde "
-            "yatay hazırlanmalı"
+            f"{display.board_width}×{display.board_height} mm; ön yüz +Z'ye, üst kenar +Y'ye "
+            "bakmalı"
         )
-    center = box.center()
-    return as_part(shape.moved(Location((-center.X, -box.min.Y, -center.Z))))
+    return as_part(placed)
 
 
 def display_model(display: Display, root: Path = REPO_ROOT) -> DisplayModel:
-    """Ekran modeli: `Display.step_path`'te dosya varsa resmi STEP, yoksa kutu vekil."""
+    """Ekran modeli: `Display.step_path`'te dosya varsa Waveshare STEP'i, yoksa kutu vekil."""
     path = Path(display.step_path)
     if not path.is_absolute():
         path = root / path

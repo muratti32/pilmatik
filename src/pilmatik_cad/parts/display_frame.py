@@ -1,10 +1,9 @@
-"""Ekran çerçevesi (#27): Touch Display 2 5"'i yatay tutan tek parça; DSI kablosu yan kenardan
-keskin katlanmadan döner.
+"""Ekran çerçevesi (#27): Waveshare 5inch HDMI LCD'yi (800×480, rezistif dokunmatik) yatay
+tutan tek parça.
 
-Ekran modeli: resmi 5" STEP'i bulunamadı / doğrulanmadı (⚠), bu yüzden datasheet ölçülerinden
-**kutu vekil model kullanıldı** (dış 91.46×143.4, aktif alan 62.1×110.4; kalınlık, aktif alan
-ofseti, 8 M2.5 delik yeri ve konnektör yerleri ⚠ parametre: `Display`). `Display.step_path`'te
-(gitignore'lu `vendor/`) dosya bulunursa vekilin yerine o STEP girer (`references.display_model`).
+Ekran modeli: ölçüler Waveshare'in 3D modelinden (`Display`). `Display.step_path`'te
+(gitignore'lu `vendor/`) STEP bulunursa montaja o girer, yoksa aynı ölçülerden kutu vekil
+(`references.display_model`).
 
 Koordinat: modül koordinatı (orijin ağız tabanının ön yüzdeki orta noktası; X genişlik, Y içeri,
 Z yukarı). Çerçeve giriş ağzının üstünde, ön yüzde durur (`DisplayFrame.front_y`,
@@ -12,30 +11,31 @@ Z yukarı). Çerçeve giriş ağzının üstünde, ön yüzde durur (`DisplayFra
 ağzı yanaklarının altında biter ve ekranın bulunduğu yüksekliğe ulaşmaz.
 
 Yapı (montaj yönü; ön yüz y küçük):
-- Ön yüz plakası (`bezel_thickness`): ekranın ön yüzünü tutar, aktif alanı `window_margin` payla
-  tam açar. Plakanın arka yüzünde 8 altıgen M2.5 somun yuvası vardır (vida deliklerinin
-  önünde); vida ekranın deliğinden geçip somuna sıkışır, ekranı plakaya çeker. Somun yuvasının
-  altında vida ucu için kör rahatlık deliği; ön yüz kapalıdır (görünen yüz temiz).
-- Yan duvarlar: ekranı çevreler (`Tolerances.fit_clearance` payıyla), ekranın arka yüzünün
-  `rim_above_rear` üstüne uzar.
-- Kablo geçitleri: konnektör yanındaki duvarda DSI ve besleme kablosu için ekranın arka yüzünün
-  `relief_below_rear` altına inen çentikler. DSI kablosu konnektörden ekranın yan kenarına doğru
-  düz gider, duvarın dışında `dsi_bend_radius` yarıçaplı çeyrek yayla arkaya (+Y, kasanın içine)
-  döner (`FrameLayout.dsi_path`); çıkış noktası `FrameLayout.dsi_exit` arayüzdür, öbür ucu Pi'dir
-  (#26). 5 V / GND besleme kablosu aynı biçimde çıkar, klemens kartına (#26) gider
-  (`power_exit`).
+- Ön yüz plakası (`bezel_thickness`): aktif alanı `window_margin` payla açar; pencere görüş
+  alanını (V.A) da tam açık bırakır. Plaka ekranın ön yüzüne `touch_relief` kadar uzak durur:
+  rezistif filme bastırmaz.
+- Köşe blokları: kartın cam dışında kalan üst/alt şeritlerine, dört deliğin altına oturur ve
+  kartı plakadan `touch_relief + front_stack` geride tutar. Her bloğun üstünde (kartın ön yüzüne
+  bakan) altıgen M2.5 somun yuvası, altında vida ucu için kör delik. Vida kartın arkasından
+  deliğe girip somuna sıkışır.
+- Yan duvarlar: kartı çevreler (`Tolerances.fit_clearance` payıyla), kartın arka yüzünün
+  `rim_above_rear` üstüne uzar. Üst duvarda HDMI fişi, sağ duvarda micro USB / arka ışık
+  anahtarı çentiği (anahtar montajdan sonra da çevrilebilir).
+- Kablolar: HDMI soketinin ağzı üst kenara bakar; 90° açılı fişin başı soketten yukarı çıkıp
+  kabloyu arkaya (+Y) verir (`FrameLayout.hdmi_exit`, öbür ucu Pi'nin micro HDMI'sı, #26).
+  26 pin başlığa takılan 8 telli jumper demeti başlıktan düz arkaya gider
+  (`FrameLayout.touch_exit`, klemens kartına, #26).
 - Ön panele bağlanma: her yan duvarın dışında kulaklar; her kulakta çerçevenin ön yüzünden
   (ön panelin arka yüzü) giren M3 heat-set / somun yuvası (`mount_points`, adlar
   `ekran_on_panel_{sol,sag}_{n}`); karşı vida ön panelden gelir (#28).
 
 Baskı yönü ve desteksiz baskı: ön yüz tablada, arka yüz yukarıda (`print_pose`). Plaka tablada
-düz başlar; duvarlar, kulaklar ve bütün yuvalar (altıgen somun yuvaları, M3 cepleri, kablo
-çentikleri, pencere) yukarı doğru açıktır, hiçbir yüz aşağı bakmaz. İstisna yok.
+düz başlar; duvarlar, köşe blokları, kulaklar ve bütün yuvalar (altıgen somun yuvaları, M3
+cepleri, duvar çentikleri, pencere) yukarı doğru açıktır, hiçbir yüz aşağı bakmaz. İstisna yok.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from functools import cached_property
 
@@ -53,30 +53,29 @@ from pilmatik_cad.fasteners import (
     print_pose,
 )
 from pilmatik_cad.params import Params
-from pilmatik_cad.parts.dome import Arc, CableExit, CablePath, Line
+from pilmatik_cad.parts.dome import CableExit
 from pilmatik_cad.parts.entry_rail import HingeLayout, MountPoint
-from pilmatik_cad.references import (
-    display_connector_box,
-    display_hole_offsets,
-)
+from pilmatik_cad.references import display_hole_offsets
 
 Vec3 = tuple[float, float, float]
-Pt = tuple[float, float]
 
 DISPLAY_FRAME_PART = "ekran_cercevesi"
 SIDES: tuple[tuple[str, float], ...] = (("sol", -1.0), ("sag", 1.0))
-# Ekran modelinin montajdaki adı.
-DISPLAY_ITEM = 'Raspberry Pi Touch Display 2 (5", 1280×720)'
-POWER_CABLE_ITEM = "ekran besleme kablosu (5 V / GND, 2 telli, klemens kartına)"
+# Montajdaki satın alınan öğelerin adları.
+DISPLAY_ITEM = "Waveshare 5inch HDMI LCD (800×480, rezistif dokunmatik)"
+HDMI_CABLE_ITEM = "micro HDMI → HDMI kablo (HDMI ucu 90° açılı, kablo arkaya)"
+TOUCH_CABLE_ITEM = "dişi-erkek jumper kablo, 8 tel (ekran 26 pin başlık → klemens kartı)"
 # Kulağın duvara bu kadar gömüldüğü pay (mm).
 EAR_OVERLAP = 2.0
-# Şerit kablo yolu, konnektör genişliğinden bu kadar dar/geniş alınır (DSI: +1 mm oyun).
-RIBBON_PLAY = 1.0
 
 
 def _box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float) -> Part:
     center = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
     return as_part(Box(x1 - x0, y1 - y0, z1 - z0).moved(Location(center)))
+
+
+def _span(a: float, b: float) -> tuple[float, float]:
+    return min(a, b), max(a, b)
 
 
 @dataclass(frozen=True)
@@ -89,11 +88,11 @@ class FrameLayout:
 
     @property
     def pocket_half_w(self) -> float:
-        return self.params.display.outer_width / 2 + self.params.tolerances.fit_clearance
+        return self.params.display.board_width / 2 + self.params.tolerances.fit_clearance
 
     @property
     def pocket_half_h(self) -> float:
-        return self.params.display.outer_height / 2 + self.params.tolerances.fit_clearance
+        return self.params.display.board_height / 2 + self.params.tolerances.fit_clearance
 
     @property
     def outer_half_w(self) -> float:
@@ -110,13 +109,23 @@ class FrameLayout:
 
     @property
     def back_y(self) -> float:
-        """Ekranın ön yüzü = ön yüz plakasının arka yüzü."""
+        """Ön yüz plakasının arka yüzü."""
         return self.front_y + self.params.display_frame.bezel_thickness
 
     @property
+    def screen_front_y(self) -> float:
+        """Ekranın ön yüzü: plakadan `touch_relief` geride."""
+        return self.back_y + self.params.display_frame.touch_relief
+
+    @property
+    def board_front_y(self) -> float:
+        """Kartın ön yüzü = köşe bloklarının üstü."""
+        return self.screen_front_y + self.params.display.front_stack
+
+    @property
     def rear_y(self) -> float:
-        """Ekranın arka yüzü."""
-        return self.back_y + self.params.display.thickness
+        """Kartın arka yüzü."""
+        return self.screen_front_y + self.params.display.thickness
 
     @property
     def rim_y(self) -> float:
@@ -129,7 +138,7 @@ class FrameLayout:
 
     @property
     def center_z(self) -> float:
-        """Ekranın dikey merkezi."""
+        """Ekranın (camın ve kartın) dikey merkezi."""
         return self.base_z + self.outer_half_h
 
     @property
@@ -145,6 +154,28 @@ class FrameLayout:
         cx, cz = d.active_offset_x, self.center_z + d.active_offset_z
         return cx - hw, cx + hw, cz - hh, cz + hh
 
+    @property
+    def glass_clear_half_h(self) -> float:
+        """Köşe bloklarının iç kenarı: camın üst/alt kenarı + `fit_clearance`."""
+        return self.params.display.glass_height / 2 + self.params.tolerances.fit_clearance
+
+    def corner_blocks(self) -> list[Part]:
+        """Kartı taşıyan dört köşe bloğu: plakadan kartın ön yüzüne, duvarlara gömülü."""
+        d, f = self.params.display, self.params.display_frame
+        hole_x = d.hole_spacing_x / 2
+        blocks = []
+        for sx in (-1.0, 1.0):
+            x0, x1 = _span(
+                sx * (hole_x - f.block_inner_half_width), sx * (self.pocket_half_w + f.wall / 2)
+            )
+            for sz in (-1.0, 1.0):
+                z0, z1 = _span(
+                    self.center_z + sz * self.glass_clear_half_h,
+                    self.center_z + sz * (self.pocket_half_h + f.wall / 2),
+                )
+                blocks.append(_box(x0, x1, self.back_y - CUT_OVERRUN, self.board_front_y, z0, z1))
+        return blocks
+
     # --- M2.5 vidalar ------------------------------------------------------------------------
 
     @property
@@ -153,8 +184,8 @@ class FrameLayout:
 
     @cached_property
     def screw_length(self) -> float:
-        """Ekranın arka yüzünden somunun ön yüzüne ulaşan en kısa standart M2.5 boyu."""
-        need = self.params.display.thickness + self.nut_depth
+        """Kartın arka yüzünden somunun ön yüzüne ulaşan en kısa standart M2.5 boyu."""
+        need = self.params.display.board_thickness + self.nut_depth
         for length in sorted(self.params.fasteners.m2_5_screw_lengths):
             if length >= need - 1e-9:
                 return length
@@ -167,14 +198,14 @@ class FrameLayout:
         """Somun yuvasının altında vida ucuna açılan kör delik derinliği."""
         return (
             self.screw_length
-            - self.params.display.thickness
+            - self.params.display.board_thickness
             - self.nut_depth
-            + (self.params.display_frame.screw_relief_extra)
+            + self.params.display_frame.screw_relief_extra
         )
 
     @cached_property
     def holes(self) -> tuple[tuple[float, float], ...]:
-        """8 vida deliğinin (x, z) yeri, montaj koordinatında."""
+        """Vida deliklerinin (x, z) yeri, montaj koordinatında."""
         offsets = display_hole_offsets(self.params.display)
         if len(offsets) != self.params.display.screw_count:
             raise ValueError("Display.screw_count delik düzeniyle uyuşmuyor")
@@ -185,29 +216,40 @@ class FrameLayout:
         return self.params.fasteners.m2_5_nut_across_flats + self.params.tolerances.nut_clearance
 
     def nut_fastening(self, k: int, x: float, z: float) -> Fastening:
-        """Ön yüz plakasının arka yüzündeki somun yuvası (eksen plakanın içine, -Y)."""
+        """Köşe bloğunun üstündeki somun yuvası (eksen bloğun içine, -Y); düz kenarlar camın
+        kenarına bakar."""
         return Fastening(
-            f"ekran_m2_5_{k}", (x, self.back_y, z), (0.0, -1.0, 0.0), self.nut_depth, (0, 0, 1)
+            f"ekran_m2_5_{k}",
+            (x, self.board_front_y, z),
+            (0.0, -1.0, 0.0),
+            self.nut_depth,
+            (0, 0, 1),
         )
 
     def validate(self) -> None:
-        """Plaka somun yuvasına, rahatlık deliğine ve ete yetmiyorsa; yuvalar pencereye
-        değiyorsa hata."""
-        f = self.params.display_frame
-        need = self.nut_depth + self.relief_depth + f.relief_skin
-        if f.bezel_thickness < need - 1e-9:
-            raise ValueError(
-                f"DisplayFrame.bezel_thickness {f.bezel_thickness:.1f} mm; somun yuvası + vida "
-                f"rahatlığı + et için en az {need:.1f} mm gerekir"
-            )
+        """Pencere görüş alanını örtüyorsa, köşe bloğu somun yuvasına ve vida rahatlığına
+        yetmiyorsa ya da somun yuvası cam yuvasına çok yakınsa hata."""
+        d, f = self.params.display, self.params.display_frame
         x0, x1, z0, z1 = self.window
-        circum = self.nut_across_flats / 2 / math.cos(math.radians(30))
+        if x1 - x0 < d.view_width - 1e-9 or z1 - z0 < d.view_height - 1e-9:
+            raise ValueError(
+                f"Pencere {x1 - x0:.1f}×{z1 - z0:.1f} mm, görüş alanı {d.view_width}×"
+                f"{d.view_height} mm: çerçeve rezistif filme basar; window_margin'i artırın"
+            )
+        height = f.bezel_thickness + f.touch_relief + d.front_stack
+        need = self.nut_depth + self.relief_depth + f.relief_skin
+        if height < need - 1e-9:
+            raise ValueError(
+                f"Köşe bloğu + plaka {height:.1f} mm; somun yuvası + vida rahatlığı + et için en "
+                f"az {need:.1f} mm gerekir"
+            )
+        half_flats = self.nut_across_flats / 2
         for x, z in self.holes:
-            gap = max(x0 - x, x - x1, z0 - z, z - z1)
-            if gap < circum + f.relief_skin:
+            gap = abs(z - self.center_z) - half_flats - self.glass_clear_half_h
+            if gap < f.relief_skin - 1e-9:
                 raise ValueError(
-                    f"M2.5 somun yuvası ({x:.1f}, {z:.1f}) pencereye {gap:.1f} mm yakın: "
-                    "pencereyi daraltın ya da Display.hole_inset'i artırın"
+                    f"M2.5 somun yuvası ({x:.1f}, {z:.1f}) cam yuvasına {gap:.2f} mm yakın; "
+                    f"en az {f.relief_skin} mm et gerekir"
                 )
 
     # --- Ön panele bağlanma ------------------------------------------------------------------
@@ -238,77 +280,66 @@ class FrameLayout:
                 )
         return tuple(out)
 
-    # --- Konnektörler ve kablolar ------------------------------------------------------------
+    # --- Kablolar ----------------------------------------------------------------------------
 
-    def connector_box(self, power: bool) -> tuple[float, float, float, float, float, float]:
-        """Konnektör kutusu, montaj koordinatında (x0, x1, y0, y1, z0, z1)."""
-        d = self.params.display
-        args = (
-            (d.power_z, d.power_connector_width, d.power_connector_depth, d.power_connector_height)
-            if power
-            else (d.dsi_z, d.dsi_connector_width, d.dsi_connector_depth, d.dsi_connector_height)
-        )
-        x0, x1, y0, y1, z0, z1 = display_connector_box(
-            d, *args, d.power_edge_inset if power else d.dsi_edge_inset
-        )
-        shift_y = self.back_y
-        return x0, x1, y0 + shift_y, y1 + shift_y, z0 + self.center_z, z1 + self.center_z
+    @property
+    def hdmi_mouth_z(self) -> float:
+        """HDMI soketinin ağzı (üst kenara bakan yüzü)."""
+        return self.center_z + self.params.display.hdmi_z1
 
-    def _path(self, power: bool) -> tuple[CablePath, float, float]:
-        """Kablo yolu (x, y) düzleminde: konnektörün dış ucundan kenara düz, çeyrek yay, arkaya
-        serbest uç. Döner: (yol, kablo z'si, kablo kalınlığı)."""
+    @property
+    def hdmi_plug_box(self) -> tuple[float, float, float, float, float, float]:
+        """90° açılı HDMI fiş başının zarfı (x0, x1, y0, y1, z0, z1)."""
         d, f = self.params.display, self.params.display_frame
-        x0, x1, y0, y1, z0, z1 = self.connector_box(power)
-        sign = d.connector_side.sign
-        radius = f.power_bend_radius if power else f.dsi_bend_radius
-        stub = f.power_exit_length if power else f.dsi_exit_length
-        thickness = f.power_corridor_thickness if power else f.dsi_corridor_thickness
-        start = (x1 if sign > 0 else x0, (y0 + y1) / 2)
-        turn_x = sign * (self.outer_half_w + f.cable_exit_gap)
-        arc = Arc((turn_x, start[1] + radius), radius, -90.0, sign * 90.0)
-        end = arc.at(1.0)
-        path = CablePath((Line(start, (turn_x, start[1])), arc, Line(end, (end[0], end[1] + stub))))
-        return path, (z0 + z1) / 2, thickness
+        hw = f.hdmi_plug_width / 2
+        return (
+            d.hdmi_center_x - hw,
+            d.hdmi_center_x + hw,
+            self.rear_y,
+            self.rear_y + f.hdmi_plug_depth,
+            self.hdmi_mouth_z,
+            self.hdmi_mouth_z + f.hdmi_plug_rise,
+        )
 
     @cached_property
-    def dsi_path(self) -> CablePath:
-        return self._path(power=False)[0]
+    def hdmi_exit(self) -> CableExit:
+        """HDMI kablosunun fiş başından arkaya çıktığı nokta: Pi tarafı (#26) buna bağlanır."""
+        x0, x1, _, y1, z0, z1 = self.hdmi_plug_box
+        return CableExit(((x0 + x1) / 2, y1, (z0 + z1) / 2), (0.0, 1.0, 0.0), 0.0)
 
-    @cached_property
-    def power_path(self) -> CablePath:
-        return self._path(power=True)[0]
-
-    def _corridor(self, power: bool) -> Part:
-        path, z, thickness = self._path(power)
-        d = self.params.display
-        width = d.power_connector_width if power else d.dsi_ribbon_width + RIBBON_PLAY
-        # Yol (y, z) düzleminde çizilip X boyunca uzatılır; (a, b, c) -> (X, Y, Z) = (b, c, a)
-        # dönüşümüyle (x, y) düzlemine yatırılır, genişlik Z'ye gelir.
-        solid = path.corridor(thickness, width).moved(Location((0, 0, 0), (1, 1, 1), -120.0))
-        return as_part(solid.moved(Location((0.0, 0.0, z))))
-
-    def dsi_corridor(self) -> Part:
-        return self._corridor(power=False)
-
-    def power_corridor(self) -> Part:
-        return self._corridor(power=True)
-
-    def _exit(self, power: bool) -> CableExit:
-        path, z, _ = self._path(power)
+    def hdmi_cable(self) -> Part:
+        """Fiş başı ve başın arkasından düz giden kablo ucu."""
         f = self.params.display_frame
-        stub = f.power_exit_length if power else f.dsi_exit_length
-        x, y = path.end[0], path.end[1] - stub
-        return CableExit((x, y, z), (0.0, 1.0, 0.0), path.length - stub)
+        head = _box(*self.hdmi_plug_box)
+        stub = cylinder(
+            self.hdmi_exit.position, (0.0, 1.0, 0.0), f.hdmi_cable_diameter / 2, f.hdmi_exit_length
+        )
+        return as_part(head.fuse(stub))
+
+    @property
+    def touch_bundle_box(self) -> tuple[float, float, float, float, float, float]:
+        """26 pin başlıktaki jumper demetinin zarfı (konnektör gövdeleri + serbest uç)."""
+        d, f = self.params.display, self.params.display_frame
+        m = f.touch_bundle_margin
+        y0 = self.rear_y + d.header_height
+        return (
+            d.header_x0 - m,
+            d.header_x1 + m,
+            y0,
+            y0 + f.touch_housing_length + f.touch_exit_length,
+            self.center_z + d.header_z0 - m,
+            self.center_z + d.header_z1 + m,
+        )
 
     @cached_property
-    def dsi_exit(self) -> CableExit:
-        """DSI kablosunun yaydan sonra çıktığı nokta: Pi tarafı (#26) buna bağlanır."""
-        return self._exit(power=False)
+    def touch_exit(self) -> CableExit:
+        """Jumper demetinin konnektör gövdelerinden çıktığı nokta: klemens kartı (#26)."""
+        x0, x1, y0, _, z0, z1 = self.touch_bundle_box
+        y = y0 + self.params.display_frame.touch_housing_length
+        return CableExit(((x0 + x1) / 2, y, (z0 + z1) / 2), (0.0, 1.0, 0.0), 0.0)
 
-    @cached_property
-    def power_exit(self) -> CableExit:
-        """Besleme kablosunun çıkış noktası: klemens kartı (#26) buna bağlanır."""
-        return self._exit(power=True)
+    def touch_bundle(self) -> Part:
+        return _box(*self.touch_bundle_box)
 
 
 def mount_points(params: Params) -> tuple[MountPoint, ...]:
@@ -325,8 +356,7 @@ def display_frame_assembled(params: Params) -> Part:
     """Çerçeve, montaj koordinatında (ön yüz y küçük tarafta, ön panele dönük)."""
     lay = FrameLayout(params)
     lay.validate()
-    f, tol, fs = params.display_frame, params.tolerances, params.fasteners
-    sign = params.display.connector_side.sign
+    d, f, tol, fs = params.display, params.display_frame, params.tolerances, params.fasteners
     zc, ph = lay.center_z, lay.pocket_half_h
 
     body = _box(
@@ -339,8 +369,9 @@ def display_frame_assembled(params: Params) -> Part:
     )
     ears = [
         _box(
-            min(s * (lay.outer_half_w - EAR_OVERLAP), s * (lay.outer_half_w + f.mount_ear_width)),
-            max(s * (lay.outer_half_w - EAR_OVERLAP), s * (lay.outer_half_w + f.mount_ear_width)),
+            *_span(
+                s * (lay.outer_half_w - EAR_OVERLAP), s * (lay.outer_half_w + f.mount_ear_width)
+            ),
             lay.front_y,
             lay.front_y + lay.ear_thickness,
             zc + dz - f.mount_ear_height / 2,
@@ -351,8 +382,9 @@ def display_frame_assembled(params: Params) -> Part:
     ]
     body = as_part(body.fuse(*ears))
 
-    cuts: list[Part] = [
-        # Ekran yuvası (arkadan açık).
+    # Ekran yuvası (arkadan açık) ve pencere; sonra köşe blokları.
+    x0, x1, z0, z1 = lay.window
+    for cut in (
         _box(
             -lay.pocket_half_w,
             lay.pocket_half_w,
@@ -360,39 +392,51 @@ def display_frame_assembled(params: Params) -> Part:
             lay.rim_y + CUT_OVERRUN,
             zc - ph,
             zc + ph,
-        )
-    ]
-    x0, x1, z0, z1 = lay.window
-    cuts.append(_box(x0, x1, lay.front_y - CUT_OVERRUN, lay.back_y + CUT_OVERRUN, z0, z1))
+        ),
+        _box(x0, x1, lay.front_y - CUT_OVERRUN, lay.back_y + CUT_OVERRUN, z0, z1),
+    ):
+        body = as_part(body - cut)
+    body = as_part(body.fuse(*lay.corner_blocks()))
 
-    # M2.5 somun yuvaları (plakanın arka yüzünde) ve vida ucu rahatlığı.
+    # M2.5 somun yuvaları (köşe bloklarının üstünde) ve vida ucu rahatlığı.
+    cuts: list[Part] = []
     relief_r = (fs.m2_5 + tol.hole_clearance) / 2
     for k, (x, z) in enumerate(lay.holes, start=1):
         nut = lay.nut_fastening(k, x, z)
         cuts.append(hex_prism(nut, -CUT_OVERRUN, lay.nut_depth + CUT_OVERRUN, lay.nut_across_flats))
         cuts.append(
             cylinder(
-                (x, lay.back_y - lay.nut_depth + CUT_OVERRUN, z),
+                (x, lay.board_front_y - lay.nut_depth + CUT_OVERRUN, z),
                 (0.0, -1.0, 0.0),
                 relief_r,
                 lay.relief_depth + CUT_OVERRUN,
             )
         )
 
-    # Kablo geçitleri: konnektör yanındaki duvarda, arka yüzün biraz altından yukarı açık.
-    for power in (False, True):
-        _, _, _, _, bz0, bz1 = lay.connector_box(power)
-        width = bz1 - bz0
-        cuts.append(
-            _box(
-                min(sign * (lay.pocket_half_w - 0.5), sign * (lay.outer_half_w + CUT_OVERRUN)),
-                max(sign * (lay.pocket_half_w - 0.5), sign * (lay.outer_half_w + CUT_OVERRUN)),
-                lay.rear_y - f.relief_below_rear,
-                lay.rim_y + CUT_OVERRUN,
-                (bz0 + bz1) / 2 - width / 2 - f.relief_margin,
-                (bz0 + bz1) / 2 + width / 2 + f.relief_margin,
-            )
+    # Duvar çentikleri: üstte HDMI fişi, sağda micro USB / arka ışık anahtarı. Kartın arka
+    # yüzünün biraz altından yukarı (arkaya) açık.
+    y_lo, y_hi = lay.rear_y - f.relief_below_rear, lay.rim_y + CUT_OVERRUN
+    px0, px1, _, _, _, _ = lay.hdmi_plug_box
+    cuts.append(
+        _box(
+            px0 - f.relief_margin,
+            px1 + f.relief_margin,
+            y_lo,
+            y_hi,
+            zc + ph - 0.5,
+            zc + lay.outer_half_h + CUT_OVERRUN,
         )
+    )
+    cuts.append(
+        _box(
+            lay.pocket_half_w - 0.5,
+            lay.outer_half_w + CUT_OVERRUN,
+            y_lo,
+            y_hi,
+            zc + d.side_z0 - f.relief_margin,
+            zc + d.side_z1 + f.relief_margin,
+        )
+    )
 
     # Ön panele bağlanma cepleri.
     extra = params.entry_module.heat_set_depth_extra
@@ -412,7 +456,7 @@ def display_frame(params: Params) -> Part:
 
 
 def m2_5_screw_reference(params: Params, lay: FrameLayout, x: float, z: float) -> Part:
-    """Ekranın arka yüzünden deliğe girip somuna ulaşan M2.5 vida (referans): baş arka yüzde."""
+    """Kartın arka yüzünden deliğe girip somuna ulaşan M2.5 vida (referans): baş arka yüzde."""
     fs = params.fasteners
     shank = cylinder((x, lay.rear_y, z), (0.0, -1.0, 0.0), fs.m2_5 / 2, lay.screw_length)
     head = cylinder(
@@ -429,7 +473,7 @@ def m2_5_nut_reference(params: Params, lay: FrameLayout, k: int, x: float, z: fl
         lay.nut_fastening(k, x, z), start, fs.m2_5_nut_thickness, fs.m2_5_nut_across_flats
     )
     hole = cylinder(
-        (x, lay.back_y - start + CUT_OVERRUN, z),
+        (x, lay.board_front_y - start + CUT_OVERRUN, z),
         (0.0, -1.0, 0.0),
         fs.m2_5 / 2,
         fs.m2_5_nut_thickness + 2 * CUT_OVERRUN,
@@ -447,8 +491,9 @@ M2_5_NUT_LABEL = "M2.5 somun (DIN 934)"
 __all__ = [
     "DISPLAY_FRAME_PART",
     "DISPLAY_ITEM",
+    "HDMI_CABLE_ITEM",
     "M2_5_NUT_LABEL",
-    "POWER_CABLE_ITEM",
+    "TOUCH_CABLE_ITEM",
     "FrameLayout",
     "display_frame",
     "display_frame_assembled",

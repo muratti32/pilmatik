@@ -1,5 +1,5 @@
-"""Ekran çerçevesi: ekran modeli, aktif alan, M2.5 vidalar, DSI kablosu, ön panel noktaları,
-mekanizmayla çakışma, baskı.
+"""Ekran çerçevesi: ekran modeli (Waveshare 5inch HDMI LCD), aktif alan ve rezistif film, M2.5
+vidalar, HDMI ve dokunmatik kabloları, ön panel noktaları, mekanizmayla çakışma, baskı.
 
 Çerçeve servo tipinden etkilenmez; birleştirme yöntemi (heat-set / somun yuvası) ön panel
 bağlantılarını değiştirir: kurallar iki yöntemle sınanır, servo varsayılanda kalır.
@@ -31,13 +31,14 @@ from pilmatik_cad.parts import build_assembled_part, part_spec
 from pilmatik_cad.parts.display_frame import (
     DISPLAY_FRAME_PART,
     DISPLAY_ITEM,
-    POWER_CABLE_ITEM,
+    HDMI_CABLE_ITEM,
+    TOUCH_CABLE_ITEM,
     FrameLayout,
     mount_points,
 )
 from pilmatik_cad.parts.entry_rail import HingeLayout
 from pilmatik_cad.parts.skeleton import SkeletonLayout
-from pilmatik_cad.references import DisplaySource, display_model
+from pilmatik_cad.references import DisplaySource, display_model, display_proxy
 
 ASSEMBLY = "ekran_cercevesi"
 FRAME = DISPLAY_FRAME_PART
@@ -110,11 +111,14 @@ def test_ekran_modeli_dosya_yokken_kutu_vekil_varken_step_kullanilir(tmp_path: P
     missing = display_model(replace(d, step_path=str(tmp_path / "yok.step")))
     assert missing.source is DisplaySource.PROXY
     size = missing.shape.bounding_box().size
-    assert (size.X, size.Z) == pytest.approx((d.outer_width, d.outer_height))
+    assert size.X == pytest.approx(d.board_width / 2 + d.side_x1)
+    assert size.Z == pytest.approx(d.board_height)
+    assert size.Y == pytest.approx(d.thickness + d.header_height)
 
-    # Küçük bir STEP: kalınlığı vekilinkinden farklı, merkezi orijinde değil.
+    # Waveshare yönünde küçük bir STEP: ön yüz +Z, üst kenar +Y, camın ön merkezi orijinde değil.
+    cx, cy, cz = d.step_front_center
     step = tmp_path / "ekran.step"
-    export_step(Box(d.outer_width, 6.5, d.outer_height).moved(Location((10.0, 20.0, 30.0))), step)
+    export_step(Box(d.board_width, d.board_height, 6.5).moved(Location((cx, cy, cz - 3.25))), step)
     for model in (
         display_model(replace(d, step_path=str(step))),
         display_model(replace(d, step_path="ekran.step"), root=tmp_path),
@@ -125,9 +129,27 @@ def test_ekran_modeli_dosya_yokken_kutu_vekil_varken_step_kullanilir(tmp_path: P
         assert (box.min.Y, box.center().X, box.center().Z) == pytest.approx((0.0, 0.0, 0.0))
 
     wrong = tmp_path / "yanlis.step"
-    export_step(Box(100.0, 6.5, d.outer_height), wrong)
+    export_step(Box(d.board_width, 6.5, d.board_height), wrong)  # yatırılmış: Z ölçüsü tutmaz
     with pytest.raises(ValueError, match="STEP ölçüsü"):
         display_model(replace(d, step_path=str(wrong)))
+
+
+def test_vekil_model_waveshare_cizimiyle_uyusur() -> None:
+    """Kart 121.11×89.37, delik aralığı 115.11×83.92 Ø3 (ürün sayfası çizimi); cam 120.70×75.80,
+    aktif alan 108.00×64.80 (panel çizimi)."""
+    d = DEFAULT.display
+    assert (d.board_width, d.board_height) == (121.11, 89.37)
+    assert (d.hole_spacing_x, d.hole_spacing_z, d.hole_diameter) == (115.11, 83.92, 3.0)
+    assert (d.glass_width, d.glass_height) == (120.70, 75.80)
+    assert (d.active_width, d.active_height) == (108.0, 64.8)
+    proxy = display_proxy(d)
+    assert proxy.is_valid and len(proxy.solids()) == 1
+    # Delikler açık: delik ekseni boyunca kartta malzeme yok.
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            x, z = sx * d.hole_spacing_x / 2, sz * d.hole_spacing_z / 2
+            probe = cylinder((x, d.front_stack - 0.1, z), (0.0, 1.0, 0.0), 1.4, 1.8)
+            assert overlap_volume(proxy, probe) <= 1e-6
 
 
 # --- Ekran ve aktif alan ---------------------------------------------------------------------
@@ -140,32 +162,60 @@ def _view_volume(params: Params) -> Part:
     cx, cz = d.active_offset_x, lay.center_z + d.active_offset_z
     return Part(
         Box(d.active_width, depth, d.active_height).moved(
-            Location((cx, lay.back_y - depth / 2, cz))
+            Location((cx, lay.screen_front_y - depth / 2, cz))
         )
     )
 
 
-def test_cerceve_ekranin_on_yuzunu_tutar_ekranla_cakismaz(s: Setup) -> None:
+def test_cerceve_karti_tutar_ekranla_cakismaz_filme_basmaz(s: Setup) -> None:
+    lay, d = s.layout, s.params.display
     box = s.screen.bounding_box()
     assert overlap_volume(s.frame, s.screen) <= NOISE
+    # Kart köşe bloklarına oturur.
     assert min_distance(s.frame, s.screen) == pytest.approx(0, abs=1e-6)
-    # Ön yüz plakası ekranın ön yüzünün kenar şeridini örter: ekran öne kayamaz.
-    strip = Part(Box(10.0, 0.5, 1.5).moved(Location((25.0, box.min.Y - 0.25, box.max.Z - 1.25))))
+    # Plaka camın kenar şeridini önden örter (ekran öne düşemez) ama ön yüze `touch_relief` uzak.
+    relief = s.params.display_frame.touch_relief
+    strip = Part(
+        Box(10.0, relief + 0.5, 1.5).moved(
+            Location((25.0, lay.screen_front_y - (relief + 0.5) / 2, lay.center_z + 37.0))
+        )
+    )
     assert overlap_volume(s.frame, strip) > NOISE
-    # Ekran yuvasında yana da oynamaz: duvar ekranın kenarını `fit_clearance` boşlukla sarar.
+    front_layer = Part(
+        Box(d.glass_width, 0.5, d.glass_height).moved(
+            Location((0.0, lay.screen_front_y + 0.25, lay.center_z))
+        )
+    )
+    assert min_distance(s.frame, front_layer) == pytest.approx(relief, abs=1e-3)
+    # Yuvada yana oynamaz: duvar kartın kenarını `fit_clearance` boşlukla sarar.
     fit = s.params.tolerances.fit_clearance
     c = box.center()
+    y = (lay.board_front_y + lay.rear_y) / 2
     for x, z, sx, sz in (
-        (box.max.X + fit + 0.5, c.Z, 1.0, 20.0),
-        (box.min.X - fit - 0.5, c.Z, 1.0, 20.0),
-        (c.X, box.max.Z + fit + 0.5, 20.0, 1.0),
-        (c.X, box.min.Z - fit - 0.5, 20.0, 1.0),
+        (lay.pocket_half_w + 0.5, c.Z + 20.0, 1.0, 10.0),
+        (-lay.pocket_half_w - 0.5, c.Z, 1.0, 20.0),
+        (c.X, lay.center_z + lay.pocket_half_h + 0.5, 10.0, 1.0),
+        (c.X, lay.center_z - lay.pocket_half_h - 0.5, 20.0, 1.0),
     ):
-        wall = Part(Box(sx, 10.0, sz).moved(Location((x, c.Y, z))))
-        assert overlap_volume(s.frame, wall) > NOISE
+        wall = Part(Box(sx, 1.0, sz).moved(Location((x, y, z))))
+        assert overlap_volume(s.frame, wall) > 0.5
+    assert lay.pocket_half_w == pytest.approx(d.board_width / 2 + fit)
 
 
-@pytest.mark.parametrize("offset", [(0.0, 0.0), (3.0, -2.0)], ids=["ortali", "kayik"])
+def test_pencere_gorus_alanini_tam_acar() -> None:
+    """Rezistif film görüş alanında basınca dokunma sayar: pencere V.A'dan dar olamaz."""
+    lay = FrameLayout(DEFAULT)
+    x0, x1, z0, z1 = lay.window
+    d = DEFAULT.display
+    assert x1 - x0 >= d.view_width and z1 - z0 >= d.view_height
+    narrow = replace(DEFAULT, display_frame=replace(DEFAULT.display_frame, window_margin=0.5))
+    with pytest.raises(ValueError, match="rezistif"):
+        build_assembled_part(FRAME, narrow)
+
+
+@pytest.mark.parametrize(
+    "offset", [(0.0, 0.0), (0.0, 2.14), (3.0, -2.0)], ids=["ortali", "varsayilan", "kayik"]
+)
 def test_aktif_alan_aciklikla_orutulmez(offset: tuple[float, float]) -> None:
     """Aktif alan (ofsetli de olsa) çerçeve penceresinden tam görünür: önündeki hacim boştur,
     pencere kenarı aktif alana `window_margin` kadar uzaktır."""
@@ -173,6 +223,7 @@ def test_aktif_alan_aciklikla_orutulmez(offset: tuple[float, float]) -> None:
     params = replace(DEFAULT, display=d)
     frame = build_assembled_part(FRAME, params)
     view = _view_volume(params)
+
     assert overlap_volume(frame, view) <= NOISE
     assert min_distance(frame, view) >= params.display_frame.window_margin - 1e-3
 
@@ -180,21 +231,26 @@ def test_aktif_alan_aciklikla_orutulmez(offset: tuple[float, float]) -> None:
 # --- M2.5 vidalar ----------------------------------------------------------------------------
 
 
-def test_sekiz_m2_5_vida_ekranin_deliginden_gecip_somuna_ulasir(s: Setup) -> None:
+def test_dort_m2_5_vida_kartin_deliginden_gecip_bloktaki_somuna_ulasir(s: Setup) -> None:
     screws, nuts = s.refs("m2_5_vida_ekran_"), s.refs("m2_5_somun_ekran_")
-    assert len(screws) == len(nuts) == s.params.display.screw_count == 8
-    assert len({(round(i.shape.center().X), round(i.shape.center().Z)) for i in screws}) == 8
-    screen_box = s.screen.bounding_box()
+    assert len(screws) == len(nuts) == s.params.display.screw_count == 4
+    assert len({(round(i.shape.center().X), round(i.shape.center().Z)) for i in screws}) == 4
+    lay = s.layout
     for screw, nut in zip(screws, nuts, strict=True):
-        # Vida ekran deliğinden geçer (çakışma yok), başı arka yüzde, ucu somunda.
+        # Vida kartın deliğinden geçer (çakışma yok), başı kartın arka yüzünde, ucu somunda.
         assert overlap_volume(screw.shape, s.screen) <= NOISE, screw.name
         assert min_distance(screw.shape, s.screen) == pytest.approx(0, abs=1e-6), screw.name
-        assert screw.shape.bounding_box().min.Y < screen_box.min.Y + 4.0
         assert overlap_volume(screw.shape, s.frame) <= NOISE, screw.name
         assert min_distance(screw.shape, nut.shape) == pytest.approx(0, abs=1e-6), screw.name
-        # Somun yuvasında oturur, çerçeveyle çakışmaz.
+        # Somun bloğun yuvasında oturur, çerçeveyle çakışmaz; yuva kartın ön yüzüne açılır.
         assert overlap_volume(nut.shape, s.frame) <= NOISE, nut.name
         assert min_distance(nut.shape, s.frame) == pytest.approx(0, abs=1e-6), nut.name
+        assert nut.shape.bounding_box().max.Y <= lay.board_front_y + 1e-6
+        # Somun camın önünde değil, kartın cam dışındaki şeridinde.
+        nz = nut.shape.bounding_box()
+        assert min(abs(nz.min.Z - lay.center_z), abs(nz.max.Z - lay.center_z)) > (
+            s.params.display.glass_height / 2
+        )
     # Tornavida arkadan erişir: vida başlarının arkası (+Y) çerçeveden boş.
     for screw in screws:
         c = screw.shape.bounding_box()
@@ -202,53 +258,55 @@ def test_sekiz_m2_5_vida_ekranin_deliginden_gecip_somuna_ulasir(s: Setup) -> Non
         assert overlap_volume(access, s.frame) <= NOISE, screw.name
 
 
-# --- DSI ve besleme kablosu ------------------------------------------------------------------
+# --- HDMI ve dokunmatik kabloları ------------------------------------------------------------
 
 
-@pytest.mark.parametrize("cable", ["dsi", "power"])
-def test_kablo_yan_kenardan_keskin_katlanmadan_cerceveye_degmeden_doner(
-    s: Setup, cable: str
-) -> None:
+def test_hdmi_fisi_soketin_agzindan_cikar_cerceveye_degmeden_arkaya_doner(s: Setup) -> None:
     lay, f = s.layout, s.params.display_frame
-    power = cable == "power"
-    path = lay.power_path if power else lay.dsi_path
-    exit_ = lay.power_exit if power else lay.dsi_exit
-    shape = s.asm.shape("ekran_besleme_kablosu" if power else "dsi_kablosu")
-    minimum = f.power_min_bend_radius if power else f.dsi_min_bend_radius
-    sign = s.params.display.connector_side.sign
+    cable = s.asm.shape("hdmi_kablosu")
+    assert len(cable.solids()) == 1
+    # Fiş soketin ağzına dayanır (ekrana değer, girmez).
+    assert overlap_volume(cable, s.screen) <= NOISE
+    assert min_distance(cable, s.screen) == pytest.approx(0, abs=1e-6)
+    box = cable.bounding_box()
+    assert box.min.Z == pytest.approx(lay.hdmi_mouth_z)
+    assert lay.hdmi_exit.direction == (0.0, 1.0, 0.0)
+    assert box.max.Y == pytest.approx(lay.hdmi_exit.position[1] + f.hdmi_exit_length)
+    # Üst duvardaki çentikten geçer: çerçeveye değmez.
+    assert min_distance(cable, s.frame) >= CABLE_CLEARANCE
+    others = [i for i in s.asm.items if i.name != "hdmi_kablosu"]
+    _assert_clear(cable, others, "HDMI kablosu")
 
-    # Keskin katlanma yok: örneklenen eğrinin her noktasındaki yarıçap en küçük bükülmeden büyük.
-    pts = path.points()
-    for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
-        area2 = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
-        if area2 < 1e-9:
-            continue
-        assert math.dist(a, b) * math.dist(b, c) * math.dist(a, c) / (2 * area2) >= minimum - 1e-6
-    assert path.min_radius >= minimum
 
-    # Süpürme: kablo hacmi konnektör yanındaki kenardan çıkar, kasanın içine (+Y) döner, çerçeveye
-    # ve hiçbir öğeye değmez.
-    assert len(shape.solids()) == 1
-    box, frame_box = shape.bounding_box(), s.frame.bounding_box()
-    assert max(sign * box.min.X, sign * box.max.X) > lay.outer_half_w
-    assert box.max.Y >= exit_.position[1] + (f.power_exit_length if power else f.dsi_exit_length)
-    assert min_distance(shape, s.frame) >= CABLE_CLEARANCE
-    others = [i for i in s.asm.items if i.name not in {"dsi_kablosu", "ekran_besleme_kablosu"}]
-    _assert_clear(shape, others, "kablo")
-    # Çıkış noktası çerçevenin dışında, kablo yönünde (+Y) önü boş.
-    assert exit_.direction == (0.0, 1.0, 0.0)
-    assert sign * exit_.position[0] > lay.outer_half_w
-    assert frame_box.max.Y < exit_.position[1] + (
-        f.power_exit_length if power else f.dsi_exit_length
+def test_dokunmatik_demeti_basliktan_duz_arkaya_gider(s: Setup) -> None:
+    lay = s.layout
+    bundle = s.asm.shape("dokunmatik_kablosu")
+    assert min_distance(bundle, s.screen) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(bundle, s.screen) <= NOISE
+    assert bundle.bounding_box().min.Y == pytest.approx(lay.rear_y + s.params.display.header_height)
+    assert min_distance(bundle, s.frame) >= CABLE_CLEARANCE
+    others = [i for i in s.asm.items if i.name != "dokunmatik_kablosu"]
+    _assert_clear(bundle, others, "dokunmatik kablosu")
+    assert min_distance(bundle, s.asm.shape("hdmi_kablosu")) >= CABLE_CLEARANCE
+    assert lay.touch_exit.direction == (0.0, 1.0, 0.0)
+
+
+def test_arka_isik_anahtari_cerceve_takiliyken_erisilebilir(s: Setup) -> None:
+    """Sağ kenardaki anahtar ve micro USB kart kenarından taşar: duvar çentiği hem yer açar hem
+    anahtarın arkasını boş bırakır."""
+    lay, d = s.layout, s.params.display
+    reach = Part(
+        Box(d.side_x1 - d.side_x0 + 4.0, 15.0, d.side_z1 - d.side_z0).moved(
+            Location(
+                (
+                    (d.side_x0 + d.side_x1) / 2 + 2.0,
+                    lay.rear_y + 7.5,
+                    lay.center_z + (d.side_z0 + d.side_z1) / 2,
+                )
+            )
+        )
     )
-
-
-def test_konnektorler_ayni_yan_kenarda_kablolar_birbirine_degmez(s: Setup) -> None:
-    dsi, power = s.asm.shape("dsi_kablosu"), s.asm.shape("ekran_besleme_kablosu")
-    assert min_distance(dsi, power) >= CABLE_CLEARANCE
-    # Kablolar ekranın dış kenarını geçmeden (kenarın içinde) başlar: konnektörlere dayanır.
-    for cable in (dsi, power):
-        assert min_distance(cable, s.screen) == pytest.approx(0, abs=1e-6)
+    assert overlap_volume(reach, s.frame) <= NOISE
 
 
 # --- Ön panele bağlanma ----------------------------------------------------------------------
@@ -347,7 +405,7 @@ def test_cerceve_tek_parca_baskiya_sigar_ve_desteksiz_basilir(s: Setup) -> None:
 # --- Baskı ve montaj listesi -----------------------------------------------------------------
 
 
-def test_listede_cerceve_ekran_m2_5_vida_somun_ve_besleme_kablosu_var(s: Setup) -> None:
+def test_listede_cerceve_ekran_m2_5_vida_somun_ve_kablolar_var(s: Setup) -> None:
     bom = bill_of_materials(s.asm)
     printed = {row.name: row for row in bom.printed}
     frame = printed[FRAME]
@@ -355,6 +413,7 @@ def test_listede_cerceve_ekran_m2_5_vida_somun_ve_besleme_kablosu_var(s: Setup) 
     assert frame.inserts == len(mount_points(s.params))
     bought = {row.item: row.count for row in bom.purchased}
     assert bought[DISPLAY_ITEM] == 1
-    assert bought[POWER_CABLE_ITEM] == 1
-    assert sum(c for i, c in bought.items() if i.startswith("M2.5") and "vida" in i) == 8
-    assert sum(c for i, c in bought.items() if i.startswith("M2.5") and "somun" in i) == 8
+    assert bought[HDMI_CABLE_ITEM] == 1
+    assert bought[TOUCH_CABLE_ITEM] == 1
+    assert sum(c for i, c in bought.items() if i.startswith("M2.5") and "vida" in i) == 4
+    assert sum(c for i, c in bought.items() if i.startswith("M2.5") and "somun" in i) == 4

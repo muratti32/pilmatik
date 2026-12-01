@@ -4,10 +4,9 @@
 derece. Bu modül build123d'ye bağlı değildir; parçalar, montaj ve testler ölçüleri buradan okur.
 
 Doğrulanmamış (⚠) ölçüler parametre olarak durur ve doğrulanınca burada güncellenir:
-- Zaxe X1 baskı hacmi (üçüncü taraf kaynak),
 - Camera Module 3 delik aralığı (PDF'ten okundu, kumpasla ölçülecek),
 - kova ölçüsü (kutu alınana dek varsayım),
-- 5" Touch Display 2 STEP'i (bulunamazsa datasheet ölçülerinden kutu modeli).
+- ekranın HDMI fişi (90° açılı fişin ölçüleri, kablo alınınca ölçülecek).
 
 Tolerans kuponu basılıp denenince seçilen paylar `Tolerances` alanlarına ve birleştirme yöntemi
 `Params.joining` alanına girilir; sonraki bütün parçalar Zaxe X1'e göre kalibre olur.
@@ -45,17 +44,6 @@ class ServoType(Enum):
     MG996R = "MG996R"
 
 
-class DisplaySide(Enum):
-    """Ekranın yan kenarı: ön yüzden bakana göre sol (-X) ya da sağ (+X)."""
-
-    LEFT = "sol"
-    RIGHT = "sağ"
-
-    @property
-    def sign(self) -> float:
-        return -1.0 if self is DisplaySide.LEFT else 1.0
-
-
 class ReturnMouthLightBlock(Enum):
     """İade ağzının ışık kesme seçeneği; prototip seçer."""
 
@@ -86,9 +74,9 @@ class Box3:
 class PrintBounds:
     """Bir parçanın baskı yönünde sığması gereken hacim."""
 
-    # Zaxe X1 baskı hacmi (⚠ üçüncü taraf kaynak: 200×200×220).
+    # Zaxe X1 baskı hacmi: 200×200×220 (kullanıcı doğruladı, 2026-12-01).
     printer_volume: Box3 = Box3(200.0, 200.0, 220.0)
-    # Her eksende pay; parça sınırı = yazıcı hacmi − pay = 190×190×210.
+    # Her eksende pay (etek/brim ve tabla kenarı için); parça sınırı = 190×190×210.
     margin: float = 10.0
 
     @property
@@ -663,74 +651,104 @@ class Pi5:
 
 @dataclass(frozen=True)
 class Display:
-    """Touch Display 2, 5", yatay (1280×720; dönüş yazılımda).
+    """Waveshare 5inch HDMI LCD (SKU 10563, Rev3.1), yatay: 800×480, rezistif dokunmatik
+    (XPT2046, SPI). Görüntü HDMI'dan (Pi 5 micro HDMI → HDMI kablo); dokunmatik ve 5 V besleme
+    kartın arkasındaki 26 pin dişi başlıktan (kablo klemens kartına gider).
 
-    Resmi STEP bulunamadı / doğrulanmadı (⚠): `step_path`'te dosya yoksa datasheet ölçülerinden
-    kutu vekil model kullanılır (dış 91.46×143.4, aktif alan 62.1×110.4). Aşağıdaki ⚠ ölçüler
-    datasheet'te yok; gerçek ekran gelince kumpasla ölçülüp güncellenir.
+    Ölçüler Waveshare'in 3D modelinden (`5inch-hdmi-lcd-sku10563_asm.stp`, wiki "5inch HDMI LCD
+    3D drawing") ölçüldü; ürün sayfası çizimiyle (kart 121.11×89.37, delik aralığı
+    115.11×83.92, Ø3) ve panel çiziminden (cam 120.70×75.80, aktif alan 108.00×64.80, görüş alanı
+    110.70×67.40) uyuşur. Kart ve cam aynı merkezlidir; aktif alan 2.14 mm yukarı kaçıktır.
 
-    Ekran yerel koordinatı: orijin ekranın ön yüzünün merkezi; X genişlik, Z yükseklik, Y
-    ekranın içine (arkaya) doğru; ön yüz y=0, arka yüz y=`thickness`.
+    Ekran yerel koordinatı: orijin camın ön yüzünün merkezi; X genişlik (önden bakana sağ +X),
+    Z yükseklik, Y arkaya. Ön katman (dokunmatik film + cam + arka ışık) y=0..`front_stack`, kart
+    `front_stack`..`thickness`; HDMI soketi, 26 pin başlık ve yan konnektörler kartın arka
+    yüzündedir (y > `thickness`).
     """
 
-    outer_width: float = 143.4
-    outer_height: float = 91.46
-    active_width: float = 110.4
-    active_height: float = 62.1
-    screw: float = 2.5
-    screw_count: int = 8
-    # ⚠ Toplam kalınlık (ön yüzden arka yüze, konnektörler hariç).
-    thickness: float = 8.0
-    # ⚠ Aktif alanın ekran merkezinden kayması (X, Z).
+    board_width: float = 121.11
+    board_height: float = 89.37
+    board_thickness: float = 1.6
+    glass_width: float = 120.70
+    glass_height: float = 75.80
+    # Ön yüzden kartın ön yüzüne derinlik (STEP: dokunmatik 1.1 + cam ve arka ışık 5.1).
+    front_stack: float = 6.2
+    active_width: float = 108.0
+    active_height: float = 64.8
     active_offset_x: float = 0.0
-    active_offset_z: float = 0.0
-    # ⚠ 8 M2.5 vida deliği (kartın içinden geçen Ø2.7): dış kenardan içeri payı. Delikler dört
-    # köşede, uzun kenar ortalarında ve kısa kenar ortalarındadır.
-    hole_diameter: float = 2.7
-    hole_inset: float = 4.0
-    # İsteğe bağlı resmi STEP: depo köküne göre (gitignore'lu `vendor/`) ya da mutlak yol.
-    # Ön yüz -Y'ye bakar, genişlik X, yükseklik Z olmalı; ölçüsü bu `outer_*`'dan
-    # `step_size_tolerance` kadardan fazla sapıyorsa hata verilir.
-    step_path: str = "vendor/touch-display-2-5inch.step"
+    active_offset_z: float = 2.14
+    # Görüş alanı (V.A): rezistif film bunun içinde basınca dokunma sayar; çerçeve buraya basmaz.
+    view_width: float = 110.70
+    view_height: float = 67.40
+    # 4 köşe deliği (kartın cam dışında kalan üst ve alt şeritlerinde), M2.5 vida geçer.
+    screw: float = 2.5
+    screw_count: int = 4
+    hole_diameter: float = 3.0
+    hole_spacing_x: float = 115.11
+    hole_spacing_z: float = 83.92
+    # HDMI soketi (tam boy, A tipi): kartın arka yüzünde, üst kenara yakın; ağzı +Z'ye (üst kenara)
+    # bakar, kenardan 5 mm içeride. (x0, x1, z0, z1) ve arka yüzden yüksekliği.
+    hdmi_x0: float = -15.0
+    hdmi_x1: float = 0.1
+    hdmi_z0: float = 27.44
+    hdmi_z1: float = 39.54
+    hdmi_height: float = 6.0
+    # 26 pin dişi başlık (Pi başlığının 1–26. pinleri): arka yüzden en yüksek öğe.
+    header_x0: float = -15.6
+    header_x1: float = 17.4
+    header_z0: float = -16.26
+    header_z1: float = -11.26
+    header_height: float = 13.5
+    # Sağ kenarda micro USB ("Power Only", kullanılmaz) ve arka ışık anahtarı: kart kenarından
+    # 0.65 mm taşar. Anahtar montajdan önce ON'a alınır; çerçeve duvarında erişim çentiği var.
+    side_x0: float = 55.6
+    side_x1: float = 61.2
+    side_z0: float = -15.86
+    side_z1: float = -7.96
+    side_height: float = 3.4
+    # İsteğe bağlı Waveshare STEP'i: depo köküne göre (gitignore'lu `vendor/`) ya da mutlak yol.
+    # STEP'in kendi ekseninde ön yüz +Z'ye, üst kenar +Y'ye bakar; `step_front_center` camın ön
+    # yüzünün merkezidir (STEP koordinatı). Yüklenince ölçüsü kart ölçüsünden
+    # `step_size_tolerance`'tan fazla saparsa hata verilir.
+    step_path: str = "vendor/waveshare-5inch-hdmi-lcd.step"
+    step_front_center: tuple[float, float, float] = (0.0, -2.14, 4.2)
     step_size_tolerance: float = 1.0
-    # ⚠ Konnektörler arka yüzde, bu yan kenardadır; kenardan içeri payı, merkezden dikey
-    # kaçıklığı (Z) ve gövdesi (genişlik Z, kenara dik derinlik, arka yüzden yükseklik).
-    connector_side: DisplaySide = DisplaySide.RIGHT
-    dsi_z: float = 20.0
-    dsi_edge_inset: float = 1.0
-    dsi_connector_width: float = 17.5
-    dsi_connector_depth: float = 5.0
-    dsi_connector_height: float = 2.5
-    # DSI şerit kablonun (15 pin) genişliği.
-    dsi_ribbon_width: float = 16.0
-    # ⚠ 5 V / GND besleme konnektörü (klemens kartına gider).
-    power_z: float = -20.0
-    power_edge_inset: float = 1.0
-    power_connector_width: float = 8.0
-    power_connector_depth: float = 6.0
-    power_connector_height: float = 5.0
+
+    @property
+    def thickness(self) -> float:
+        """Ön yüzden kartın arka yüzüne."""
+        return self.front_stack + self.board_thickness
+
+    @property
+    def hdmi_center_x(self) -> float:
+        return (self.hdmi_x0 + self.hdmi_x1) / 2
 
 
 @dataclass(frozen=True)
 class DisplayFrame:
-    """Ekran çerçevesi (tek parça): ön tarafta pencereli ön yüz plakası (ekranın ön yüzünü tutar),
-    çevresinde yan duvarlar, yan kenarlarda ön panele bağlanan M3 kulaklar.
+    """Ekran çerçevesi (tek parça): ön tarafta pencereli ön yüz plakası, çevresinde yan duvarlar,
+    köşelerde kartı taşıyan dört blok, yan kenarlarda ön panele bağlanan M3 kulaklar.
 
-    Ekran arkadan yuvaya konur; 8 M2.5 vida ekranın deliklerinden geçip ön yüz plakasındaki somun
-    yuvalarına sıkılır. Yerleşim (modül koordinatı): çerçevenin ön yüzü `front_y`'de (ön panelin
-    arka yüzü, iskeletin ön yüzüyle aynı düzlem); alt kenarı giriş kapağı plakasının üstünde
-    `gap_above_entry` boşlukla durur. Gerçek ön panel (#28) gelince bu iki değer panelin yerine
-    göre güncellenir.
+    Ekran arkadan yuvaya konur; kart köşe bloklarına oturur, 4 M2.5 vida kartın deliklerinden
+    geçip blokların üstündeki somun yuvalarına sıkılır. Yerleşim (modül koordinatı): çerçevenin
+    ön yüzü `front_y`'de (ön panelin arka yüzü, iskeletin ön yüzüyle aynı düzlem); alt kenarı
+    giriş kapağı plakasının üstünde `gap_above_entry` boşlukla durur. Gerçek ön panel (#28)
+    gelince bu iki değer panelin yerine göre güncellenir.
     """
 
     wall: float = 3.0
-    # Ön yüz plakasının kalınlığı: somun yuvası + vida ucu rahatlığı + et sığmalıdır.
-    bezel_thickness: float = 6.0
-    # Duvarın ekranın arka yüzünden bu kadar yukarı uzaması (sertlik).
+    # Ön yüz plakasının kalınlığı.
+    bezel_thickness: float = 4.0
+    # Duvarın kartın arka yüzünden bu kadar yukarı uzaması (sertlik).
     rim_above_rear: float = 3.0
-    # Pencere, aktif alandan her kenarda bu kadar geniş.
+    # Pencere, aktif alandan her kenarda bu kadar geniş; görüş alanını (V.A) da açık bırakmalı.
     window_margin: float = 1.5
-    # Vida ucunun somunun altına taşan kısmı için delik payı; delik tabanında kalan en az et.
+    # Ekranın ön yüzü ile plaka arasındaki boşluk: köşe blokları kartı bu kadar geride tutar,
+    # plaka rezistif filme bastırmaz (basınç sahte dokunma üretir).
+    touch_relief: float = 0.2
+    # Köşe bloğunun delik ekseninden içeriye (ekran merkezine doğru, X) genişliği.
+    block_inner_half_width: float = 4.5
+    # Vida ucunun somunun altına taşan kısmı için delik payı; yuva ile cam yuvası arası en az et.
     screw_relief_extra: float = 0.5
     relief_skin: float = 1.0
     # Ön panele bağlanma kulakları (her yanda): genişlik (duvar dışına), yükseklik, ekran
@@ -739,22 +757,24 @@ class DisplayFrame:
     mount_ear_height: float = 12.0
     mount_z: tuple[float, ...] = (-28.0, 28.0)
     mount_skin: float = 1.5
-    # Konnektör yan duvarındaki kablo geçidi: kablonun iki yanında pay, ekranın arka yüzünün
-    # altına inen taban, kablonun duvarın dışında yayına başlamadan önce düz gittiği mesafe.
+    # Duvar çentikleri (HDMI fişi, yan konnektörler): öğenin iki yanında pay, kartın arka
+    # yüzünün altına inen taban.
     relief_margin: float = 1.5
     relief_below_rear: float = 1.0
-    cable_exit_gap: float = 2.0
-    # DSI kablosu: en küçük bükülme yarıçapı (keskin katlanma yok), kullanılan yarıçap, şerit +
-    # kablo yolu kalınlığı, çıkış yayından sonra serbest uç (Pi tarafı #26 buna bağlanır).
-    dsi_min_bend_radius: float = 5.0
-    dsi_bend_radius: float = 8.0
-    dsi_corridor_thickness: float = 1.6
-    dsi_exit_length: float = 20.0
-    # 5 V / GND besleme kablosu (2 telli), klemens kartına (#26) gider.
-    power_min_bend_radius: float = 6.0
-    power_bend_radius: float = 10.0
-    power_corridor_thickness: float = 3.0
-    power_exit_length: float = 20.0
+    # ⚠ micro HDMI → HDMI kablonun HDMI ucu 90° açılı, kablo arkaya (+Y) çıkar: düz fiş üst
+    # kenardan ~40 mm taşar ve kablo dönüşüyle birlikte ekranın üstüne sığmaz. Fiş başı zarfı
+    # (genişlik X, soket ağzından yükseklik Z, kartın arka yüzünden derinlik Y), kablo çapı ve
+    # başın arkasından düz giden serbest uç (Pi tarafı #26 buna bağlanır).
+    hdmi_plug_width: float = 21.0
+    hdmi_plug_rise: float = 15.0
+    hdmi_plug_depth: float = 25.0
+    hdmi_cable_diameter: float = 6.0
+    hdmi_exit_length: float = 20.0
+    # 26 pin başlığa takılan dişi-erkek jumper demeti (8 tel): konnektör gövdeleri başlıktan
+    # düz arkaya; gövde boyu, demetin her yanda başlıktan taşması, serbest uç (klemens kartına).
+    touch_housing_length: float = 14.0
+    touch_bundle_margin: float = 1.0
+    touch_exit_length: float = 20.0
     # Yerleşim.
     front_y: float = 0.0
     gap_above_entry: float = 5.0
