@@ -1,9 +1,20 @@
+# Python
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+dist/
+.DS_Store
+
+# Araç önbellekleri
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.DS_Store
-*.egg-info/
-dist/
+
+# CAD çıktıları (STL/STEP): git'e girmez, `uv run python -m pilmatik_cad` ile üretilir
+build/
+*.stl
+*.step
+
+# Üretici referans modelleri (Pi 5, Waveshare ekran STEP'leri): ağdan indirilir, git'e girmez
+vendor/

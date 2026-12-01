@@ -19,10 +19,10 @@ Ayrıntılı araştırmalar ve kaynaklar:
 | Konu | Karar |
 |---|---|
 | Bilgisayar | Raspberry Pi 5 |
-| Ekran | Resmi Raspberry Pi Touch Display 2 **5"** (40 $). 720×1280, doğal yönü dikey, 5 parmak dokunmatik. Görüntü DSI'dan, besleme 5 V/GND'den (klemens kartı üzerinden). Dış ölçü 91.46×143.4 mm, aktif alan 62.1×110.4 mm. Kutudan 8 adet M2.5 vida çıkıyor. Overlay: `vc4-kms-dsi-ili9881-5inch`. Araştırma raporlarındaki 7" ölçüleri artık geçersiz. **Yatay monte edilir** (1280×720, dönüş yazılımda), klavye tuşları ~9 mm olur. |
+| Ekran | **Waveshare 5inch HDMI LCD** (SKU 10563, Rev3.1; 2026-12-01'de Touch Display 2'nin yerine). 800×480, rezistif dokunmatik (XPT2046, SPI; kalemle de çalışır). Görüntü HDMI'dan: Pi 5'in micro HDMI'sından **HDMI ucu 90° açılı** micro HDMI → HDMI kablo (kutudaki U adaptör ekran Pi'nin üstüne takılırsa işe yarar, burada kullanılmaz). Dokunmatik ve 5 V besleme ekranın arkasındaki 26 pin dişi başlıktan, 8 telli jumper ile klemens kartına. Kart 121.11×89.37 mm, cam 120.70×75.80 mm, aktif alan 108.00×64.80 mm, görüş alanı 110.70×67.40 mm, 4 köşe deliği Ø3 (115.11×83.92). Arka yüzden en yüksek öğe 26 pin başlık: ön yüzden toplam 21.3 mm. Akım 5 V'ta ~235 mA (arka ışık açık). **Yatay** monte edilir, klavye tuşları ~9 mm. ⚠ Waveshare ürün sayfası Pi 5'i uyumlu listesinde saymıyor; HDMI ve `ads7846` overlay'i Pi 5'te kurulumda denenecek. |
 | Kabul edilen piller | v1: AA, AAA, C, D, 9V. **Kabul edilmeyenler:** düğme pil (ince, IR ışınından kaçabilir, rayda durabilir), Li-ion hücreler, batarya paketleri (telefon/laptop bataryası, powerbank). Kabul edilmeyenler iade ağzına gider. |
 | Kayıt | Kullanım gönüllü, kayıt ekrandan serbest yapılır (okul listesi/CSV yok). |
-| 3D yazıcı | **Zaxe X1**. Baskı hacmi 200×200×220 mm (⚠ üçüncü taraf kaynak, Zaxe sitesinde/menüde doğrulanmalı). |
+| 3D yazıcı | **Zaxe X1**. Baskı hacmi 200×200×220 mm (kullanıcı doğruladı, 2026-12-01). |
 | Kamera | **Camera Module 3, standart sürüm** (NoIR değil, Wide değil). Kesin. |
 | Kasa | Her şey 3D modellenip Zaxe yazıcıda basılacak |
 | Pil girişi | Yarık ağız, eğimli ray ve üç konumlu devrilen tabla (ayrıntı: 3D tasarım bölümü) |
@@ -59,7 +59,8 @@ Ayrıntılı araştırmalar ve kaynaklar:
 ## Öneriler (kesin karar değil)
 
 - **Arayüz:** NiceGUI ve Chromium kiosk modu. Ekran klavyesi uygulamanın içinde yapılacak: okul numarası için rakam tuş takımı, ad soyad için Türkçe harfli klavye.
-  - Ekran yatay: 110.4 mm genişlikte 12 tuş → ~9 mm. Dikeyde ~5 mm olurdu, kullanılamazdı.
+  - Ekran yatay, 800×480: 108 mm genişlikte 12 tuş → ~9 mm (~66 px). Arayüz 800×480'e göre düzenlenecek (şu an 1280 px genişliğe göre).
+  - Dokunmatik rezistif: parmakla basınç ister, çoklu dokunma yok. İlk kurulumda kalibre edilir.
   - Oturum zaman aşımı: 45 sn işlem yoksa ana ekrana döner. Yoksa sıradaki öğrencinin pili öncekine yazılır.
   - Kayıtta onay adımı: büyük puntoyla "Bilgilerini onayla" (numara + ad soyad). Pil atarken numara girilince kayıtlı ad soyad ekranda görünür, öğrenci başkasının numarasına yazmadığını görür.
   - Yönetici ekranı (PIN korumalı; bakım kapağı ayrıca kilitli): kayıt düzeltme ve atım iptali, rapor (CSV), yeni dönem, günlük sınır ayarı, PIN değiştirme, USB'ye tek tuş yedek, sensör/servo testi, veri toplama modu, "Kapat".
@@ -98,8 +99,10 @@ Ayrıntılı araştırmalar ve kaynaklar:
   - Anahtarlama: AO3400A MOSFET. SOT-23 (SMD) kılıflı, delikli plakete SOT-23→DIP çevirici kartla takılır. Ya da delikli bacaklı logic-level MOSFET. Hazır modül alınacaksa dikkat: IRF520 modülleri 3.3 V'ta tam açılmaz.
   - Şemada: Gate–GND 10 kΩ pull-down (açılışta LED rastgele yanmasın), GPIO23–Gate 220–330 Ω seri direnç, LED akım sınırlama direnci (dirençli 5 V şerit LED ise gerekmez).
 - **Buzzer:** Aktif 5 V buzzer, BC547/2N2222 NPN transistör ve 1 kΩ baz direnciyle GPIO24'ten sürülür. Buzzer'ın 5 V'u Pi'den değil, harici 5 V servo/LED hattından alınır (bobin paraziti Pi'den uzak kalır; GND ortak). Pinden doğrudan sürülmez. Buzzer uçlarına ters bağlı 1N4148 geri tepme diyodu (bobinli buzzerda transistörü korur, piezoya zararı yok).
-- **Kablolama:** Pi'nin üstüne HAT takılmaz. 40 pin IDC dişi-dişi şerit kablo ile Pi'den çıkılır, kasa iç duvarına vidalı klemens kartına (breakout) gidilir. Active Cooler ve kamera/ekran şerit kabloları serbest kalır. Şerit kablo kısa tutulur (15–20 cm). Kasa çiziminde Pi'nin 40 pin kenarında ~2 cm boşluk: şerit kablo dışa döner, Active Cooler'ın ve CSI/DSI kablolarının üstünden geçmez.
-  - Şerit kablo 40 pinin hepsini kaplar: ekranın 5 V/GND besleme kablosu GPIO pinlerine değil, klemens kartına bağlanır. Klemens kartında vidalı klemenslerin yanında erkek pin başlıkları da olsun: ekranın dişi Dupont uçlu besleme kablosu kesilmeden takılır.
+- **Kablolama:** Pi'nin üstüne HAT takılmaz. 40 pin IDC dişi-dişi şerit kablo ile Pi'den çıkılır, kasa iç duvarına vidalı klemens kartına (breakout) gidilir. Active Cooler, kamera şerit kablosu ve ekranın HDMI kablosu serbest kalır. Şerit kablo kısa tutulur (15–20 cm). Kasa çiziminde Pi'nin 40 pin kenarında ~2 cm boşluk: şerit kablo dışa döner, Active Cooler'ın ve CSI / HDMI kablolarının üstünden geçmez.
+  - Şerit kablo 40 pinin hepsini kaplar: ekranın 26 pin başlığı Pi'ye değil, 8 telli dişi-erkek jumper ile klemens kartına bağlanır. Klemens kartında vidalı klemenslerin yanında erkek/dişi pin başlıkları da olsun: jumper uçları kesilmeden takılır.
+  - Ekran başlığı → Pi (fiziksel pin / GPIO): 5 V (2 → 2), GND (6 → 6), 3.3 V (1 → 1), TP_SI (19 → 19, GPIO10 MOSI), TP_SO (21 → 21, GPIO9 MISO), TP_SCK (23 → 23, GPIO11 SCLK), TP_CS (26 → 26, GPIO7 CE1), **TP_IRQ (22 → 37, GPIO26)**. Ekran kendi başına GPIO25'i (pin 22) ister, ama GPIO25 kapak sensörü: IRQ teli pin 37'ye gider.
+  - `config.txt`: `dtparam=spi=on` ve `dtoverlay=ads7846,cs=1,penirq=26,penirq_pull=2,speed=50000,keep_vref_on=0,swapxy=0,pmax=255,xohms=150,xmin=200,xmax=3900,ymin=200,ymax=3900` (Waveshare wiki'deki satır, penirq 26'ya taşındı; ⚠ Pi 5'te denenmedi). HDMI 800×480 KMS ile kendiliğinden gelmezse `cmdline.txt`'ye `video=HDMI-A-1:800x480@60`.
 - **Elektrik kesintisi:**
   - High Endurance microSD kart.
   - log2ram: loglar RAM'de, SD'ye az yazılır.
@@ -140,12 +143,12 @@ Ayrıntılı araştırmalar ve kaynaklar:
 ## 3D tasarım (şu anki aşama)
 
 Gereken çizimler ve ölçüler:
-- **Baskı sınırı:** Zaxe X1, 200×200×220 mm (⚠). 5" ekran (91.46×143.4 mm) tek parçalık bir çerçeveye rahat sığar. Kasanın gövdesi ise bölünmeli.
-- **Resmi STEP dosyası olanlar:** Pi 5 ve Touch Display 2. 5" modelin STEP dosyası pip.raspberrypi.com'da olabilir (`raspberry-pi-touch-display-2-step-5inch`, ⚠ doğrulanmadı); 7" için olduğu doğrulandı. Camera Module 3 ve Active Cooler için yalnızca PDF çizim var.
+- **Baskı sınırı:** Zaxe X1, 200×200×220 mm. Ekran çerçevesi (151.5×95.8×15 mm) tek parça basılır. Kasanın gövdesi ise bölünmeli.
+- **Üretici STEP dosyası olanlar:** Pi 5 (Waveshare wiki: `RaspberryPi5-step.zip`) ve ekran (Waveshare wiki: `5inch_HDMI_LCD_3D_Drawing.zip` → `5inch-hdmi-lcd-sku10563_asm.stp`). İkisi de git'e girmez; `vendor/raspberry-pi-5.step` ve `vendor/waveshare-5inch-hdmi-lcd.step` olarak konur, yoksa aynı ölçülerden vekil model kullanılır. Camera Module 3 ve Active Cooler için yalnızca PDF çizim var.
 - **Pi 5 montaj delikleri:** Ø2.7 mm, 58×49 mm aralıklı.
 - **Camera Module 3 delik aralığı:** ~21×12.5 mm. PDF'ten okundu (⚠), basmadan önce kumpasla ölçülmeli.
-- **CAD aracı:** Kodla modelleme, **build123d** (Python). Ölçüler parametre; ajan STEP/STL üretir. Pi 5 ve Touch Display 2'nin resmi STEP'leri montaja eklenir.
-- **Parça baskı sınırı:** 190×190×210 mm (X1'in 200×200×220'sinden her eksende 10 mm pay; parametre, yazıcı menüsünden doğrulanınca güncellenir). İki üçüncü taraf kaynak (Aniwaa, Fabbaloo) 200×200×220 diyor.
+- **CAD aracı:** Kodla modelleme, **build123d** (Python). Ölçüler parametre; ajan STEP/STL üretir. Pi 5 ve ekranın üretici STEP'leri montaja eklenir.
+- **Parça baskı sınırı:** 190×190×210 mm (X1'in 200×200×220'sinden her eksende 10 mm pay: etek/brim ve tabla kenarı için).
 - **Kurulum yeri:** Masa/dolap üstü. Toplam yükseklik ≤ 45 cm, ekran ~göğüs hizası.
 - **Kova:** Hazır, kulpsuz, düz kenarlı ~2–3 L teneke kutu (~150–200 AA). Ölçüsü parametre; kutu alınana dek Ø130×180 mm varsayılır.
 - **Yerleşim (kule):** Ön yüzde üstte yatay ekran, altında yarık giriş ağzı, altta iade ağzı. İçeride yukarıdan aşağı: kamera/LED kubbesi → tabla (ray girişten iner) → oluk → hazne + kova. Arkada elektronik bölmesi ve arka panel. Bakım kapağı yanda (Pilmatik duvara dayalıyken de açılır), kova oradan çıkar.
@@ -175,7 +178,7 @@ Gereken çizimler ve ölçüler:
   - Tabla uzunluğu ~70 mm, en büyük pil (D) sığar, daha uzun nesne oturmaz.
 - **Kamera mesafesi:** Lens ile tabla tabanı arası **14–15 cm**. 11–12 cm'de D pilin (Ø34.2) üst yüzeyi lense ~8 cm kalır, standart lensin 10 cm netleme sınırının içine girer. 14–15 cm'de D üstü ~10.6–11.6 cm, AAA üstü ~13–14 cm. Bu mesafede standart lensin gördüğü genişlik ~19 cm (pil görüntüde küçülür, çözünürlük yine bol). Kubbe ~3 cm uzar; ayrı parça, 220 mm baskı yüksekliğine sığar. Kubbe daha kısa olacaksa Camera Module 3 Wide gerekir (kenar bozulması daha fazla).
 - **Parçalar ve bölmeler:**
-  - Ekran çerçevesi (yatay): DSI konnektörü yan kenara gelir, kablonun keskin katlanmadan dönebileceği boşluk bırakılır
+  - Ekran çerçevesi (yatay): kart köşe bloklarına 4 M2.5 vida + somunla bağlanır; ön plaka rezistif filme basmaz (0.2 mm boşluk), pencere görüş alanını tam açar. Üst duvarda 90° HDMI fişi, sağ duvarda arka ışık anahtarı çentiği.
   - Kamera ve LED kubbesi: Camera Module 3 montaj delikleri M2 (~2.2 mm), kubbedeki delikler M2 çizilir.
   - Yarık giriş ağzı ve ray
   - Devrilen tabla ve servo yuvası (MG90S, MG996R'ye büyütülebilir; tabla–duvar boşluğu ≥ 5 mm)
@@ -195,18 +198,19 @@ Gereken çizimler ve ölçüler:
 ## Açık sorular
 
 - [x] Zaxe modeli: **X1**.
-- [ ] X1 baskı hacmini (200×200×220 mm) yazıcının kendi belgesinden doğrula. Hiçbir parça bu ölçüyü aşmamalı; kasa birkaç parçada basılıp vida veya geçme ile birleştirilecek.
+- [x] X1 baskı hacmi 200×200×220 mm (kullanıcı doğruladı). Hiçbir parça bu ölçüyü aşmamalı; kasa birkaç parçada basılıp vida veya geçme ile birleştirilecek.
 - [x] Yazıcı X1+ değil, X1.
 - [x] Kabul edilen piller: AA, AAA, C, D, 9V. Düğme pil, Li-ion hücreler ve batarya paketleri kabul edilmez.
 - [x] Kamera: Camera Module 3 standart, kesin.
 - [ ] KVKK: veli rızası (kağıt üzerinde, okulda), veri sorumlusu ve saklama süresi (Pilmatik veriyi hiç silmiyor). Okul yönetimine sorulacak. Metinde vurgula: kamera görüntüsü (veri toplama modu hariç) diske yazılmaz, yalnızca RAM'de işlenip silinir; öğrencinin eli/yüzü kaydedilmez.
-- [ ] 5" Touch Display 2 STEP dosyasını pip.raspberrypi.com'dan indir.
+- [x] Ekran (Waveshare 5inch HDMI LCD) ve Pi 5 STEP'leri Waveshare wiki'den indirildi.
+- [ ] Ekran gelince: 90° açılı HDMI fişinin başı (21×15×25 mm zarfı varsayıldı ⚠) çerçevenin üst çentiğine sığıyor mu; arka ışık anahtarı ON.
+- [ ] Pi 5'te: HDMI 800×480 görüntü ve `ads7846` dokunmatik (penirq=26) çalışıyor mu, kalibrasyon.
 - [ ] Prototipte denenecek: break-beam oluktan kayan AAA pili yakalıyor mu?
 - [ ] Prototipte denenecek (ray + tabla): 9V ve AAA 40–45° PLA rayda kayıyor mu? Rayın son bölümü kaç derece olmalı? D pil tablaya çarpınca sekiyor mu (ped sabit duvarda)? Tabla 0°'de yuvarlak pili tutuyor mu? 9V V-beşikten ±45°'de boşalıyor mu?
 - [ ] Prototipte denenecek: AAA giriş kapağını itip geçiyor mu? İade ağzında fırça conta / keçe perde / kapaksız siper hangisi AAA'yı takılmadan çıkarıyor?
-- [ ] İlk kurulumda: yatay ekranda labwc altında dokunmatik ekseni ekranla birlikte dönüyor mu?
 - [ ] Satın al: "Raspberry Pi 5 Camera Cable" (22→15, 300 mm).
-- [ ] Satın al: High Endurance microSD, 40 pin IDC dişi-dişi şerit kablo (15–20 cm) + duvara vidalı klemens kartı (breakout, erkek pin başlıklı), 470–1000 µF kapasitör, SOT-23 çevirici (ya da delikli logic-level MOSFET), BC547/2N2222, 1N4148 diyot, dirençler (10 kΩ ×10'luk paket — en az 6: MOSFET, servo, 3 IR pull-up, kapak sensörü pull-up; 220–330 Ω, 1 kΩ), kısa USB-A uzatma, haznenin içine metal kova, anahtarlı çoklu priz, Raspberry Pi RTC Battery (ML2020, JST), M3 ısıtmalı pirinç somun + M3 vida, Pi için M2.5 aralayıcı + vida (kutudaki 8 M2.5 yalnızca ekran için), kamera için M2 vida + somun (ya da M2 ısıtmalı somun), açık kollektör çıkışlı kablolu IR break-beam çifti ×3, panel DC jak 5.5×2.1 mm, 5 V hattı için sigorta + yuva (3–4 A), bakım kapağı mikro anahtarı (kapak sensörü), bakım kapağı için anahtarlı kamlı kilit (kapak kilidi).
+- [ ] Satın al: High Endurance microSD, 40 pin IDC dişi-dişi şerit kablo (15–20 cm) + duvara vidalı klemens kartı (breakout, erkek pin başlıklı), 470–1000 µF kapasitör, SOT-23 çevirici (ya da delikli logic-level MOSFET), BC547/2N2222, 1N4148 diyot, dirençler (10 kΩ ×10'luk paket — en az 6: MOSFET, servo, 3 IR pull-up, kapak sensörü pull-up; 220–330 Ω, 1 kΩ), kısa USB-A uzatma, haznenin içine metal kova, anahtarlı çoklu priz, Raspberry Pi RTC Battery (ML2020, JST), M3 ısıtmalı pirinç somun + M3 vida, Pi için M2.5 aralayıcı + vida, ekran için 4 × M2.5×6 vida + somun, micro HDMI → HDMI kablo (HDMI ucu 90° açılı, ~30 cm), 8 telli dişi-erkek jumper (~30 cm), kamera için M2 vida + somun (ya da M2 ısıtmalı somun), açık kollektör çıkışlı kablolu IR break-beam çifti ×3, panel DC jak 5.5×2.1 mm, 5 V hattı için sigorta + yuva (3–4 A), bakım kapağı mikro anahtarı (kapak sensörü), bakım kapağı için anahtarlı kamlı kilit (kapak kilidi).
 - [ ] `dtoverlay=pwm,pin=12,func=4` satırını Pi 5 donanımında dene (kaynak koddan doğrulandı).
 
 ## Sonraya bırakılanlar
