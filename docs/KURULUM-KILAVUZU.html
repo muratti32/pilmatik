@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="tr" xml:lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Pilmatik ��� Kurulum K��lavuzu</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+  body{max-width:960px;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#fff}
+  h1,h2,h3,h4{line-height:1.25;margin-top:2em}
+  h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}
+  h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}
+  code{font:85% ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:.15em .35em;border-radius:4px}
+  pre{background:#f6f8fa;padding:1em;border-radius:6px;overflow:auto}
+  pre code{background:none;padding:0}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;display:block;overflow-x:auto}
+  th,td{border:1px solid #d0d7de;padding:.4em .6em;vertical-align:top}
+  th{background:#f6f8fa}
+  tr:nth-child(even) td{background:#fafbfc}
+  blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #d4a72c;background:#fff8e5}
+  nav#TOC{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.5em 1.5em;margin:1.5em 0}
+  nav#TOC ul{padding-left:1.2em}
+  @media print{body{max-width:none}pre,table,blockquote{page-break-inside:avoid}nav#TOC{display:none}}
+  </style>
+</head>
+<body>
+<h1
+id="pilmatik--kurulum-kılavuzu-3d-baskı-raspberry-pi-5-uygulama">Pilmatik
+— Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)</h1>
+<p>Bu kılavuz <code>muratti32/pilmatik</code> deposundan derlendi
+(2026-12-08). Kaynaklar:</p>
+<ul>
+<li><strong><code>main</code> dalı</strong> (GitHub'a gönderilmiş):
+yazılım v1 (<code>src/pilmatik</code>), CAD paketi
+(<code>src/pilmatik_cad</code>), <code>README.md</code>,
+<code>docs/proje-notlari.md</code>, <code>docs/research/</code>,
+<code>GLOSSARY.md</code>, <code>pyproject.toml</code>.</li>
+<li><strong><code>wip/26-elektronik-tablasi</code> dalı</strong> (yerel,
+gönderilmemiş): elektronik tablası
+(<code>src/pilmatik_cad/parts/electronics.py</code>) ve
+<code>kasa_ic</code> montajı.</li>
+<li><strong><code>feat/yazilim-v1</code> dalı</strong> (yerel,
+birleştirilmemiş): paralel, alternatif bir yazılım denemesi.</li>
+</ul>
+<p>Kılavuzdaki işaretler:</p>
+<ul>
+<li><strong>öneri (repoda yok):</strong> Depoda yazmayan, makul olduğu
+için önerilen değer/adım.</li>
+<li><strong>varsayım:</strong> Depoda doğrulanmamış, genel bilgiye
+dayanan iddia.</li>
+<li><strong>⚠</strong> Depodaki notlarda da "doğrulanmadı / denenecek"
+diye geçen konu.</li>
+</ul>
+<blockquote>
+<p><strong>En önemli uyarı:</strong> Şu anki yazılım <strong>yalnızca
+sahte (mock) donanımla</strong> çalışır. Gerçek IR sensörleri, servo,
+kamera, LED, buzzer ve kapak sensörü yazılıma <strong>henüz
+bağlanmadı</strong> (ayrıntı: Bölüm 3.1). Pi'yi kurup uygulamayı
+açabilirsiniz, ama pil atınca hiçbir şey olmaz; olaylar klavyeden taklit
+edilir.</p>
+</blockquote>
+<hr />
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a
+href="#pilmatik--kurulum-kılavuzu-3d-baskı-raspberry-pi-5-uygulama"
+id="toc-pilmatik--kurulum-kılavuzu-3d-baskı-raspberry-pi-5-uygulama">Pilmatik
+— Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)</a>
+<ul>
+<li><a href="#bölüm-1--3d-baskı" id="toc-bölüm-1--3d-baskı">Bölüm 1 — 3D
+baskı</a>
+<ul>
+<li><a href="#11-gerekenler" id="toc-11-gerekenler">1.1
+Gerekenler</a></li>
+<li><a href="#12-stlstep-dosyalarını-üretmek"
+id="toc-12-stlstep-dosyalarını-üretmek">1.2 STL/STEP dosyalarını
+üretmek</a></li>
+<li><a href="#13-basılacak-parçalar" id="toc-13-basılacak-parçalar">1.3
+Basılacak parçalar</a></li>
+<li><a href="#14-önce-tolerans-kuponu-sonuçları-paramspyye-işlemek"
+id="toc-14-önce-tolerans-kuponu-sonuçları-paramspyye-işlemek">1.4 Önce
+tolerans kuponu, sonuçları <code>params.py</code>'ye işlemek</a></li>
+<li><a href="#15-baskı-ayarları" id="toc-15-baskı-ayarları">1.5 Baskı
+ayarları</a></li>
+<li><a href="#16-satın-alınacak-bağlantı-elemanları-ve-parçalar-bom"
+id="toc-16-satın-alınacak-bağlantı-elemanları-ve-parçalar-bom">1.6 Satın
+alınacak bağlantı elemanları ve parçalar (BOM)</a></li>
+</ul></li>
+<li><a href="#bölüm-2--raspberry-pi-5-kurulumu"
+id="toc-bölüm-2--raspberry-pi-5-kurulumu">Bölüm 2 — Raspberry Pi 5
+kurulumu</a>
+<ul>
+<li><a href="#21-i̇şletim-sistemini-yazmak"
+id="toc-21-i̇şletim-sistemini-yazmak">2.1 İşletim sistemini
+yazmak</a></li>
+<li><a href="#22-i̇lk-açılış-ve-güncelleme"
+id="toc-22-i̇lk-açılış-ve-güncelleme">2.2 İlk açılış ve
+güncelleme</a></li>
+<li><a href="#23-bootfirmwareconfigtxt"
+id="toc-23-bootfirmwareconfigtxt">2.3
+<code>/boot/firmware/config.txt</code></a></li>
+<li><a
+href="#24-ekran-waveshare-5inch-hdmi-lcd--henüz-test-edi̇lmedi̇-pi-5te"
+id="toc-24-ekran-waveshare-5inch-hdmi-lcd--henüz-test-edi̇lmedi̇-pi-5te">2.4
+Ekran: Waveshare 5inch HDMI LCD — <strong>HENÜZ TEST EDİLMEDİ (Pi
+5'te)</strong></a></li>
+<li><a href="#25-kamera-raspberry-pi-camera-module-3-standart"
+id="toc-25-kamera-raspberry-pi-camera-module-3-standart">2.5 Kamera:
+Raspberry Pi Camera Module 3 (standart)</a></li>
+<li><a href="#26-gpio--kablolama" id="toc-26-gpio--kablolama">2.6 GPIO /
+kablolama</a></li>
+<li><a href="#27-güç" id="toc-27-güç">2.7 Güç</a></li>
+</ul></li>
+<li><a href="#bölüm-3--uygulamayı-kurma-ve-çalıştırma"
+id="toc-bölüm-3--uygulamayı-kurma-ve-çalıştırma">Bölüm 3 — Uygulamayı
+kurma ve çalıştırma</a>
+<ul>
+<li><a
+href="#31-önce-bilin-yazılım-şu-an-yalnızca-sahte-mock-donanımla-çalışır"
+id="toc-31-önce-bilin-yazılım-şu-an-yalnızca-sahte-mock-donanımla-çalışır">3.1
+Önce bilin: yazılım şu an yalnızca sahte (mock) donanımla
+çalışır</a></li>
+<li><a href="#32-piye-kurulum" id="toc-32-piye-kurulum">3.2 Pi'ye
+kurulum</a></li>
+<li><a href="#33-uygulamayı-başlatmak"
+id="toc-33-uygulamayı-başlatmak">3.3 Uygulamayı başlatmak</a></li>
+<li><a href="#34-i̇lk-açılış-pin-ve-saat"
+id="toc-34-i̇lk-açılış-pin-ve-saat">3.4 İlk açılış: PIN ve saat</a></li>
+<li><a href="#35-mock-modda-deneme-klavye-kısayolları"
+id="toc-35-mock-modda-deneme-klavye-kısayolları">3.5 Mock modda deneme
+(klavye kısayolları)</a></li>
+<li><a href="#36-yönetici-ekranı-yedek-ve-rapor"
+id="toc-36-yönetici-ekranı-yedek-ve-rapor">3.6 Yönetici ekranı, yedek ve
+rapor</a></li>
+<li><a href="#37-veri-toplama-modu" id="toc-37-veri-toplama-modu">3.7
+Veri toplama modu</a></li>
+<li><a href="#38-model-eğitimi-yalnızca-dizüstü-pide-çalışmaz"
+id="toc-38-model-eğitimi-yalnızca-dizüstü-pide-çalışmaz">3.8 Model
+eğitimi (yalnızca dizüstü, Pi'de çalışmaz)</a></li>
+<li><a href="#39-açılışta-otomatik-başlatma-ve-kiosk--öneri-repoda-yok"
+id="toc-39-açılışta-otomatik-başlatma-ve-kiosk--öneri-repoda-yok">3.9
+Açılışta otomatik başlatma ve kiosk — <strong>öneri (repoda
+yok)</strong></a></li>
+<li><a href="#310-kontroller-geliştirici-dizüstünde"
+id="toc-310-kontroller-geliştirici-dizüstünde">3.10 Kontroller
+(geliştirici, dizüstünde)</a></li>
+</ul></li>
+<li><a href="#test-edilmemiş--açık-konular"
+id="toc-test-edilmemiş--açık-konular">Test edilmemiş / açık
+konular</a></li>
+</ul></li>
+</ul>
+</nav>
+<h2 id="bölüm-1--3d-baskı">Bölüm 1 — 3D baskı</h2>
+<h3 id="11-gerekenler">1.1 Gerekenler</h3>
+<ul>
+<li>Dizüstü/masaüstü bilgisayar (CAD Pi'de kurulmaz).</li>
+<li><a href="https://docs.astral.sh/uv/">uv</a> (Python paket
+yöneticisi). Projede Python sürümü <code>.python-version</code>
+dosyasında <strong>3.12</strong>; uv gerekirse kendisi indirir.</li>
+<li>3D yazıcı: <strong>Zaxe X1</strong>, baskı hacmi <strong>200×200×220
+mm</strong> (kullanıcı doğruladı, 2026-12-01). Kod, her parçanın
+<strong>190×190×210 mm</strong> içine sığdığını test eder (her eksende
+10 mm pay: etek/brim ve tabla kenarı için, <code>params.py</code> →
+<code>PrintBounds</code>).</li>
+</ul>
+<h3 id="12-stlstep-dosyalarını-üretmek">1.2 STL/STEP dosyalarını
+üretmek</h3>
+<ol type="1">
+<li>Depoyu klonlayın ve klasöre girin:
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/muratti32/pilmatik.git</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> pilmatik</span></code></pre></div></li>
+<li>Bağımlılıkları kurun (dizüstünde varsayılan gruplar <code>dev</code>
++ <code>cad</code>, build123d dahil):
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync</span></code></pre></div></li>
+<li>Parçaları üretin:
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> pilmatik_cad              <span class="co"># çıktı: build/cad/</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> pilmatik_cad <span class="at">--out</span> KLASOR <span class="co"># başka klasöre</span></span></code></pre></div></li>
+<li>Çıktı (<code>build/cad/</code>):
+<ul>
+<li>Her parça için <code>&lt;parça&gt;.stl</code> +
+<code>&lt;parça&gt;.step</code> — <strong>baskı yönünde, tabanı
+tablada</strong> üretilir; dilimleyicide döndürmeyin.</li>
+<li>Her montaj için <code>montaj_&lt;ad&gt;.step</code> (yalnızca
+görüntüleme/kontrol için, basılmaz).</li>
+<li>Baskı ve montaj listeleri: <code>liste_&lt;montaj&gt;.csv</code> ve
+<code>liste_&lt;montaj&gt;.md</code>.</li>
+<li>Komut sonunda <code>ekran modeli: kutu vekil model</code> yazarsa:
+Waveshare ekranın üretici STEP'i yok demektir, montajda kutu biçimli
+vekil kullanılır. Gerçek modeli görmek için
+<code>vendor/waveshare-5inch-hdmi-lcd.step</code> (Waveshare wiki:
+<code>5inch_HDMI_LCD_3D_Drawing.zip</code> →
+<code>5inch-hdmi-lcd-sku10563_asm.stp</code>) ve
+<code>vendor/raspberry-pi-5.step</code> (Waveshare wiki:
+<code>RaspberryPi5-step.zip</code>) dosyalarını koyun.
+<code>vendor/</code> ve <code>build/</code> git'e girmez.</li>
+</ul></li>
+</ol>
+<p>Bu kılavuz hazırlanırken komut <code>main</code> dalında çalıştırıldı
+ve <strong>51 dosya</strong> üretti.</p>
+<h3 id="13-basılacak-parçalar">1.3 Basılacak parçalar</h3>
+<h4 id="main-dalı-güncel-birleştirilmiş"><code>main</code> dalı (güncel,
+birleştirilmiş)</h4>
+<p>Kaynak: <code>src/pilmatik_cad/parts/__init__.py</code>
+(<code>PARTS</code>), adetler/malzeme/renk <code>liste_*.md</code>
+çıktısından, baskı yönü notları her parça modülünün açıklamasından.</p>
+<table>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Dosya adı (<code>.stl</code>)</th>
+<th>Ne</th>
+<th style="text-align: right;">Adet</th>
+<th>Malzeme / renk</th>
+<th style="text-align: right;">M3 heat-set cebi</th>
+<th>Baskı yönü / destek</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>tolerans_kuponu</code></td>
+<td>Tolerans deneme plakası (delik, geçme, heat-set, somun yuvası)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">–</td>
+<td>Desteksiz. <strong>İlk basılacak parça.</strong></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>tolerans_kuponu_dil</code></td>
+<td>Kuponun geçme dili</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">–</td>
+<td>Kuponla aynı tablada, desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>giris_agzi_govde</code></td>
+<td>Yarık giriş ağzı plakası + menteşe kulakları + rayı taşıyan
+yanaklar</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">13</td>
+<td>Ön yüz tablada, yanaklar yukarı. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>giris_kapagi</code></td>
+<td>Üstten menteşeli, içe açılan hafif ışık kapağı</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td>Arka yüz tablada. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>ray_ust</code></td>
+<td>Rayın üst bölümü (U kanal)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td>Ray yüzeyi tablada yatay (katman çizgileri kayma yönüne paralel).
+Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><code>ray_son</code></td>
+<td>Rayın son, daha yatık bölümü</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td><code>ray_ust</code> ile aynı.</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><code>tabla</code></td>
+<td>V-beşikli devrilen tabla</td>
+<td style="text-align: right;">1</td>
+<td>PLA / <strong>mat siyah</strong></td>
+<td style="text-align: right;">3</td>
+<td>Düz taban tablada, beşik yukarı. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><code>tabla_yatagi</code></td>
+<td>Yan plakalar + ped duvarı + kapalı huni + servo oturağı (tek
+parça)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / <strong>mat siyah</strong></td>
+<td style="text-align: right;">8</td>
+<td><strong>Ters</strong> basılır (montajın üstü tablada).
+Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td><code>servo_kelepcesi</code></td>
+<td>Servo flanşına bastıran plaka (2 × M3)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td>Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td><code>oluk</code></td>
+<td>Tabladan hazneye inen dar oluk (IR2 ışını içinden geçer)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">4</td>
+<td>Taban tablada, duvarlar dik. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td><code>iade_kanali</code></td>
+<td>İade ağzına inen kanal</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">8</td>
+<td>Taban tablada, duvarlar dik. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td><code>iade_kanali_tavani</code></td>
+<td>İade kanalının tünel tavanı</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td>Düz yatar, iç yüzü yukarı. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>13</td>
+<td><code>ekran_cercevesi</code></td>
+<td>Waveshare 5" HDMI LCD'yi yatay tutan çerçeve</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">4</td>
+<td>Ön yüz tablada, arka yüz yukarı. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>14</td>
+<td><code>iskelet_sol_on</code></td>
+<td>İç iskelet, sol ön çerçeve</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">6</td>
+<td>Dış yüz tablada. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td><code>iskelet_sag_on</code></td>
+<td>İç iskelet, sağ ön çerçeve</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">6</td>
+<td>Dış yüz tablada. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>16</td>
+<td><code>iskelet_sol_arka</code></td>
+<td>İç iskelet, sol arka çerçeve</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">10</td>
+<td>Dış yüz tablada. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>17</td>
+<td><code>iskelet_sag_arka</code></td>
+<td>İç iskelet, sağ arka çerçeve (servo penceresi)</td>
+<td style="text-align: right;">1</td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">10</td>
+<td>Dış yüz tablada. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>18</td>
+<td><code>iskelet_kirisi</code></td>
+<td>Sol ve sağ çerçeveyi bağlayan kiriş</td>
+<td style="text-align: right;"><strong>2</strong></td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">16 (toplam)</td>
+<td>Gövde tablada, flanşlar dik. Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>19</td>
+<td><code>iskelet_ek_levhasi</code></td>
+<td>Ön ve arka çerçeveyi birleştiren ek levhası</td>
+<td style="text-align: right;"><strong>2</strong></td>
+<td>PLA / serbest</td>
+<td style="text-align: right;">0</td>
+<td>Havşalı yüz yukarı. Desteksiz.</td>
+</tr>
+<tr class="even">
+<td>20</td>
+<td><code>kamera_kubbesi</code></td>
+<td>Camera Module 3 + LED kubbesi</td>
+<td style="text-align: right;">1</td>
+<td>PLA / <strong>mat siyah</strong></td>
+<td style="text-align: right;">0 (M2 somun yuvaları var)</td>
+<td><strong>Ters</strong> basılır (kamera plakası tablada, açık yüz
+üstte). Desteksiz.</td>
+</tr>
+<tr class="odd">
+<td>21</td>
+<td><code>kubbe_difuzoru</code></td>
+<td>LED önündeki ince ışık dağıtıcı plaka (0.8 mm)</td>
+<td style="text-align: right;"><strong>2</strong></td>
+<td>PLA / <strong>beyaz</strong></td>
+<td style="text-align: right;">0</td>
+<td>Düz yatar. İnce ve beyaz basılmalı; kubbedeki oyuğa
+yapıştırılır.</td>
+</tr>
+</tbody>
+</table>
+<p>Notlar:</p>
+<ul>
+<li>Kod ve notlara göre <strong>bütün parçalar desteksiz basılacak
+şekilde</strong> tasarlandı (sarkma ≤ 45°, kısa köprüler, düz taban; her
+modülde "İstisna yok" yazıyor). Dilimleyicide <strong>destek
+kapalı</strong> başlayın; doğrulama baskıda yapılacak.</li>
+<li>Mat siyah parçalar kameranın gördüğü yüzeylerdir (yansımayı azaltmak
+için).</li>
+<li>Kasa dış panelleri (ön/yan/arka panel, bakım kapağı, hazne, arka
+panel kelepçesi) <strong>henüz modellenmedi</strong> (notlarda #28/#29
+olarak geçiyor); bu listede yoklar.</li>
+</ul>
+<h4
+id="wip26-elektronik-tablasi-dalı-gönderilmemiş-yarım"><code>wip/26-elektronik-tablasi</code>
+dalı (gönderilmemiş, yarım)</h4>
+<p>Bu dal <code>main</code>'den <strong>daha eski</strong> bir noktadan
+ayrıldı. Ek olarak şunu üretir:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Dosya adı (<code>.stl</code>)</th>
+<th>Ne</th>
+<th style="text-align: right;">Adet</th>
+<th>Malzeme</th>
+<th style="text-align: right;">M3 heat-set cebi</th>
+<th>Baskı yönü / destek</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>elektronik_tablasi</code></td>
+<td>Pi 5, 40 pin klemens kartı, sigorta yuvası ve servo kapasitörünü
+taşıyan havalandırmalı dikey levha; iskeletin arka kenarına M3 ile
+bağlanır</td>
+<td style="text-align: right;">1</td>
+<td><strong>PETG</strong> (ısıya dayansın diye)</td>
+<td style="text-align: right;">4</td>
+<td>Arka yüz tablada, her şey yukarı büyür. Desteksiz (yalnız kısa
+köprüler).</td>
+</tr>
+</tbody>
+</table>
+<p>Bu dalla ilgili uyarılar:</p>
+<ul>
+<li>Bu dalda <strong><code>ekran_cercevesi</code> yok</strong>
+(display_frame.py <code>main</code>'e sonradan girdi) ve
+<strong>Waveshare değişiklikleri yok</strong>: dalın
+<code>params.py</code>/<code>electronics.py</code> dosyaları hâlâ eski
+ekrana (Raspberry Pi Touch Display 2, DSI kablosu) göre yazılmış,
+<code>docs/proje-notlari.md</code> dosyası da eski sürüm (Touch Display
+2). Yani elektronik tablasındaki DSI kablo çıkışı artık geçersiz; yerine
+micro-HDMI kablosu gelecek. Dal <code>main</code> ile birleştirilip
+yeniden düzenlenmeden <strong><code>elektronik_tablasi</code>
+basılmamalı</strong>.</li>
+<li>Dalın commit mesajı: "klemens kartı yerleşimi ürün kararı bekliyor"
+— klemens kartının modeli henüz seçilmedi, ölçüleri vekil (⚠).</li>
+<li>Bu dalda <code>montaj_ekran_cercevesi</code> yerine
+<code>montaj_kasa_ic.step</code> ve <code>liste_kasa_ic.*</code>
+üretilir.</li>
+<li>Dalın <code>docs/proje-notlari.md</code> dosyası değiştirilmemiş;
+elektronik yerleşimi yalnızca <code>electronics.py</code> açıklamasında
+ve <code>params.py</code> → <code>Electronics</code>/<code>Pi5</code>
+sınıflarında anlatılıyor.</li>
+</ul>
+<p>Elektronik yerleşimi (dalın <code>electronics.py</code>
+açıklamasından, özet):</p>
+<ul>
+<li>Pi 5 yatay durur, bağlantı kenarı (USB-C, micro-HDMI, CSI) yukarıda,
+40 pin başlık aşağıda.</li>
+<li>Pi, <strong>4 × M2.5 dişi–dişi altıgen aralayıcı (8 mm)</strong>
+üzerine oturur; aralayıcılar levhaya arkadan havşalı M2.5 vidayla, Pi
+aralayıcılara üstten M2.5 vidayla bağlanır (8 × M2.5×5).</li>
+<li>40 pin başlığın altında <strong>2 cm boşluk</strong>: IDC şerit
+kablo aşağı/dışa çıkar, klemens kartının erkek başlığına iner; Active
+Cooler ve kamera/HDMI kablolarının üstünden geçmez.</li>
+<li>Klemens kartı Pi'nin altında, 4 M3 taşıyıcıya vidalanır. Servo
+kapasitörü klemens kartının yanında, sigorta yuvası Pi'nin sağ altında;
+kablo bağıyla sabitlenir.</li>
+<li>Havalandırma: altta giriş yarıkları (9 yarık, ≥ 400 mm²), çıkış
+üstte arka panelde.</li>
+<li>Kamera kablosu kubbeden çıkıp levhanın üstünden yayla CSI
+konnektörüne iner. Hesaplanan kablo yolu <strong>≈ 181 mm</strong>
+(konnektöre giriş payları dahil) → 200 mm kablo gergin kalır,
+<strong>300 mm</strong> alınır.</li>
+</ul>
+<h3 id="14-önce-tolerans-kuponu-sonuçları-paramspyye-işlemek">1.4 Önce
+tolerans kuponu, sonuçları <code>params.py</code>'ye işlemek</h3>
+<p>Notlardaki baskı sırası: <strong>1) Tolerans kuponu → 2) Mekanizma
+düzeneği (ray + tabla + servo yuvası + IR cepleri + oluk, kasasız
+iskelet) → 3) Kasa.</strong></p>
+<ol type="1">
+<li><code>tolerans_kuponu.stl</code> ve
+<code>tolerans_kuponu_dil.stl</code> dosyalarını <strong>aynı tablada,
+desteksiz</strong>, asıl parçalarda kullanacağınız filament ve ayarlarla
+basın.</li>
+<li>Plakadaki her deneme kabartma etiketlidir:
+<ul>
+<li><strong>M2 / M2.5 / M3:</strong> vida geçiş delikleri, nominal +
+<code>+0.0 … +0.4</code> mm.</li>
+<li><strong>HS:</strong> M3 heat-set delikleri, Ø3.8 / 4.0 / 4.2 / 4.4
+mm.</li>
+<li><strong>SOMUN:</strong> M3 somun yuvaları, anahtar ağzı 5.5 +
+<code>+0.0 … +0.4</code> mm.</li>
+<li><strong>GEÇME:</strong> dil kenardan yuvaya sürülür; yuva = dil
+genişliği + <code>+0.0 … +0.4</code> mm.</li>
+</ul></li>
+<li>Deneyin: vidalar zorlamadan geçiyor mu, heat-set insert havya ile
+düz ve sağlam oturuyor mu, somun yuvaya sıkı ama elle giriyor mu, dil
+yuvada boşluksuz ama zorlamadan kayıyor mu.</li>
+<li>Seçtiğiniz değerleri <code>src/pilmatik_cad/params.py</code> içine
+yazın:
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclass</span>(frozen<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tolerances:</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    hole_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>          <span class="co"># vida deliği payı (mm)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    fit_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># geçme payı (mm)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    heat_set_hole_diameter: <span class="bu">float</span> <span class="op">=</span> <span class="fl">4.0</span>  <span class="co"># M3 heat-set delik çapı (mm)</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    nut_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># somun yuvası payı (mm)</span></span></code></pre></div>
+ve birleştirme yöntemini <code>Params.joining</code> alanında seçin:
+<code>JoiningMethod.HEAT_SET</code> (varsayılan) ya da
+<code>JoiningMethod.NUT_TRAP</code> (somun yuvası).</li>
+<li>Parçaları yeniden üretin
+(<code>uv run python -m pilmatik_cad</code>), kontrolleri çalıştırın
+(Bölüm 3.10) ve seçilen değerleri <code>docs/proje-notlari.md</code>'ye
+yazın.</li>
+</ol>
+<blockquote>
+<p>Şu anki değerler (0.2 mm, Ø4.0) <strong>varsayılandır</strong>, kupon
+henüz basılıp denenmedi.</p>
+</blockquote>
+<h3 id="15-baskı-ayarları">1.5 Baskı ayarları</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Ayar</th>
+<th>Değer</th>
+<th>Kaynak</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Yazıcı</td>
+<td>Zaxe X1 (200×200×220 mm)</td>
+<td><code>proje-notlari.md</code>, <code>params.py</code></td>
+</tr>
+<tr class="even">
+<td>Malzeme</td>
+<td><strong>PLA</strong> (mekanizma, iskelet, çerçeve, kubbe);
+<strong>PETG</strong> elektronik tablası (elektronik bölmesi)</td>
+<td><code>parts/__init__.py</code>, <code>proje-notlari.md</code>
+("Elektronik bölmesi PETG, dış parçalar PLA olabilir")</td>
+</tr>
+<tr class="odd">
+<td>Renk</td>
+<td>Mat siyah: <code>tabla</code>, <code>tabla_yatagi</code>,
+<code>kamera_kubbesi</code>. Beyaz: <code>kubbe_difuzoru</code>.
+Diğerleri serbest.</td>
+<td><code>parts/__init__.py</code></td>
+</tr>
+<tr class="even">
+<td>Destek</td>
+<td><strong>Kapalı</strong> (parçalar desteksiz tasarlandı)</td>
+<td>Parça modülleri, <code>proje-notlari.md</code></td>
+</tr>
+<tr class="odd">
+<td>Yön</td>
+<td>STL'deki yön (taban z=0); döndürmeyin</td>
+<td><code>README.md</code></td>
+</tr>
+<tr class="even">
+<td>Nozul</td>
+<td>0.4 mm</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="odd">
+<td>Katman yüksekliği</td>
+<td>0.2 mm; <code>kubbe_difuzoru</code> (0.8 mm) için 0.1–0.2 mm (0.8
+mm'ye tam bölünsün)</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="even">
+<td>Duvar (çevre)</td>
+<td>3–4 çevre (≥ 1.2 mm); heat-set ceplerinin etrafı dolu olsun</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="odd">
+<td>Üst/alt katman</td>
+<td>4–5 katman</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="even">
+<td>Doluluk (infill)</td>
+<td>%25–30 (gyroid/grid); iskelet ve tabla yatağı gibi taşıyıcı
+parçalarda %30–40</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="odd">
+<td>Tabla yapışması</td>
+<td>Etek (skirt); gerekirse brim (kod 10 mm pay bırakıyor)</td>
+<td>Pay: <code>params.py</code>; brim kararı <strong>öneri</strong></td>
+</tr>
+<tr class="even">
+<td>Sıcaklık</td>
+<td>PLA ~200–215 °C nozul / 60 °C tabla; PETG ~230–245 °C / 70–80 °C
+(filament etiketine bakın)</td>
+<td><strong>öneri (repoda yok)</strong></td>
+</tr>
+<tr class="odd">
+<td>Difüzör</td>
+<td>Beyaz, ince (0.8 mm), ışığı geçirsin; doluluk %100</td>
+<td>Kalınlık/renk: <code>params.py</code>; %100
+<strong>öneri</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="16-satın-alınacak-bağlantı-elemanları-ve-parçalar-bom">1.6 Satın
+alınacak bağlantı elemanları ve parçalar (BOM)</h3>
+<p>Aşağıdaki listeler <code>uv run python -m pilmatik_cad</code>
+çıktısındaki <code>liste_*.md</code> dosyalarından alındı.</p>
+<p><strong>Mekanizma düzeneği (<code>liste_mekanizma_duzenegi.md</code>,
+<code>main</code>):</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Öğe</th>
+<th style="text-align: right;">Adet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>M3 heat-set insert (M3×5.7)</td>
+<td style="text-align: right;">84</td>
+</tr>
+<tr class="even">
+<td>M3×8 vida (DIN 912)</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td>M3×10 vida (DIN 912)</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr class="even">
+<td>M3×12 vida (DIN 912)</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="odd">
+<td>M3×14 vida (DIN 912)</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr class="even">
+<td>M3×16 vida (DIN 912)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>M3×22 vida (DIN 912)</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr class="even">
+<td>M3×80 vida (DIN 912)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>M2×6 vida (DIN 912) + M2 somun (DIN 934) — kamera</td>
+<td style="text-align: right;">4 + 4</td>
+</tr>
+<tr class="even">
+<td>MG90S servo</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>Raspberry Pi Camera Module 3 (standart)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, <strong>300
+mm</strong>)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>IR break-beam verici (5 mm LED) + alıcı (5 mm)</td>
+<td style="text-align: right;">2 + 2 (IR1, IR2)</td>
+</tr>
+<tr class="even">
+<td>5 V LED şerit (8 mm geniş, 50 mm'ye kesilir)</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td>Fırça conta şeridi (iade ağzı)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>Köpük ped (EVA, 60×22×3 mm)</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ekran çerçevesi (<code>liste_ekran_cercevesi.md</code>,
+<code>main</code>):</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Öğe</th>
+<th style="text-align: right;">Adet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Waveshare 5inch HDMI LCD (800×480, rezistif dokunmatik)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>micro HDMI → HDMI kablo (HDMI ucu 90° açılı, kablo arkaya)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>Dişi-erkek jumper kablo, 8 tel (ekran 26 pin başlık → klemens
+kartı)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>M2.5×6 vida (DIN 912) + M2.5 somun (DIN 934)</td>
+<td style="text-align: right;">4 + 4</td>
+</tr>
+<tr class="odd">
+<td>M3 heat-set insert (M3×5.7)</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Elektronik tablası ile gelen ekler
+(<code>liste_kasa_ic.md</code>, yalnız
+<code>wip/26-elektronik-tablasi</code>):</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Öğe</th>
+<th style="text-align: right;">Adet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Raspberry Pi 5 + Raspberry Pi Active Cooler</td>
+<td style="text-align: right;">1 + 1</td>
+</tr>
+<tr class="even">
+<td>40 pin GPIO klemens kartı (vidalı klemens, erkek pin başlıklı) ⚠
+model seçilmedi</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td>40 pin IDC şerit kablo, dişi–dişi (15 cm)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) + M2.5×5 vida</td>
+<td style="text-align: right;">4 + 8</td>
+</tr>
+<tr class="odd">
+<td>Ek M3 heat-set insert</td>
+<td style="text-align: right;">+4 (toplam 88, ekran çerçevesi
+hariç)</td>
+</tr>
+<tr class="even">
+<td>Ek M3×8 / M3×10 vida</td>
+<td style="text-align: right;">+4 / +4</td>
+</tr>
+<tr class="odd">
+<td>Elektrolitik kapasitör (470–1000 µF, ≥ 10 V, Ø10×20 mm)</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>Sigorta yuvası (3–4 A, 5×20 mm) ve sigorta</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<p>Toplam M3 heat-set (mekanizma + ekran çerçevesi + elektronik
+tablası): <strong>92</strong> — yedekle birlikte 100'lük paket alın
+(<strong>öneri</strong>).</p>
+<p><strong>Notlardaki diğer satın alma listesi
+(<code>docs/proje-notlari.md</code>, "Açık sorular"):</strong> High
+Endurance microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP
+çevirici (ya da delikli logic-level MOSFET), BC547/2N2222 NPN, 1N4148
+diyot, dirençler (10 kΩ en az 6 adet; 220–330 Ω; 1 kΩ), kısa USB-A
+uzatma, metal kova (Ø130×180 mm varsayıldı ⚠), anahtarlı çoklu priz,
+Raspberry Pi RTC Battery (ML2020, JST), açık kollektör çıkışlı kablolu
+IR break-beam çifti <strong>×3</strong> (IR1, IR2, IR3; CAD listesinde
+yalnız 2 çift var çünkü IR3 cepleri hazne ile gelecek), panel DC jak
+5.5×2.1 mm, 5 V hattı için sigorta + yuva (3–4 A), aktif 5 V buzzer,
+bakım kapağı mikro anahtarı, anahtarlı kamlı kilit, resmi 27 W USB-C
+adaptör, 5 V 3 A yardımcı adaptör.</p>
+<hr />
+<h2 id="bölüm-2--raspberry-pi-5-kurulumu">Bölüm 2 — Raspberry Pi 5
+kurulumu</h2>
+<h3 id="21-i̇şletim-sistemini-yazmak">2.1 İşletim sistemini yazmak</h3>
+<ol type="1">
+<li>Bilgisayara <strong>Raspberry Pi Imager</strong> kurun.</li>
+<li>Cihaz: <strong>Raspberry Pi 5</strong>. İşletim sistemi:
+<strong>Raspberry Pi OS (64-bit)</strong> — Bookworm, masaüstlü sürüm
+(kiosk tarayıcı için masaüstü gerekir). Depolama: <strong>High Endurance
+microSD</strong> (notlardaki karar).</li>
+<li>"Ayarları düzenle" (OS customisation) ekranında
+(<strong>öneri</strong>):
+<ul>
+<li>Kullanıcı adı/şifre (örn. <code>pilmatik</code>), makine adı (örn.
+<code>pilmatik</code>).</li>
+<li><strong>SSH'yi açın</strong> (notlar: güncellemeyi geliştirici
+dizüstünden SSH ile yapar).</li>
+<li>Kurulum sırasında internet için Wi-Fi bilgisi; saat dilimi
+<code>Europe/Istanbul</code>, klavye <code>tr</code>.</li>
+</ul></li>
+<li>Kartı yazın, Pi'ye takın.</li>
+</ol>
+<h3 id="22-i̇lk-açılış-ve-güncelleme">2.2 İlk açılış ve güncelleme</h3>
+<ol type="1">
+<li>İlk açılışta ekran henüz çalışmayabilir (Bölüm 2.4). İlk kurulumu
+normal bir HDMI monitörle ya da SSH ile yapmak en kolayıdır
+(<strong>öneri</strong>).</li>
+<li>Güncelleyin:
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt update</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt full-upgrade <span class="at">-y</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> reboot</span></code></pre></div></li>
+<li>Saat: Pilmatik okulda <strong>offline</strong> çalışır, NTP yok. Pi
+5'in RTC yuvasına <strong>Raspberry Pi RTC Battery (ML2020)</strong>
+takılır. ML2020'yi şarj ettirmek için <code>config.txt</code>'ye
+<code>dtparam=rtc_bbat_vchg=3000000</code> eklenir (Bölüm 2.3). İnternet
+varken saat NTP ile doğru gelir; sonra RTC tutar. Elle ayar için
+(<strong>öneri</strong>):
+<code>sudo date -s "2026-12-08 10:00:00"</code> ve
+<code>sudo hwclock --systohc</code>.</li>
+<li>Notlardaki öneriler (kesin karar değil): <code>log2ram</code>
+(logları RAM'de tutup SD'yi korumak), ileride salt-okunur kök
+(overlayfs).</li>
+</ol>
+<h3 id="23-bootfirmwareconfigtxt">2.3
+<code>/boot/firmware/config.txt</code></h3>
+<p>Dosyayı açın: <code>sudo nano /boot/firmware/config.txt</code>. En
+sondaki <code>[all]</code> bölümüne ekleyin:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode ini"><code class="sourceCode ini"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[all]</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Kamera (Camera Module 3) — Raspberry Pi OS&#39;ta zaten varsayılan</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="dt">camera_auto_detect</span><span class="ot">=</span><span class="dv">1</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Waveshare 5&quot; HDMI LCD dokunmatiği (XPT2046 / ADS7846, SPI)</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># penirq=26: Waveshare&#39;in varsayılanı 25&#39;tir; GPIO25 kapak sensörüne ayrıldığı için 26&#39;ya taşındı</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">spi=on</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">ads7846,cs=1,penirq=26,penirq_pull=2,speed=50000,keep_vref_on=0,swapxy=0,pmax=255,xohms=150,xmin=200,xmax=3900,ymin=200,ymax=3900</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Servo için donanım PWM, GPIO12 (PCA9685 kullanılırsa gerekmez)</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">pwm,pin=12,func=4</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co"># RTC pili (ML2020) şarjı</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">rtc_bbat_vchg=3000000</span></span></code></pre></div>
+<p>Açıklamalar:</p>
+<ul>
+<li><code>ads7846</code> satırı Waveshare wiki'sindeki satırdır; tek
+fark <code>penirq=25</code> yerine
+<strong><code>penirq=26</code></strong> (proje kararı). Parametreler
+Waveshare'in yayımladığı satırla aynıdır (varsayım: bu kılavuz Waveshare
+belgesine çevrimdışı karşılaştırıldı). ⚠ Pi 5'te denenmedi.</li>
+<li><code>dtoverlay=pwm,pin=12,func=4</code>: notlara göre Pi 5 çekirdek
+kaynağından doğrulandı (<code>func=4</code> GPIO12'de <code>pwm0</code>
+olur; <code>func=0</code> yanlıştır). ⚠ Donanımda denenmedi. Not:
+<code>docs/research/</code> dosyasında eski bir öneri olarak
+<code>dtoverlay=pwm-2chan,...</code> geçer; güncel karar
+<code>proje-notlari.md</code>'deki <code>pwm</code> satırıdır.</li>
+<li>Değişiklikten sonra <code>sudo reboot</code>.</li>
+</ul>
+<h3
+id="24-ekran-waveshare-5inch-hdmi-lcd--henüz-test-edi̇lmedi̇-pi-5te">2.4
+Ekran: Waveshare 5inch HDMI LCD — <strong>HENÜZ TEST EDİLMEDİ (Pi
+5'te)</strong></h3>
+<blockquote>
+<p>⚠ Waveshare ürün sayfası Pi 5'i uyumlu listesinde saymıyor. HDMI
+görüntüsü ve <code>ads7846</code> dokunmatiği Pi 5'te kurulumda
+denenecek. Aşağıdaki adımlar plandır.</p>
+</blockquote>
+<p>Kesinleşen donanım (notlar ve <code>params.py</code>):</p>
+<ul>
+<li>Waveshare 5inch HDMI LCD (SKU 10563, Rev3.1),
+<strong>800×480</strong>, rezistif dokunmatik (XPT2046, SPI),
+<strong>yatay</strong> monte edilir. Arka ışık açıkken 5 V'ta ~235
+mA.</li>
+<li><strong>Görüntü:</strong> HDMI üzerinden. Pi 5'te tam boy HDMI yok,
+<strong>micro-HDMI</strong> var: <strong>micro HDMI → HDMI kablo, HDMI
+ucu 90° açılı, ~30 cm</strong>. Kutudan çıkan U adaptör kullanılmaz
+(ekran Pi'nin üstüne takılmıyor). Kabloyu Pi'nin <strong>HDMI0</strong>
+portuna (USB-C'ye yakın olan) takın (<strong>öneri</strong>;
+<code>HDMI-A-1</code> adı bu porta karşılık gelir — varsayım).</li>
+<li><strong>Dokunmatik + 5 V besleme:</strong> ekranın arkasındaki 26
+pin dişi başlıktan.</li>
+</ul>
+<h4
+id="neden-ekran-pinin-üstüne-takılmıyor-ve-irq-teli-neden-taşınıyor">Neden
+ekran Pi'nin üstüne takılmıyor ve IRQ teli neden taşınıyor?</h4>
+<p>Waveshare ekran normalde Pi'nin GPIO başlığına doğrudan takılır ve
+dokunmatik kesme (TP_IRQ) hattı için <strong>fiziksel pin 22 =
+GPIO25</strong>'i kullanır. Pilmatik'te:</p>
+<ol type="1">
+<li>Pi'nin 40 pin başlığına <strong>40 pin IDC dişi–dişi şerit
+kablo</strong> takılır; kablo tüm pinleri kaplar ve kasa duvarındaki
+<strong>vidalı klemens kartına (breakout)</strong> gider. Pi'nin üstüne
+HAT/ekran takılmaz.</li>
+<li>Ekran klemens kartına <strong>8 telli dişi–erkek jumper</strong> ile
+bağlanır (yalnızca gereken 8 tel).</li>
+<li><strong>GPIO25 kapak sensörüne ayrıldı.</strong> Bu yüzden ekranın
+TP_IRQ teli klemens kartında pin 22'ye değil, <strong>fiziksel pin 37 =
+GPIO26</strong>'ya bağlanır; <code>config.txt</code>'de de
+<code>penirq=26</code> yazılır.</li>
+</ol>
+<p>Ekran başlığı → klemens kartı (Pi'nin fiziksel pini):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Ekran sinyali</th>
+<th style="text-align: right;">Ekran başlığı pini</th>
+<th style="text-align: right;">Pi fiziksel pin</th>
+<th>Pi GPIO</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5 V</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>GND</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>3.3 V</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>TP_SI (MOSI)</td>
+<td style="text-align: right;">19</td>
+<td style="text-align: right;">19</td>
+<td>GPIO10 (SPI0 MOSI)</td>
+</tr>
+<tr class="odd">
+<td>TP_SO (MISO)</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">21</td>
+<td>GPIO9 (SPI0 MISO)</td>
+</tr>
+<tr class="even">
+<td>TP_SCK</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">23</td>
+<td>GPIO11 (SPI0 SCLK)</td>
+</tr>
+<tr class="odd">
+<td>TP_CS</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">26</td>
+<td>GPIO7 (SPI0 CE1) — <code>cs=1</code></td>
+</tr>
+<tr class="even">
+<td><strong>TP_IRQ</strong></td>
+<td style="text-align: right;"><strong>22</strong></td>
+<td style="text-align: right;"><strong>37</strong></td>
+<td><strong>GPIO26</strong> (Waveshare varsayılanı GPIO25/pin 22 —
+kullanılmaz)</td>
+</tr>
+</tbody>
+</table>
+<h4 id="çözünürlük-gelmezse">Çözünürlük gelmezse</h4>
+<p>Bookworm'da Pi 5 KMS sürücüsü kullanır; ekran 800×480'i kendiliğinden
+bildirmezse <code>/boot/firmware/cmdline.txt</code> dosyasına (tek
+satırlık dosyadır, <strong>aynı satırın sonuna</strong>, boşlukla)
+ekleyin:</p>
+<pre><code>video=HDMI-A-1:800x480@60</code></pre>
+<p>Waveshare wiki'sindeki eski <code>hdmi_group=2</code>,
+<code>hdmi_mode=87</code>, <code>hdmi_cvt 800 480 60 6 0 0 0</code>,
+<code>hdmi_drive=1</code> satırları eski (KMS öncesi) yöntem içindir; Pi
+5 + Bookworm'da etkili olmayabilir (<strong>varsayım</strong>, repoda
+yok). Önce <code>cmdline.txt</code> yöntemini deneyin.</p>
+<h4 id="dokunmatik-testi-ve-kalibrasyon-öneri-repoda-yok">Dokunmatik
+testi ve kalibrasyon (öneri, repoda yok)</h4>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> /dev/spidev0.<span class="pp">*</span>                         <span class="co"># SPI açık mı</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dmesg</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> ads7846                   <span class="co"># sürücü yüklendi mi</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt install <span class="at">-y</span> evtest</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> evtest                               <span class="co"># &quot;ADS7846 Touchscreen&quot; seçin, ekrana dokunun</span></span></code></pre></div>
+<ul>
+<li>Eksenler ters/kaymışsa önce <code>ads7846</code> satırındaki
+<code>swapxy</code>, <code>xmin/xmax/ymin/ymax</code> değerleriyle
+oynayın. Notlar: "İlk kurulumda kalibre edilir"; rezistif ekran parmakla
+basınç ister, çoklu dokunma yoktur.</li>
+<li>Arka ışık anahtarı ekranın yan tarafında, <strong>ON</strong>
+konumunda olmalı.</li>
+</ul>
+<h3 id="25-kamera-raspberry-pi-camera-module-3-standart">2.5 Kamera:
+Raspberry Pi Camera Module 3 (standart)</h3>
+<ul>
+<li>Kamera: <strong>Camera Module 3, standart sürüm</strong> (NoIR
+değil, Wide değil).</li>
+<li>Kablo: kamera kutusundan çıkan 15↔︎15 kablo Pi 5'e
+<strong>takılmaz</strong>. Ayrıca alınır: <strong>"Raspberry Pi 5 Camera
+Cable", Standard–Mini, 22 pin → 15 pin, 300 mm</strong>. Proje, kubbeden
+Pi'nin CSI konnektörüne kablo yolunu <strong>≈ 181 mm</strong>
+hesapladı; 200 mm kablo gergin kalır.</li>
+<li>Ekran kablosu (DSI) kamera için kullanılmaz.</li>
+<li><code>config.txt</code>: <code>camera_auto_detect=1</code>
+(varsayılan).</li>
+</ul>
+<p>Test:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">--list-cameras</span>          <span class="co"># imx708 görünmeli (varsayım: CM3 sensör adı)</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">-t</span> 5000                 <span class="co"># 5 sn önizleme</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">-o</span> test.jpg             <span class="co"># fotoğraf</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Notlardaki sabit odak (öneri değerleri: AfMode=Manual, LensPosition≈8.0 ≈ 12.5 cm):</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">--autofocus-mode</span> manual <span class="at">--lens-position</span> 8.0 <span class="at">-o</span> odak.jpg</span></code></pre></div>
+<p>Kamera odağı notlara göre otomatik odak kapalı,
+<code>LensPosition≈8.0</code> dioptri; lens–tabla mesafesi 14–15 cm.
+Pozlama ve beyaz dengesi de sabitlenecek. ⚠ Prototipte kontrol
+edilecek.</p>
+<h3 id="26-gpio--kablolama">2.6 GPIO / kablolama</h3>
+<p>Kaynaklar: LED (GPIO23), buzzer (GPIO24), servo (GPIO12), kapak
+sensörü (GPIO25) ve ekran pinleri <code>main</code> dalındaki
+<code>docs/proje-notlari.md</code>'den. <strong>IR1/IR2/IR3 için
+GPIO17/27/22 yalnızca <code>docs/research/pi5-donanim-eksikler.md</code>
+§9.2 tablosunda geçiyor</strong>; notlarda IR pin numarası yazmıyor, bu
+yüzden bu üç pin araştırma önerisi olarak kabul edilmeli (⚠ kesin karar
+değil). <code>wip/26-elektronik-tablasi</code> dalında pin planı
+değişmemiş (o dalın notları daha eski). <strong>Yazılımda hiçbir pin
+sabiti yok</strong> (gerçek donanım adaptörü yazılmadı).</p>
+<table>
+<thead>
+<tr class="header">
+<th>Sinyal</th>
+<th>GPIO</th>
+<th style="text-align: right;">Fiziksel pin</th>
+<th>Yön</th>
+<th>Notlar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IR1 — tablanın üstü (nesne geldi)</td>
+<td>GPIO17</td>
+<td style="text-align: right;">11</td>
+<td>Giriş</td>
+<td>Açık kollektör break-beam alıcı. <strong>3.3 V'a harici 4.7–10 kΩ
+pull-up.</strong> Servo dönerken yok sayılır.</td>
+</tr>
+<tr class="even">
+<td>IR2 — hazneye düşüş</td>
+<td>GPIO27</td>
+<td style="text-align: right;">13</td>
+<td>Giriş</td>
+<td>Aynı pull-up. ~10 ms düşüş: yazılımda polling değil <strong>kenar
+kesmesi</strong>. Puan yalnızca bunu görünce.</td>
+</tr>
+<tr class="odd">
+<td>IR3 — hazne dolu</td>
+<td>GPIO22</td>
+<td style="text-align: right;">15</td>
+<td>Giriş</td>
+<td>Aynı pull-up. 3–5 sn kesintisiz engel = "dolu" (yazılımda varsayılan
+4 sn).</td>
+</tr>
+<tr class="even">
+<td>Servo sinyali (MG90S)</td>
+<td>GPIO12</td>
+<td style="text-align: right;">32</td>
+<td>Çıkış, donanım PWM0</td>
+<td><code>dtoverlay=pwm,pin=12,func=4</code>. GPIO12–GND arası
+<strong>10 kΩ pull-down</strong>. Servo besleme yardımcı 5 V'tan;
+klemens yanında 470–1000 µF ≥ 10 V kapasitör.</td>
+</tr>
+<tr class="odd">
+<td>LED MOSFET gate (AO3400A)</td>
+<td>GPIO23</td>
+<td style="text-align: right;">16</td>
+<td>Çıkış</td>
+<td>GPIO23–Gate <strong>220–330 Ω</strong> seri, Gate–GND <strong>10
+kΩ</strong> pull-down. LED tam açık, PWM ile kısılmaz.</td>
+</tr>
+<tr class="even">
+<td>Buzzer (aktif 5 V)</td>
+<td>GPIO24</td>
+<td style="text-align: right;">18</td>
+<td>Çıkış</td>
+<td>BC547/2N2222 NPN + <strong>1 kΩ</strong> baz direnci. Buzzer 5 V'u
+yardımcı 5 V hattından; uçlarına ters 1N4148.</td>
+</tr>
+<tr class="odd">
+<td>Kapak sensörü (mikro anahtar)</td>
+<td>GPIO25</td>
+<td style="text-align: right;">22</td>
+<td>Giriş</td>
+<td><strong>3.3 V'a harici 10 kΩ pull-up.</strong> Kapak kapalı =
+basılı, NO kontak GND'ye → LOW. Açık/kablo kopuk → HIGH (arıza
+güvenli).</td>
+</tr>
+<tr class="even">
+<td>Ekran dokunmatik IRQ</td>
+<td>GPIO26</td>
+<td style="text-align: right;">37</td>
+<td>Giriş</td>
+<td><code>penirq=26</code>, <code>penirq_pull=2</code> (overlay iç
+pull-up).</td>
+</tr>
+<tr class="odd">
+<td>Ekran dokunmatik SPI</td>
+<td>GPIO10 / 9 / 11 / 7</td>
+<td style="text-align: right;">19 / 21 / 23 / 26</td>
+<td>SPI0</td>
+<td>MOSI / MISO / SCLK / CE1.</td>
+</tr>
+<tr class="even">
+<td>Ekran 5 V / GND / 3.3 V</td>
+<td>—</td>
+<td style="text-align: right;">2 / 6 / 1</td>
+<td>Güç</td>
+<td>Jumper ile klemens kartından.</td>
+</tr>
+<tr class="odd">
+<td>IR vericiler (TX) beslemesi</td>
+<td>—</td>
+<td style="text-align: right;">5 V (ör. pin 4)</td>
+<td>Güç</td>
+<td>Pi'nin 5 V'undan (servo hattından değil). Pin 4 araştırma dosyasında
+öneri.</td>
+</tr>
+<tr class="even">
+<td>Pull-up'lar için 3.3 V</td>
+<td>—</td>
+<td style="text-align: right;">1 / 17</td>
+<td>Güç</td>
+<td>Pin 1 ekranla paylaşılır.</td>
+</tr>
+<tr class="odd">
+<td>GND</td>
+<td>—</td>
+<td style="text-align: right;">9, 14, 20, 25, 30, 34, 39</td>
+<td>—</td>
+<td>Yardımcı 5 V adaptörün GND'si Pi GND'sine <strong>ortak</strong>
+bağlanır.</td>
+</tr>
+</tbody>
+</table>
+<p>Önemli kurallar:</p>
+<ul>
+<li><strong>Pi 5 GPIO pinleri 5 V'a dayanıklı değil.</strong> IR alıcı
+pull-up'ları yalnız 3.3 V'a. LM393'lü hazır IR modülleri alınmaz
+(pull-up'ı 5 V'a bağlı olabilir). Bağlamadan önce alıcı çıkışını
+multimetreyle ölçün: boşta ≤ 3.3 V olmalı.</li>
+<li>Ayrılan diğer pinler (araştırma dosyası, öneri): GPIO2/3 (I²C, olası
+PCA9685), GPIO13 (yedek PWM), GPIO18–21 (olası I²S ses) boş bırakılır.
+SPI0 açılınca GPIO8 (pin 24, CE0) de SPI'ye geçer; planda
+kullanılmıyor.</li>
+</ul>
+<p>Bulunan çelişkiler / dikkat:</p>
+<ol type="1">
+<li><strong>GPIO25 çakışması:</strong> Waveshare varsayılan TP_IRQ =
+GPIO25 = kapak sensörü. Çözüm: IRQ teli pin 37 (GPIO26),
+<code>penirq=26</code>. Ekran Pi'ye doğrudan takılırsa bu çakışma geri
+gelir — takılmamalı.</li>
+<li><strong>Pull-up:</strong> <code>docs/research/</code> §9.2 IR
+girişleri için "dahili pull-up" diyor; güncel notlar <strong>harici
+4.7–10 kΩ</strong> diyor (Pi'nin iç pull-up'ı ~50 kΩ, servo paraziti
+yanlış tetikler). Harici olanı uygulayın.</li>
+<li><strong>LED gate direnci:</strong> araştırma dosyası 100 Ω / 100 kΩ,
+güncel notlar 220–330 Ω / 10 kΩ. Notları uygulayın.</li>
+<li><strong>Buzzer sürücüsü:</strong> araştırma dosyası MOSFET, güncel
+notlar NPN (BC547/2N2222). Notları uygulayın.</li>
+<li><strong>Servo sigortası:</strong> araştırma dosyası 2 A, güncel
+notlar 3–4 A (adaptör 5 V 3 A). Notları uygulayın.</li>
+<li><strong>PWM overlay:</strong> araştırma <code>pwm-2chan</code>,
+güncel notlar <code>pwm,pin=12,func=4</code>.</li>
+<li><strong>Pin 1 (3.3 V)</strong> hem ekrana hem pull-up'lara gidiyor;
+klemens kartında 3.3 V'u pin 17'den de alın (öneri).</li>
+<li><strong>CAD listesi 2 IR çifti</strong> (IR1, IR2) sayıyor; notlar 3
+çift istiyor — IR3 hazne modeliyle gelecek.</li>
+</ol>
+<h3 id="27-güç">2.7 Güç</h3>
+<p>Notlardaki karar: Pilmatik <strong>220 V şebekeye takılı</strong>
+çalışır, pil/powerbank ile çalışmaz. Kasanın içine 220 V girmez.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Hat</th>
+<th>Kaynak</th>
+<th>Ne besler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pi hattı</td>
+<td><strong>Resmi Raspberry Pi 27 W USB-C adaptör (5.1 V / 5
+A)</strong></td>
+<td>Pi 5, ekran (GPIO 5 V'tan, ~235 mA), kamera, IR vericiler, USB
+bellek</td>
+</tr>
+<tr class="even">
+<td>Yardımcı hat</td>
+<td><strong>5 V 3 A</strong> hazır kapalı kasalı adaptör, panel DC jak
+5.5×2.1 mm, <strong>3–4 A sigorta</strong></td>
+<td>Servo, LED şerit, buzzer</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>"Pi 5 için 5 V 5 A USB-C" gereksinimi ile notlar uyumlu: resmi 27 W
+adaptör tam olarak 5.1 V 5 A verir. Başka bir USB-C adaptör (5 A PD
+profili olmayan) kullanılırsa Pi USB akımını kısar (varsayım; Raspberry
+Pi'nin genel davranışı).</li>
+<li>USB-C kablosu panel uzatması olmadan, arka paneldeki iki parçalı
+kelepçeden geçip <strong>doğrudan Pi'ye</strong> takılır (panel tipi
+USB-C uzatma voltaj düşürür, 5 A profilini bozabilir).</li>
+<li>İki adaptör kasanın <strong>dışında</strong>, kasanın arkasına
+sabitlenmiş anahtarlı çoklu prizde durur.</li>
+<li>Yardımcı adaptörün GND'si Pi GND'si ile ortak.</li>
+<li>Güvenli kapatma: yönetici ekranındaki "Kapat" (şu an mock'ta yalnız
+uygulamayı durdurur, Bölüm 3) ve Pi 5'in kart üstü güç düğmesi (kısa
+basış = düzgün kapanma), bakım kapağının arkasından erişilir.</li>
+<li>Isı: <strong>Active Cooler</strong> takılır.</li>
+</ul>
+<hr />
+<h2 id="bölüm-3--uygulamayı-kurma-ve-çalıştırma">Bölüm 3 — Uygulamayı
+kurma ve çalıştırma</h2>
+<h3
+id="31-önce-bilin-yazılım-şu-an-yalnızca-sahte-mock-donanımla-çalışır">3.1
+Önce bilin: yazılım şu an yalnızca sahte (mock) donanımla çalışır</h3>
+<p><code>main</code> dalındaki yazılımda donanım adaptörü olarak
+<strong>yalnızca</strong> <code>src/pilmatik/adapters/mock.py</code>
+var:</p>
+<ul>
+<li><code>MockHardware</code>: tabla konumunu ve buzzer'ı yalnızca
+bellekte tutar (servo sürmez).</li>
+<li><code>MockCamera</code>: kamera açmaz, AI çalıştırmaz; klavyeden
+seçilen etiketi 5 kare için döndürür.</li>
+<li><code>MockSistem</code>: "Kapat" Pi'yi kapatmaz, <strong>yalnızca
+uygulamayı durdurur</strong>.</li>
+<li><code>MockUsb</code>: bir klasörü USB bellek gibi kullanır.</li>
+<li><code>SystemClock</code>: saat ayarını yalnız uygulama içinde (fark
+olarak) tutar; <strong>işletim sistemi saatini ve RTC'yi
+değiştirmez</strong>, uygulama yeniden başlayınca ayar kaybolur.</li>
+</ul>
+<p>Kodda GPIO, <code>gpiozero</code>/<code>lgpio</code>,
+<code>picamera2</code>, servo/PWM, LED, NCNN çıkarımı
+<strong>yok</strong>. LED için bir port bile tanımlı değil. Yani
+<strong>gerçek IR sensörleri, kamera, servo, LED, buzzer ve kapak
+sensörü yazılıma henüz bağlanmadı</strong>; Pi'de uygulama ekranda
+çalışır ama pil atınca tepki vermez. Sensör olayları klavyeden taklit
+edilir (Bölüm 3.5).</p>
+<p>Not: <code>feat/yazilim-v1</code> dalı ayrı ve birleştirilmemiş bir
+paralel yazılım denemesidir (farklı dosya yapısı:
+<code>arayuz.py</code>, <code>cekirdek.py</code> …). Bu kılavuz yalnızca
+<code>main</code>'deki birleştirilmiş yazılımı anlatır.</p>
+<h3 id="32-piye-kurulum">3.2 Pi'ye kurulum</h3>
+<ol type="1">
+<li>uv'yi kurun (uv'nin resmi kurulum betiği; repoda yazmıyor):
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-LsSf</span> https://astral.sh/uv/install.sh <span class="kw">|</span> <span class="fu">sh</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/.bashrc     <span class="co"># ya da yeni terminal açın; uv ~/.local/bin altına kurulur</span></span></code></pre></div></li>
+<li>Depoyu klonlayın:
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/muratti32/pilmatik.git</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> pilmatik</span></code></pre></div>
+(Depo özelse önce <code>gh auth login</code> ya da SSH anahtarı gerekir
+— varsayım.)</li>
+<li>Bağımlılıkları <strong>CAD olmadan</strong> kurun:
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--no-default-groups</span></span></code></pre></div>
+Bu yalnızca <code>nicegui</code> kurar (build123d ve dev araçları
+kurulmaz). <code>.python-version</code> 3.12 istediği için uv Python
+3.12'yi indirir (Bookworm'un sistem Python'u 3.11); bu adımda
+<strong>internet gerekir</strong>.</li>
+</ol>
+<h3 id="33-uygulamayı-başlatmak">3.3 Uygulamayı başlatmak</h3>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/pilmatik</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># eşdeğeri:</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> pilmatik</span></code></pre></div>
+<ul>
+<li>Web arayüzü (NiceGUI): <strong>http://localhost:8080</strong>
+(<code>app.py</code>:
+<code>ui.run(title="Pilmatik", port=8080, show=False, dark=True)</code>).
+Tarayıcı kendiliğinden açılmaz (<code>show=False</code>); Chromium'da
+açın.</li>
+<li>NiceGUI varsayılanı ile sunucu ağdaki diğer cihazlardan da
+erişilebilir olabilir (varsayım; <code>host</code> parametresi
+verilmemiş). Okul ağına bağlıysa bunu göz önünde bulundurun.</li>
+<li>Arayüz şu an 1280 px genişliğe göre düzenli
+(<code>max-w-[1280px]</code>); notlara göre 800×480'e uyarlanacak — 5"
+ekranda sığmayabilir.</li>
+</ul>
+<p>Ortam değişkenleri (<code>app.py</code> → <code>main()</code>):</p>
+<table>
+<thead>
+<tr class="header">
+<th>Değişken</th>
+<th>Varsayılan</th>
+<th>Ne</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>PILMATIK_DB</code></td>
+<td><code>pilmatik.db</code> (çalışma klasöründe)</td>
+<td>SQLite veritabanı</td>
+</tr>
+<tr class="even">
+<td><code>PILMATIK_VERI</code></td>
+<td><code>veri</code></td>
+<td>Veri toplama modunun kare kökü</td>
+</tr>
+<tr class="odd">
+<td><code>PILMATIK_USB</code></td>
+<td><code>usb</code></td>
+<td>USB bellek yerine geçen klasör; <strong>klasör yoksa "USB takılı
+değil"</strong> sayılır</td>
+</tr>
+</tbody>
+</table>
+<p>Örnek (veri klasörü önerisi, repoda yok):</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/pilmatik-veri</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_DB</span><span class="op">=</span>~/pilmatik-veri/pilmatik.db <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_VERI</span><span class="op">=</span>~/pilmatik-veri/veri <span class="dt">\</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_USB</span><span class="op">=</span>/media/<span class="va">$USER</span>/PILMATIK <span class="dt">\</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span></code></pre></div>
+<p><code>PILMATIK_USB</code>'yi Raspberry Pi OS'un USB belleği bağladığı
+klasöre (masaüstünde genelde
+<code>/media/&lt;kullanıcı&gt;/&lt;etiket&gt;</code>) yönlendirirseniz
+mock adaptör yedeği ve raporu doğrudan belleğe yazar
+(<strong>öneri</strong>; gerçek USB adaptörü yok, bellek takılı değilken
+klasör olmadığı için uyarı çıkar).</p>
+<h3 id="34-i̇lk-açılış-pin-ve-saat">3.4 İlk açılış: PIN ve saat</h3>
+<p>Veritabanı boşken uygulama zorunlu iki adım gösterir:</p>
+<ol type="1">
+<li><strong>Yönetici PIN'i belirle</strong> — 4–8 haneli rakam. PIN
+saklanmaz; tuzlu scrypt özeti tutulur (<code>core/pin.py</code>). Tek
+ortak PIN.</li>
+<li><strong>Tarih/saat ayarla</strong> — NTP yok kararına göre zorunlu
+adım. Dikkat: mock saat adaptörü bu ayarı işletim sistemine yazmaz ve
+uygulama yeniden başlayınca unutur; "saat ayarlandı" bilgisi ise
+veritabanında kalır, bu adım tekrar sorulmaz. Pi'de doğru saat için
+işletim sistemi saatini ve RTC'yi ayarlayın (Bölüm 2.2).</li>
+</ol>
+<p>Sonra ana ekran açılır. Yönetici ekranına ana ekrandaki küçük
+<strong>"Yönetici"</strong> düğmesi + PIN ile girilir. PIN daha sonra
+yönetici ekranından değiştirilir. Yönetici ekranı 120 sn işlem yoksa
+kapanır.</p>
+<h3 id="35-mock-modda-deneme-klavye-kısayolları">3.5 Mock modda deneme
+(klavye kısayolları)</h3>
+<p>Uygulama sayfasına odaklıyken fiziksel klavyeden:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Tuş</th>
+<th>Olay</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>1</code></td>
+<td>IR1 kesildi (tablaya nesne geldi)</td>
+</tr>
+<tr class="even">
+<td><code>0</code></td>
+<td>IR1 açıldı</td>
+</tr>
+<tr class="odd">
+<td><code>2</code></td>
+<td>IR2 (hazneye düştü)</td>
+</tr>
+<tr class="even">
+<td><code>P</code> / <code>N</code> / <code>B</code></td>
+<td>Kameranın sonraki sınıfı: pil / pil değil / boş</td>
+</tr>
+<tr class="odd">
+<td><code>K</code></td>
+<td>Bakım kapağı aç/kapat</td>
+</tr>
+</tbody>
+</table>
+<p>Örnek akış: "Puan için numaranı gir" → numara → (yeni ise ad soyad,
+onay) → <code>P</code> → <code>1</code> → <code>2</code> → "+1". Ekranın
+altında <code>[mock] tabla: … | sallama: …</code> satırı tabla konumunu
+gösterir. IR3 (hazne dolu) için klavye kısayolu yok.</p>
+<h3 id="36-yönetici-ekranı-yedek-ve-rapor">3.6 Yönetici ekranı, yedek ve
+rapor</h3>
+<p>Yönetici ekranında: öğrenci bul / ad düzelt / atım iptali
+(gerekçeli), şüpheli listesi ve eşikleri, sıkışan atımları onaylama,
+günlük sınır (varsayılan 30), yeni dönem, PIN değiştirme, tarih/saat,
+<strong>Rapor</strong>, <strong>Yedekle</strong>, veri toplama formu,
+<strong>Kapat</strong>.</p>
+<ul>
+<li><strong>Rapor:</strong> USB'ye
+<code>pilmatik-rapor-YYYY-AA-GG_SSDD.csv</code> (okul no, ad soyad,
+dönem puanı, toplam puan).</li>
+<li><strong>Elle yedek ("Yedekle"):</strong> USB'ye
+<code>pilmatik-yedek-YYYY-AA-GG_SSDD.db</code> (tutarlı SQLite
+kopyası).</li>
+<li><strong>Gece yedeği:</strong> her gece saat
+<strong>02:00</strong>'den sonra ilk fırsatta
+<code>pilmatik-yedek-YYYY-AA-GG.db</code>; başarısızsa 10 dakikada bir
+tekrar dener ve uyarı yönetici ekranında kalır. Uygulama çalışmıyorsa
+yedek alınmaz (açılınca bir kez telafi eder).</li>
+<li>USB takılı değilse yönetici ekranında "USB bellek takılı değil -
+yedek alınamaz" uyarısı.</li>
+<li>Geri yükleme (öneri, repoda yok): uygulamayı durdurun,
+<code>.db</code> yedeğini <code>PILMATIK_DB</code> yoluna
+kopyalayın.</li>
+</ul>
+<h3 id="37-veri-toplama-modu">3.7 Veri toplama modu</h3>
+<p>Yönetici ekranından açılır: sınıf (<code>pil</code> /
+<code>pil_degil</code> / <code>bos</code>) ve nesne kimliği
+(<code>A-Za-z0-9_-</code>, 1–64 karakter) girilir. Sonraki her atımın 5
+karesi şuraya yazılır:</p>
+<pre><code>&lt;PILMATIK_VERI&gt;/&lt;sinif&gt;/&lt;nesne_id&gt;/&lt;YYYYMMDD-HHMMSS-sira&gt;/kare-1.jpg … kare-5.jpg</code></pre>
+<p>Puan yazılmaz, AI karar vermez (<code>pil</code> → hazne, diğerleri →
+iade). "Bitir" ya da kapak kapanınca biter. Bu mod dışında hiçbir kare
+diske yazılmaz. <strong>Mock kamerada</strong> kare dosyaları gerçek
+JPEG değil, yer tutucu baytlardır; gerçek veri toplamak için kamera
+adaptörü yazılmalı.</p>
+<p>Hedef veri miktarı (notlar): <code>pil</code> ~300+,
+<code>pil_degil</code> ~300+, <code>bos</code> ~100; aynı fiziksel
+nesnenin bütün atımları aynı nesne kimliğiyle.</p>
+<h3 id="38-model-eğitimi-yalnızca-dizüstü-pide-çalışmaz">3.8 Model
+eğitimi (yalnızca dizüstü, Pi'de çalışmaz)</h3>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> egitim python <span class="at">-m</span> pilmatik.egitim <span class="op">&lt;</span>veri-kök<span class="op">&gt;</span> --cikti egitim-cikti</span></code></pre></div>
+<ul>
+<li>Seçenekler: <code>--val-orani</code> (0.2), <code>--tohum</code>
+(0), <code>--epoch</code> (50), <code>--imgsz</code> (224).</li>
+<li>Nesne kimliğine göre train/val ayırır, <code>yolo26n-cls</code>
+eğitir, NCNN'e çevirir:
+<code>egitim-cikti/egitim/weights/best_ncnn_model</code>. Her sınıfta en
+az 2 nesne gerekir.</li>
+<li>Modeli Pi'ye taşıyıp çalıştıran kod <strong>henüz yok</strong> (mock
+kamera AI kullanmaz).</li>
+</ul>
+<h3 id="39-açılışta-otomatik-başlatma-ve-kiosk--öneri-repoda-yok">3.9
+Açılışta otomatik başlatma ve kiosk — <strong>öneri (repoda
+yok)</strong></h3>
+<p>Notlarda "NiceGUI ve Chromium kiosk modu" önerisi var; servis/kiosk
+dosyası repoda yok. Örnek:</p>
+<ol type="1">
+<li><code>/etc/systemd/system/pilmatik.service</code> (kullanıcı adı
+<code>pilmatik</code> varsayıldı):
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode ini"><code class="sourceCode ini"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[Unit]</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">Description</span><span class="ot">=</span><span class="st">Pilmatik</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="dt">After</span><span class="ot">=</span><span class="st">network.target</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">[Service]</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="dt">User</span><span class="ot">=</span><span class="st">pilmatik</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="dt">WorkingDirectory</span><span class="ot">=</span><span class="st">/home/pilmatik/pilmatik</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_DB=/home/pilmatik/pilmatik-veri/pilmatik.db</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_VERI=/home/pilmatik/pilmatik-veri/veri</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_USB=/media/pilmatik/PILMATIK</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="dt">ExecStart</span><span class="ot">=</span><span class="st">/home/pilmatik/.local/bin/uv run --no-default-groups pilmatik</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="dt">Restart</span><span class="ot">=</span><span class="st">on-failure</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="kw">[Install]</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="dt">WantedBy</span><span class="ot">=</span><span class="st">multi-user.target</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl daemon-reload</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> pilmatik</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">journalctl</span> <span class="at">-u</span> pilmatik <span class="at">-f</span></span></code></pre></div>
+Mock "Kapat" uygulamayı durdurur; <code>Restart=on-failure</code> normal
+çıkışta yeniden başlatmaz.</li>
+<li>Chromium kiosk (Bookworm masaüstü, Wayland/labwc):
+<code>~/.config/labwc/autostart</code> dosyasına:
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">chromium-browser</span> <span class="at">--kiosk</span> <span class="at">--noerrdialogs</span> <span class="at">--disable-infobars</span> http://localhost:8080 <span class="kw">&amp;</span></span></code></pre></div>
+(Eski Wayfire masaüstünde <code>~/.config/wayfire.ini</code> →
+<code>[autostart]</code> kullanılır. Komut adı bazı sürümlerde
+<code>chromium</code>.) Uygulama hazır olmadan tarayıcı açılırsa sayfa
+yenilenene kadar hata görünebilir; gerekirse başına
+<code>sleep 10;</code> ekleyin.</li>
+<li>Ekran kararmasını kapatmak: <code>sudo raspi-config</code> → Display
+Options → Screen Blanking → No.</li>
+</ol>
+<h3 id="310-kontroller-geliştirici-dizüstünde">3.10 Kontroller
+(geliştirici, dizüstünde)</h3>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ruff check .</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run mypy <span class="at">--strict</span> src</span></code></pre></div>
+<p>Bu kılavuz hazırlanırken <code>main</code> üzerinde (2026-12-08):
+<code>ruff</code> temiz, <code>mypy --strict</code> temiz,
+<code>pytest</code> 791 geçti / 2 kaldı. Kalan iki test
+(<code>test_donem.py::test_report_write_failure_shows_error</code>,
+<code>test_yedek.py::test_manual_backup_write_failure_is_reported</code>)
+USB klasörünü salt-okunur yapıp yazma hatası bekliyor; testler
+<strong>root</strong> olarak çalıştırıldığı için yazma başarılı oldu.
+Normal kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım).
+Testlerin bir kısmı CAD (build123d) gerektirir; Pi'de
+<code>--no-default-groups</code> ile pytest kurulmaz, kontroller
+dizüstünde çalıştırılır.</p>
+<hr />
+<h2 id="test-edilmemiş--açık-konular">Test edilmemiş / açık konular</h2>
+<ul>
+<li><strong>Yazılım–donanım bağlantısı yok:</strong> GPIO (IR1/IR2/IR3,
+kapak), servo PWM, LED, buzzer, kamera (picamera2), NCNN çıkarımı,
+gerçek USB algılama, Pi'yi kapatma ve OS/RTC saatini yazma adaptörleri
+yazılmadı. Uygulama yalnız mock ile çalışır.</li>
+<li><strong>Waveshare 5" HDMI LCD Pi 5'te HENÜZ TEST EDİLMEDİ:</strong>
+HDMI 800×480 görüntü, <code>ads7846</code> dokunmatik
+(<code>penirq=26</code>), kalibrasyon; Waveshare Pi 5'i uyumlu
+listesinde saymıyor. 90° HDMI fişinin (21×15×25 mm varsayıldı) çerçeve
+çentiğine sığması.</li>
+<li>Arayüz 800×480'e uyarlanmadı (şu an 1280 px).</li>
+<li><code>dtoverlay=pwm,pin=12,func=4</code> Pi 5 donanımında
+denenmedi.</li>
+<li>Tolerans kuponu basılmadı; <code>Tolerances</code> ve
+<code>joining</code> varsayılan değerde.</li>
+<li>Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu
+kılavuzdakiler öneri.</li>
+<li>Hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası
+baskıda doğrulanacak.</li>
+<li>Elektronik tablası dalı yarım: eski ekrana (Touch Display 2, DSI)
+göre, ekran çerçevesi ve Waveshare değişiklikleri yok, klemens kartı
+modeli seçilmedi, <code>main</code>'e birleştirilmedi.</li>
+<li>Kasa dış panelleri, bakım kapağı, hazne/IR3 cepleri, arka panel
+kelepçesi henüz modellenmedi.</li>
+<li>Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla
+ölçülecek; kova ölçüsü (Ø130×180) varsayım.</li>
+<li>Kamera sabit odağı (<code>LensPosition≈8.0</code>) ve alan derinliği
+prototipte kontrol edilecek; 22→15 kablo pin farkı birincil kaynakta
+doğrulanmadı.</li>
+<li>Prototip soruları: break-beam oluktan kayan AAA'yı yakalıyor mu;
+9V/AAA 40–45° rayda kayıyor mu; D pil sekiyor mu; giriş kapağı ve iade
+ağzı ışık kesme seçeneği.</li>
+<li>KVKK: saklama süresi ve veri sorumlusu okul yönetimine
+sorulacak.</li>
+<li>Mock saat ayarı yeniden başlatmada kayboluyor (OS saati
+kullanılır).</li>
+<li>systemd servisi ve Chromium kiosk ayarı repoda yok, denenmedi.</li>
+</ul>
+</body>
+</html>
