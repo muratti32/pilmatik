@@ -227,25 +227,51 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-    <style>
-    body{max-width:960px;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#fff}
-    h1,h2,h3,h4{line-height:1.25;margin-top:2em}
-    h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}
-    h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}
-    code{font:85% ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:.15em .35em;border-radius:4px}
-    pre{background:#f6f8fa;padding:1em;border-radius:6px;overflow:auto}
-    pre code{background:none;padding:0}
-    table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;display:block;overflow-x:auto}
-    th,td{border:1px solid #d0d7de;padding:.4em .6em;vertical-align:top}
-    th{background:#f6f8fa}
-    tr:nth-child(even) td{background:#fafbfc}
-    blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #d4a72c;background:#fff8e5}
-    nav#TOC{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.5em 1.5em;margin:1.5em 0}
-    nav#TOC ul{padding-left:1.2em}
-    @media print{body{max-width:none}pre,table,blockquote{page-break-inside:avoid}nav#TOC{display:none}}
-    </style>
-  </head>
-  <body>
+  <style>
+  :root{--side:300px;--accent:#0969da}
+  body{max-width:960px;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#fff}
+  h1,h2,h3,h4{line-height:1.25;margin-top:2em;scroll-margin-top:1rem}
+  h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}
+  h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}
+  code{font:85% ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:.15em .35em;border-radius:4px}
+  pre{background:#f6f8fa;padding:1em;border-radius:6px;overflow:auto}
+  pre code{background:none;padding:0}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;display:block;overflow-x:auto}
+  th,td{border:1px solid #d0d7de;padding:.4em .6em;vertical-align:top}
+  th{background:#f6f8fa}
+  tr:nth-child(even) td{background:#fafbfc}
+  blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #d4a72c;background:#fff8e5}
+  nav#TOC{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.5em 1em;margin:1.5em 0;font-size:.9em}
+  nav#TOC::before{content:"İçindekiler";display:block;font-weight:600;margin:.3em 0 .5em}
+  nav#TOC ul{list-style:none;padding-left:.9em;margin:0}
+  nav#TOC>ul{padding-left:0}
+  nav#TOC li{margin:.15em 0}
+  nav#TOC a{color:#1f2328;text-decoration:none;display:block;padding:.15em .5em;border-radius:4px;border-left:3px solid transparent}
+  nav#TOC a:hover{background:#eaeef2}
+  nav#TOC a.active{color:var(--accent);background:#ddf4ff;border-left-color:var(--accent);font-weight:600}
+  @media (min-width:1000px){
+    nav#TOC{position:fixed;top:0;left:0;bottom:0;width:var(--side);margin:0;border-radius:0;border:0;border-right:1px solid #d0d7de;overflow-y:auto;box-sizing:border-box;padding:1rem .75rem}
+    body{margin-left:calc(var(--side) + 2rem);margin-right:auto}
+  }
+  @media print{body{max-width:none;margin:0}pre,table,blockquote{page-break-inside:avoid}nav#TOC{display:none}}
+  </style>
+  <script>
+  document.addEventListener("DOMContentLoaded",function(){
+    var links=[].slice.call(document.querySelectorAll("nav#TOC a"));
+    var map={};links.forEach(function(a){map[decodeURIComponent(a.getAttribute("href").slice(1))]=a;});
+    var heads=[].slice.call(document.querySelectorAll("h1[id],h2[id],h3[id]")).filter(function(h){return map[h.id];});
+    function update(){
+      var cur=heads[0];
+      heads.forEach(function(h){if(h.getBoundingClientRect().top<120)cur=h;});
+      links.forEach(function(a){a.classList.remove("active");});
+      if(cur){var a=map[cur.id];a.classList.add("active");
+        var nav=document.getElementById("TOC");
+        if(getComputedStyle(nav).position==="fixed"){var r=a.getBoundingClientRect();
+          if(r.top<0||r.bottom>window.innerHeight)a.scrollIntoView({block:"center"});}}
+    }
+    window.addEventListener("scroll",update,{passive:true});update();
+  });
+  </script>
 </head>
 <body>
 <nav id="TOC" role="doc-toc">
@@ -1034,6 +1060,72 @@ yuvaya elle (gerekirse vidayla çekerek) oturtulur; havya gerekmez. Vida
 boyları somundan tam geçecek en kısa standart boydur. Elektronik tablası
 dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
 değişebilir.</p>
+<h4 id="vida-ve-somun-toplamları-alışveriş-özeti">Vida ve somun
+toplamları (alışveriş özeti)</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Öğe</th>
+<th style="text-align: right;"><code>main</code> (mekanizma + ekran
+çerçevesi)</th>
+<th style="text-align: right;">+ elektronik tablası
+(<code>wip</code>)</th>
+<th style="text-align: right;">Genel toplam</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>M3 vida (DIN 912)</strong></td>
+<td style="text-align: right;"><strong>64</strong> + 4 ⚠</td>
+<td style="text-align: right;">+8</td>
+<td style="text-align: right;"><strong>76</strong></td>
+</tr>
+<tr class="even">
+<td><strong>M3 somun (DIN 934)</strong></td>
+<td style="text-align: right;"><strong>88</strong></td>
+<td style="text-align: right;">+4</td>
+<td style="text-align: right;"><strong>92</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>M2.5 vida (DIN 912)</strong></td>
+<td style="text-align: right;">4 (M2.5×6)</td>
+<td style="text-align: right;">+8 (M2.5×5)</td>
+<td style="text-align: right;"><strong>12</strong></td>
+</tr>
+<tr class="even">
+<td><strong>M2.5 somun (DIN 934)</strong></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;"><strong>4</strong></td>
+</tr>
+<tr class="odd">
+<td>M2.5 altıgen aralayıcı (dişi–dişi, 8 mm)</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">+4</td>
+<td style="text-align: right;"><strong>4</strong></td>
+</tr>
+<tr class="even">
+<td><strong>M2 vida (DIN 912, M2×6)</strong></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;"><strong>4</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>M2 somun (DIN 934)</strong></td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;"><strong>4</strong></td>
+</tr>
+</tbody>
+</table>
+<p>M3 vida boy dağılımı (<code>main</code>, mekanizma): M3×12 ×4, M3×14
+×8, M3×16 ×22, M3×18 ×16, M3×20 ×1, M3×22 ×8, M3×50 ×4 (iade kanalı
+tavanı), M3×90 ×1 (giriş kapağı menteşe mili) = <strong>64</strong>.
+Elektronik tablası: M3×8 ×4 + M3×10 ×4.</p>
+<p>⚠ Ekran çerçevesini ön panele bağlayan <strong>4 M3 vida</strong> ön
+panelden gelir; ön panel henüz modellenmediği için boyları belli değil
+(16–20 mm arası birkaç adet yedek alın, <strong>öneri</strong>). Genel
+toplam bu 4 vidayı içerir. Her kalemden %10 yedek almanız önerilir.</p>
 <p><strong>Notlardaki diğer satın alma listesi
 (<code>docs/proje-notlari.md</code>, "Açık sorular"):</strong> High
 Endurance microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP
