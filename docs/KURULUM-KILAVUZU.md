@@ -242,6 +242,26 @@ vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek
 boydur. Elektronik tablası dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
 değişebilir.
 
+#### Vida ve somun toplamları (alışveriş özeti)
+
+| Öğe | `main` (mekanizma + ekran çerçevesi) | + elektronik tablası (`wip`) | Genel toplam |
+|---|---:|---:|---:|
+| **M3 vida (DIN 912)** | **64** + 4 ⚠ | +8 | **76** |
+| **M3 somun (DIN 934)** | **88** | +4 | **92** |
+| **M2.5 vida (DIN 912)** | 4 (M2.5×6) | +8 (M2.5×5) | **12** |
+| **M2.5 somun (DIN 934)** | 4 | – | **4** |
+| M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) | – | +4 | **4** |
+| **M2 vida (DIN 912, M2×6)** | 4 | – | **4** |
+| **M2 somun (DIN 934)** | 4 | – | **4** |
+
+M3 vida boy dağılımı (`main`, mekanizma): M3×12 ×4, M3×14 ×8, M3×16 ×22, M3×18 ×16, M3×20 ×1,
+M3×22 ×8, M3×50 ×4 (iade kanalı tavanı), M3×90 ×1 (giriş kapağı menteşe mili) = **64**.
+Elektronik tablası: M3×8 ×4 + M3×10 ×4.
+
+⚠ Ekran çerçevesini ön panele bağlayan **4 M3 vida** ön panelden gelir; ön panel henüz
+modellenmediği için boyları belli değil (16–20 mm arası birkaç adet yedek alın, **öneri**).
+Genel toplam bu 4 vidayı içerir. Her kalemden %10 yedek almanız önerilir.
+
 **Notlardaki diğer satın alma listesi (`docs/proje-notlari.md`, "Açık sorular"):** High Endurance
 microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP çevirici (ya da delikli logic-level
 MOSFET), BC547/2N2222 NPN, 1N4148 diyot, dirençler (10 kΩ en az 6 adet; 220–330 Ω; 1 kΩ), kısa
