@@ -1,6 +1,6 @@
 # Pilmatik — Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)
 
-Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08). Kaynaklar:
+Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11). Kaynaklar:
 
 - **`main` dalı** (GitHub'a gönderilmiş): yazılım v1 (`src/pilmatik`), CAD paketi (`src/pilmatik_cad`),
   `README.md`, `docs/proje-notlari.md`, `docs/research/`, `GLOSSARY.md`, `pyproject.toml`.
@@ -68,7 +68,7 @@ Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dos
 Kaynak: `src/pilmatik_cad/parts/__init__.py` (`PARTS`), adetler/malzeme/renk `liste_*.md`
 çıktısından, baskı yönü notları her parça modülünün açıklamasından.
 
-| # | Dosya adı (`.stl`) | Ne | Adet | Malzeme / renk | M3 heat-set cebi | Baskı yönü / destek |
+| # | Dosya adı (`.stl`) | Ne | Adet | Malzeme / renk | M3 somun yuvası | Baskı yönü / destek |
 |---|---|---|---:|---|---:|---|
 | 1 | `tolerans_kuponu` | Tolerans deneme plakası (delik, geçme, heat-set, somun yuvası) | 1 | PLA / serbest | – | Desteksiz. **İlk basılacak parça.** |
 | 2 | `tolerans_kuponu_dil` | Kuponun geçme dili | 1 | PLA / serbest | – | Kuponla aynı tablada, desteksiz. |
@@ -105,7 +105,7 @@ Notlar:
 
 Bu dal `main`'den **daha eski** bir noktadan ayrıldı. Ek olarak şunu üretir:
 
-| Dosya adı (`.stl`) | Ne | Adet | Malzeme | M3 heat-set cebi | Baskı yönü / destek |
+| Dosya adı (`.stl`) | Ne | Adet | Malzeme | M3 somun yuvası | Baskı yönü / destek |
 |---|---|---:|---|---:|---|
 | `elektronik_tablasi` | Pi 5, 40 pin klemens kartı, sigorta yuvası ve servo kapasitörünü taşıyan havalandırmalı dikey levha; iskeletin arka kenarına M3 ile bağlanır | 1 | **PETG** (ısıya dayansın diye) | 4 | Arka yüz tablada, her şey yukarı büyür. Desteksiz (yalnız kısa köprüler). |
 
@@ -159,12 +159,15 @@ IR cepleri + oluk, kasasız iskelet) → 3) Kasa.**
        heat_set_hole_diameter: float = 4.0  # M3 heat-set delik çapı (mm)
        nut_clearance: float = 0.2           # somun yuvası payı (mm)
    ```
-   ve birleştirme yöntemini `Params.joining` alanında seçin:
-   `JoiningMethod.HEAT_SET` (varsayılan) ya da `JoiningMethod.NUT_TRAP` (somun yuvası).
+   Birleştirme yöntemi `Params.joining` alanındadır. **Karar (2026-12-11): somun yuvası**
+   (`JoiningMethod.NUT_TRAP`, varsayılan). Heat-set insert kullanılmıyor; HS satırını denemeniz
+   gerekmez. Plastiğe doğrudan vida da atılmaz.
 5. Parçaları yeniden üretin (`uv run python -m pilmatik_cad`), kontrolleri çalıştırın
    (Bölüm 3.10) ve seçilen değerleri `docs/proje-notlari.md`'ye yazın.
 
-> Şu anki değerler (0.2 mm, Ø4.0) **varsayılandır**, kupon henüz basılıp denenmedi.
+> Kupon basıldı, ama seçilen değerler henüz bildirilmedi. Parçalar şu an **varsayılan** paylarla
+> üretiliyor: vida deliği M3 + 0.2 = **Ø3.2**, somun yuvası 5.5 + 0.2 = **5.7 mm** anahtar ağzı.
+> Kuponda farklı bir değer seçerseniz (ör. somun +0.3) `Tolerances`'a yazıp yeniden üretin.
 
 ### 1.5 Baskı ayarları
 
@@ -177,7 +180,7 @@ IR cepleri + oluk, kasasız iskelet) → 3) Kasa.**
 | Yön | STL'deki yön (taban z=0); döndürmeyin | `README.md` |
 | Nozul | 0.4 mm | **öneri (repoda yok)** |
 | Katman yüksekliği | 0.2 mm; `kubbe_difuzoru` (0.8 mm) için 0.1–0.2 mm (0.8 mm'ye tam bölünsün) | **öneri (repoda yok)** |
-| Duvar (çevre) | 3–4 çevre (≥ 1.2 mm); heat-set ceplerinin etrafı dolu olsun | **öneri (repoda yok)** |
+| Duvar (çevre) | 3–4 çevre (≥ 1.2 mm); somun yuvalarının etrafı dolu olsun | **öneri (repoda yok)** |
 | Üst/alt katman | 4–5 katman | **öneri (repoda yok)** |
 | Doluluk (infill) | %25–30 (gyroid/grid); iskelet ve tabla yatağı gibi taşıyıcı parçalarda %30–40 | **öneri (repoda yok)** |
 | Tabla yapışması | Etek (skirt); gerekirse brim (kod 10 mm pay bırakıyor) | Pay: `params.py`; brim kararı **öneri** |
@@ -192,14 +195,15 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 
 | Öğe | Adet |
 |---|---:|
-| M3 heat-set insert (M3×5.7) | 84 |
-| M3×8 vida (DIN 912) | 2 |
-| M3×10 vida (DIN 912) | 10 |
-| M3×12 vida (DIN 912) | 16 |
-| M3×14 vida (DIN 912) | 26 |
-| M3×16 vida (DIN 912) | 1 |
+| M3 somun (DIN 934, anahtar ağzı 5.5 mm, kalınlık 2.4 mm) | 84 |
+| M3×12 vida (DIN 912, silindir başlı imbus) | 4 |
+| M3×14 vida (DIN 912) | 8 |
+| M3×16 vida (DIN 912) | 22 |
+| M3×18 vida (DIN 912) | 16 |
+| M3×20 vida (DIN 912) | 1 |
 | M3×22 vida (DIN 912) | 8 |
-| M3×80 vida (DIN 912) | 1 |
+| M3×50 vida (DIN 912) | 4 |
+| M3×90 vida (DIN 912) — giriş kapağı menteşe mili | 1 |
 | M2×6 vida (DIN 912) + M2 somun (DIN 934) — kamera | 4 + 4 |
 | MG90S servo | 1 |
 | Raspberry Pi Camera Module 3 (standart) | 1 |
@@ -217,7 +221,7 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | micro HDMI → HDMI kablo (HDMI ucu 90° açılı, kablo arkaya) | 1 |
 | Dişi-erkek jumper kablo, 8 tel (ekran 26 pin başlık → klemens kartı) | 1 |
 | M2.5×6 vida (DIN 912) + M2.5 somun (DIN 934) | 4 + 4 |
-| M3 heat-set insert (M3×5.7) | 4 |
+| M3 somun (DIN 934) | 4 |
 
 **Elektronik tablası ile gelen ekler (`liste_kasa_ic.md`, yalnız `wip/26-elektronik-tablasi`):**
 
@@ -227,13 +231,16 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | 40 pin GPIO klemens kartı (vidalı klemens, erkek pin başlıklı) ⚠ model seçilmedi | 1 |
 | 40 pin IDC şerit kablo, dişi–dişi (15 cm) | 1 |
 | M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) + M2.5×5 vida | 4 + 8 |
-| Ek M3 heat-set insert | +4 (toplam 88, ekran çerçevesi hariç) |
+| Ek M3 somun | +4 (toplam 88, ekran çerçevesi hariç) |
 | Ek M3×8 / M3×10 vida | +4 / +4 |
 | Elektrolitik kapasitör (470–1000 µF, ≥ 10 V, Ø10×20 mm) | 1 |
 | Sigorta yuvası (3–4 A, 5×20 mm) ve sigorta | 1 |
 
-Toplam M3 heat-set (mekanizma + ekran çerçevesi + elektronik tablası): **92** — yedekle birlikte
-100'lük paket alın (**öneri**).
+Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası): **92** — yedekle birlikte
+100'lük paket alın (**öneri**). Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
+vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek en kısa standart
+boydur. Elektronik tablası dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
+değişebilir.
 
 **Notlardaki diğer satın alma listesi (`docs/proje-notlari.md`, "Açık sorular"):** High Endurance
 microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP çevirici (ya da delikli logic-level
@@ -679,7 +686,7 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
   (21×15×25 mm varsayıldı) çerçeve çentiğine sığması.
 - Arayüz 800×480'e uyarlanmadı (şu an 1280 px).
 - `dtoverlay=pwm,pin=12,func=4` Pi 5 donanımında denenmedi.
-- Tolerans kuponu basılmadı; `Tolerances` ve `joining` varsayılan değerde.
+- Tolerans kuponu basıldı ama seçilen paylar bildirilmedi; `Tolerances` varsayılan değerde (delik +0.2, somun +0.2). Birleştirme somun yuvası olarak seçildi (2026-12-11).
 - Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu kılavuzdakiler öneri.
 - Hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası baskıda doğrulanacak.
 - Elektronik tablası dalı yarım: eski ekrana (Touch Display 2, DSI) göre, ekran çerçevesi ve Waveshare
