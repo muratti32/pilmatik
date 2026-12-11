@@ -9,7 +9,8 @@ Doğrulanmamış (⚠) ölçüler parametre olarak durur ve doğrulanınca burad
 - ekranın HDMI fişi (90° açılı fişin ölçüleri, kablo alınınca ölçülecek).
 
 Tolerans kuponu basılıp denenince seçilen paylar `Tolerances` alanlarına ve birleştirme yöntemi
-`Params.joining` alanına girilir; sonraki bütün parçalar Zaxe X1'e göre kalibre olur.
+`Params.joining` alanına girilir; sonraki bütün parçalar Zaxe X1'e göre kalibre olur. Birleştirme
+kararı (2026-12-11): somun yuvası; heat-set insert kullanılmaz.
 """
 
 from __future__ import annotations
@@ -799,7 +800,7 @@ class Texts:
 class Params:
     print_bounds: PrintBounds = field(default_factory=PrintBounds)
     tolerances: Tolerances = field(default_factory=Tolerances)
-    joining: JoiningMethod = JoiningMethod.HEAT_SET
+    joining: JoiningMethod = JoiningMethod.NUT_TRAP
     fasteners: Fasteners = field(default_factory=Fasteners)
     coupon: CouponTrials = field(default_factory=CouponTrials)
     batteries: Batteries = field(default_factory=Batteries)

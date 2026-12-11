@@ -227,61 +227,27 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <style>
-  body{max-width:960px;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#fff}
-  h1,h2,h3,h4{line-height:1.25;margin-top:2em}
-  h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}
-  h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}
-  code{font:85% ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:.15em .35em;border-radius:4px}
-  pre{background:#f6f8fa;padding:1em;border-radius:6px;overflow:auto}
-  pre code{background:none;padding:0}
-  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;display:block;overflow-x:auto}
-  th,td{border:1px solid #d0d7de;padding:.4em .6em;vertical-align:top}
-  th{background:#f6f8fa}
-  tr:nth-child(even) td{background:#fafbfc}
-  blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #d4a72c;background:#fff8e5}
-  nav#TOC{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.5em 1.5em;margin:1.5em 0}
-  nav#TOC ul{padding-left:1.2em}
-  @media print{body{max-width:none}pre,table,blockquote{page-break-inside:avoid}nav#TOC{display:none}}
-  </style>
+    <style>
+    body{max-width:960px;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328;background:#fff}
+    h1,h2,h3,h4{line-height:1.25;margin-top:2em}
+    h1{border-bottom:2px solid #d0d7de;padding-bottom:.3em}
+    h2{border-bottom:1px solid #d0d7de;padding-bottom:.3em}
+    code{font:85% ui-monospace,SFMono-Regular,Menlo,monospace;background:#f3f4f6;padding:.15em .35em;border-radius:4px}
+    pre{background:#f6f8fa;padding:1em;border-radius:6px;overflow:auto}
+    pre code{background:none;padding:0}
+    table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.92em;display:block;overflow-x:auto}
+    th,td{border:1px solid #d0d7de;padding:.4em .6em;vertical-align:top}
+    th{background:#f6f8fa}
+    tr:nth-child(even) td{background:#fafbfc}
+    blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #d4a72c;background:#fff8e5}
+    nav#TOC{background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:.5em 1.5em;margin:1.5em 0}
+    nav#TOC ul{padding-left:1.2em}
+    @media print{body{max-width:none}pre,table,blockquote{page-break-inside:avoid}nav#TOC{display:none}}
+    </style>
+  </head>
+  <body>
 </head>
 <body>
-<h1
-id="pilmatik--kurulum-kılavuzu-3d-baskı-raspberry-pi-5-uygulama">Pilmatik
-— Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)</h1>
-<p>Bu kılavuz <code>muratti32/pilmatik</code> deposundan derlendi
-(2026-12-08). Kaynaklar:</p>
-<ul>
-<li><strong><code>main</code> dalı</strong> (GitHub'a gönderilmiş):
-yazılım v1 (<code>src/pilmatik</code>), CAD paketi
-(<code>src/pilmatik_cad</code>), <code>README.md</code>,
-<code>docs/proje-notlari.md</code>, <code>docs/research/</code>,
-<code>GLOSSARY.md</code>, <code>pyproject.toml</code>.</li>
-<li><strong><code>wip/26-elektronik-tablasi</code> dalı</strong> (yerel,
-gönderilmemiş): elektronik tablası
-(<code>src/pilmatik_cad/parts/electronics.py</code>) ve
-<code>kasa_ic</code> montajı.</li>
-<li><strong><code>feat/yazilim-v1</code> dalı</strong> (yerel,
-birleştirilmemiş): paralel, alternatif bir yazılım denemesi.</li>
-</ul>
-<p>Kılavuzdaki işaretler:</p>
-<ul>
-<li><strong>öneri (repoda yok):</strong> Depoda yazmayan, makul olduğu
-için önerilen değer/adım.</li>
-<li><strong>varsayım:</strong> Depoda doğrulanmamış, genel bilgiye
-dayanan iddia.</li>
-<li><strong>⚠</strong> Depodaki notlarda da "doğrulanmadı / denenecek"
-diye geçen konu.</li>
-</ul>
-<blockquote>
-<p><strong>En önemli uyarı:</strong> Şu anki yazılım <strong>yalnızca
-sahte (mock) donanımla</strong> çalışır. Gerçek IR sensörleri, servo,
-kamera, LED, buzzer ve kapak sensörü yazılıma <strong>henüz
-bağlanmadı</strong> (ayrıntı: Bölüm 3.1). Pi'yi kurup uygulamayı
-açabilirsiniz, ama pil atınca hiçbir şey olmaz; olaylar klavyeden taklit
-edilir.</p>
-</blockquote>
-<hr />
 <nav id="TOC" role="doc-toc">
 <ul>
 <li><a
@@ -373,6 +339,43 @@ konular</a></li>
 </ul></li>
 </ul>
 </nav>
+<h1
+id="pilmatik--kurulum-kılavuzu-3d-baskı-raspberry-pi-5-uygulama">Pilmatik
+— Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)</h1>
+<p>Bu kılavuz <code>muratti32/pilmatik</code> deposundan derlendi
+(2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi,
+2026-12-11). Kaynaklar:</p>
+<ul>
+<li><strong><code>main</code> dalı</strong> (GitHub'a gönderilmiş):
+yazılım v1 (<code>src/pilmatik</code>), CAD paketi
+(<code>src/pilmatik_cad</code>), <code>README.md</code>,
+<code>docs/proje-notlari.md</code>, <code>docs/research/</code>,
+<code>GLOSSARY.md</code>, <code>pyproject.toml</code>.</li>
+<li><strong><code>wip/26-elektronik-tablasi</code> dalı</strong> (yerel,
+gönderilmemiş): elektronik tablası
+(<code>src/pilmatik_cad/parts/electronics.py</code>) ve
+<code>kasa_ic</code> montajı.</li>
+<li><strong><code>feat/yazilim-v1</code> dalı</strong> (yerel,
+birleştirilmemiş): paralel, alternatif bir yazılım denemesi.</li>
+</ul>
+<p>Kılavuzdaki işaretler:</p>
+<ul>
+<li><strong>öneri (repoda yok):</strong> Depoda yazmayan, makul olduğu
+için önerilen değer/adım.</li>
+<li><strong>varsayım:</strong> Depoda doğrulanmamış, genel bilgiye
+dayanan iddia.</li>
+<li><strong>⚠</strong> Depodaki notlarda da "doğrulanmadı / denenecek"
+diye geçen konu.</li>
+</ul>
+<blockquote>
+<p><strong>En önemli uyarı:</strong> Şu anki yazılım <strong>yalnızca
+sahte (mock) donanımla</strong> çalışır. Gerçek IR sensörleri, servo,
+kamera, LED, buzzer ve kapak sensörü yazılıma <strong>henüz
+bağlanmadı</strong> (ayrıntı: Bölüm 3.1). Pi'yi kurup uygulamayı
+açabilirsiniz, ama pil atınca hiçbir şey olmaz; olaylar klavyeden taklit
+edilir.</p>
+</blockquote>
+<hr />
 <h2 id="bölüm-1--3d-baskı">Bölüm 1 — 3D baskı</h2>
 <h3 id="11-gerekenler">1.1 Gerekenler</h3>
 <ul>
@@ -437,7 +440,7 @@ birleştirilmiş)</h4>
 <th>Ne</th>
 <th style="text-align: right;">Adet</th>
 <th>Malzeme / renk</th>
-<th style="text-align: right;">M3 heat-set cebi</th>
+<th style="text-align: right;">M3 somun yuvası</th>
 <th>Baskı yönü / destek</th>
 </tr>
 </thead>
@@ -663,7 +666,7 @@ ayrıldı. Ek olarak şunu üretir:</p>
 <th>Ne</th>
 <th style="text-align: right;">Adet</th>
 <th>Malzeme</th>
-<th style="text-align: right;">M3 heat-set cebi</th>
+<th style="text-align: right;">M3 somun yuvası</th>
 <th>Baskı yönü / destek</th>
 </tr>
 </thead>
@@ -757,17 +760,22 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a hr
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    fit_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># geçme payı (mm)</span></span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    heat_set_hole_diameter: <span class="bu">float</span> <span class="op">=</span> <span class="fl">4.0</span>  <span class="co"># M3 heat-set delik çapı (mm)</span></span>
 <span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    nut_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># somun yuvası payı (mm)</span></span></code></pre></div>
-ve birleştirme yöntemini <code>Params.joining</code> alanında seçin:
-<code>JoiningMethod.HEAT_SET</code> (varsayılan) ya da
-<code>JoiningMethod.NUT_TRAP</code> (somun yuvası).</li>
+Birleştirme yöntemi <code>Params.joining</code> alanındadır.
+<strong>Karar (2026-12-11): somun yuvası</strong>
+(<code>JoiningMethod.NUT_TRAP</code>, varsayılan). Heat-set insert
+kullanılmıyor; HS satırını denemeniz gerekmez. Plastiğe doğrudan vida da
+atılmaz.</li>
 <li>Parçaları yeniden üretin
 (<code>uv run python -m pilmatik_cad</code>), kontrolleri çalıştırın
 (Bölüm 3.10) ve seçilen değerleri <code>docs/proje-notlari.md</code>'ye
 yazın.</li>
 </ol>
 <blockquote>
-<p>Şu anki değerler (0.2 mm, Ø4.0) <strong>varsayılandır</strong>, kupon
-henüz basılıp denenmedi.</p>
+<p>Kupon basıldı, ama seçilen değerler henüz bildirilmedi. Parçalar şu
+an <strong>varsayılan</strong> paylarla üretiliyor: vida deliği M3 + 0.2
+= <strong>Ø3.2</strong>, somun yuvası 5.5 + 0.2 = <strong>5.7
+mm</strong> anahtar ağzı. Kuponda farklı bir değer seçerseniz (ör. somun
++0.3) <code>Tolerances</code>'a yazıp yeniden üretin.</p>
 </blockquote>
 <h3 id="15-baskı-ayarları">1.5 Baskı ayarları</h3>
 <table>
@@ -821,7 +829,7 @@ mm'ye tam bölünsün)</td>
 </tr>
 <tr class="even">
 <td>Duvar (çevre)</td>
-<td>3–4 çevre (≥ 1.2 mm); heat-set ceplerinin etrafı dolu olsun</td>
+<td>3–4 çevre (≥ 1.2 mm); somun yuvalarının etrafı dolu olsun</td>
 <td><strong>öneri (repoda yok)</strong></td>
 </tr>
 <tr class="odd">
@@ -869,27 +877,27 @@ alınacak bağlantı elemanları ve parçalar (BOM)</h3>
 </thead>
 <tbody>
 <tr class="odd">
-<td>M3 heat-set insert (M3×5.7)</td>
+<td>M3 somun (DIN 934, anahtar ağzı 5.5 mm, kalınlık 2.4 mm)</td>
 <td style="text-align: right;">84</td>
 </tr>
 <tr class="even">
-<td>M3×8 vida (DIN 912)</td>
-<td style="text-align: right;">2</td>
-</tr>
-<tr class="odd">
-<td>M3×10 vida (DIN 912)</td>
-<td style="text-align: right;">10</td>
-</tr>
-<tr class="even">
-<td>M3×12 vida (DIN 912)</td>
-<td style="text-align: right;">16</td>
+<td>M3×12 vida (DIN 912, silindir başlı imbus)</td>
+<td style="text-align: right;">4</td>
 </tr>
 <tr class="odd">
 <td>M3×14 vida (DIN 912)</td>
-<td style="text-align: right;">26</td>
+<td style="text-align: right;">8</td>
 </tr>
 <tr class="even">
 <td>M3×16 vida (DIN 912)</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr class="odd">
+<td>M3×18 vida (DIN 912)</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="even">
+<td>M3×20 vida (DIN 912)</td>
 <td style="text-align: right;">1</td>
 </tr>
 <tr class="odd">
@@ -897,39 +905,43 @@ alınacak bağlantı elemanları ve parçalar (BOM)</h3>
 <td style="text-align: right;">8</td>
 </tr>
 <tr class="even">
-<td>M3×80 vida (DIN 912)</td>
-<td style="text-align: right;">1</td>
+<td>M3×50 vida (DIN 912)</td>
+<td style="text-align: right;">4</td>
 </tr>
 <tr class="odd">
+<td>M3×90 vida (DIN 912) — giriş kapağı menteşe mili</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
 <td>M2×6 vida (DIN 912) + M2 somun (DIN 934) — kamera</td>
 <td style="text-align: right;">4 + 4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>MG90S servo</td>
 <td style="text-align: right;">1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Raspberry Pi Camera Module 3 (standart)</td>
 <td style="text-align: right;">1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, <strong>300
 mm</strong>)</td>
 <td style="text-align: right;">1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>IR break-beam verici (5 mm LED) + alıcı (5 mm)</td>
 <td style="text-align: right;">2 + 2 (IR1, IR2)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>5 V LED şerit (8 mm geniş, 50 mm'ye kesilir)</td>
 <td style="text-align: right;">2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fırça conta şeridi (iade ağzı)</td>
 <td style="text-align: right;">1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Köpük ped (EVA, 60×22×3 mm)</td>
 <td style="text-align: right;">1</td>
 </tr>
@@ -963,7 +975,7 @@ kartı)</td>
 <td style="text-align: right;">4 + 4</td>
 </tr>
 <tr class="odd">
-<td>M3 heat-set insert (M3×5.7)</td>
+<td>M3 somun (DIN 934)</td>
 <td style="text-align: right;">4</td>
 </tr>
 </tbody>
@@ -997,7 +1009,7 @@ model seçilmedi</td>
 <td style="text-align: right;">4 + 8</td>
 </tr>
 <tr class="odd">
-<td>Ek M3 heat-set insert</td>
+<td>Ek M3 somun</td>
 <td style="text-align: right;">+4 (toplam 88, ekran çerçevesi
 hariç)</td>
 </tr>
@@ -1015,9 +1027,13 @@ hariç)</td>
 </tr>
 </tbody>
 </table>
-<p>Toplam M3 heat-set (mekanizma + ekran çerçevesi + elektronik
-tablası): <strong>92</strong> — yedekle birlikte 100'lük paket alın
-(<strong>öneri</strong>).</p>
+<p>Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası):
+<strong>92</strong> — yedekle birlikte 100'lük paket alın
+(<strong>öneri</strong>). Somunlar parçanın öbür yüzündeki altıgen
+yuvaya elle (gerekirse vidayla çekerek) oturtulur; havya gerekmez. Vida
+boyları somundan tam geçecek en kısa standart boydur. Elektronik tablası
+dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
+değişebilir.</p>
 <p><strong>Notlardaki diğer satın alma listesi
 (<code>docs/proje-notlari.md</code>, "Açık sorular"):</strong> High
 Endurance microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP
@@ -1759,8 +1775,9 @@ listesinde saymıyor. 90° HDMI fişinin (21×15×25 mm varsayıldı) çerçeve
 <li>Arayüz 800×480'e uyarlanmadı (şu an 1280 px).</li>
 <li><code>dtoverlay=pwm,pin=12,func=4</code> Pi 5 donanımında
 denenmedi.</li>
-<li>Tolerans kuponu basılmadı; <code>Tolerances</code> ve
-<code>joining</code> varsayılan değerde.</li>
+<li>Tolerans kuponu basıldı ama seçilen paylar bildirilmedi;
+<code>Tolerances</code> varsayılan değerde (delik +0.2, somun +0.2).
+Birleştirme somun yuvası olarak seçildi (2026-12-11).</li>
 <li>Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu
 kılavuzdakiler öneri.</li>
 <li>Hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası

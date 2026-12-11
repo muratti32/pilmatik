@@ -40,8 +40,8 @@ deneme kabartma etiketlidir:
 - **GEÇME:** dil kenardan yuvaya sürülür; yuva = dil genişliği + `+0.0 … +0.4` mm.
 
 Denedikten sonra seçilen değerleri `params.py` içinde `Tolerances` (delik, geçme, heat-set,
-somun payı) ve `Params.joining` (heat-set / somun yuvası) alanlarına girin, sonucu
-`docs/proje-notlari.md`'ye yazın.
+somun payı) alanlarına girin, sonucu `docs/proje-notlari.md`'ye yazın. Birleştirme yöntemi
+(`Params.joining`) somun yuvasıdır (`NUT_TRAP`, 2026-12-11 kararı); heat-set seçeneği kodda durur.
 
 ### Kontroller
 
