@@ -244,21 +244,32 @@ vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek
 boydur. Elektronik tablası dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
 değişebilir.
 
-#### Vida ve somun toplamları (alışveriş özeti)
+#### Vida ve somun alışveriş listesi (boy boy)
 
-| Öğe | `main` (mekanizma + ekran çerçevesi) | + elektronik tablası (`wip`) | Genel toplam |
-|---|---:|---:|---:|
-| **M3 vida (DIN 912)** | **64** + 4 ⚠ | +8 | **76** |
-| **M3 somun (DIN 934)** | **88** | +4 | **92** |
-| **M2.5 vida (DIN 912)** | 4 (M2.5×6) | +8 (M2.5×5) | **12** |
-| **M2.5 somun (DIN 934)** | 4 | – | **4** |
-| M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) | – | +4 | **4** |
-| **M2 vida (DIN 912, M2×6)** | 4 | – | **4** |
-| **M2 somun (DIN 934)** | 4 | – | **4** |
+Her boy ayrı satırdadır; alışverişte bu tabloyu kullanın. Vidalar DIN 912 (silindir başlı imbus),
+somunlar DIN 934 (altıgen).
 
-M3 vida boy dağılımı (`main`, mekanizma): M3×12 ×4, M3×14 ×8, M3×16 ×22, M3×18 ×16, M3×20 ×1,
-M3×22 ×8, M3×50 ×4 (iade kanalı tavanı), M3×90 ×1 (giriş kapağı menteşe mili) = **64**.
-Elektronik tablası: M3×8 ×4 + M3×10 ×4.
+| Ölçü | Nerede | `main` (mekanizma + ekran çerçevesi) | + elektronik tablası (`wip`) | Toplam |
+|---|---|---:|---:|---:|
+| **M3×8** vida | Elektronik tablası | – | 4 | **4** |
+| **M3×10** vida | Elektronik tablası | – | 4 | **4** |
+| **M3×12** vida | Mekanizma | 4 | – | **4** |
+| **M3×14** vida | Mekanizma | 8 | – | **8** |
+| **M3×16** vida | Mekanizma | 22 | – | **22** |
+| **M3×18** vida | Mekanizma | 16 | – | **16** |
+| **M3×20** vida | Mekanizma | 1 | – | **1** |
+| **M3×22** vida | Mekanizma | 8 | – | **8** |
+| **M3×50** vida | İade kanalı tavanı | 4 | – | **4** |
+| **M3×90** vida | Giriş kapağı menteşe mili | 1 | – | **1** |
+| **M3** vida, boy belli değil ⚠ (16–20 mm alın) | Ekran çerçevesi → ön panel | 4 | – | **4** |
+| *M3 vida toplamı* | | *68* | *8* | ***76*** |
+| **M3 somun** (anahtar ağzı 5.5 mm, 2.4 mm kalın) | Mekanizma 84 + ekran çerçevesi 4 | 88 | 4 | **92** |
+| **M2.5×5** vida | Pi 5 → aralayıcı (havşalı, levha arkasından) | – | 8 | **8** |
+| **M2.5×6** vida | Ekran (Waveshare) → çerçeve | 4 | – | **4** |
+| **M2.5 somun** | Ekran (Waveshare) | 4 | – | **4** |
+| **M2.5 altıgen aralayıcı**, dişi–dişi, **8 mm** | Pi 5 altı | – | 4 | **4** |
+| **M2×6** vida | Camera Module 3 → kamera kubbesi | 4 | – | **4** |
+| **M2 somun** | Camera Module 3 | 4 | – | **4** |
 
 ⚠ Ekran çerçevesini ön panele bağlayan **4 M3 vida** ön panelden gelir; ön panel henüz
 modellenmediği için boyları belli değil (16–20 mm arası birkaç adet yedek alın, **öneri**).
