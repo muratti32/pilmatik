@@ -1,6 +1,6 @@
 # Pilmatik — Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)
 
-Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11). Kaynaklar:
+Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11; tolerans kuponu doğrulandı ve M2/M2.5 vida uyarısı eklendi, 2026-12-14). Kaynaklar:
 
 - **`main` dalı** (GitHub'a gönderilmiş): yazılım v1 (`src/pilmatik`), CAD paketi (`src/pilmatik_cad`),
   `README.md`, `docs/proje-notlari.md`, `docs/research/`, `GLOSSARY.md`, `pyproject.toml`.
@@ -165,9 +165,11 @@ IR cepleri + oluk, kasasız iskelet) → 3) Kasa.**
 5. Parçaları yeniden üretin (`uv run python -m pilmatik_cad`), kontrolleri çalıştırın
    (Bölüm 3.10) ve seçilen değerleri `docs/proje-notlari.md`'ye yazın.
 
-> Kupon basıldı, ama seçilen değerler henüz bildirilmedi. Parçalar şu an **varsayılan** paylarla
-> üretiliyor: vida deliği M3 + 0.2 = **Ø3.2**, somun yuvası 5.5 + 0.2 = **5.7 mm** anahtar ağzı.
-> Kuponda farklı bir değer seçerseniz (ör. somun +0.3) `Tolerances`'a yazıp yeniden üretin.
+> **Kupon sonucu (2026-12-14): varsayılan paylar doğrulandı.** Kupon basıldı; M3 vidalar
+> **Ø3.2** deliklerden (M3 + 0.2) rahat geçti, M3 somunlar **5.7 mm** anahtar ağızlı yuvalara
+> (5.5 + 0.2) düzgün ve sıkı oturdu. `Tolerances` varsayılanları (`hole_clearance = 0.2`,
+> `nut_clearance = 0.2`) olduğu gibi kalır; `params.py`'yi değiştirmeye ve parçaları yeniden
+> üretmeye gerek yok. Başka bir yazıcı veya filamentle basarsanız kuponu yeniden deneyin.
 
 ### 1.5 Baskı ayarları
 
@@ -261,6 +263,18 @@ Elektronik tablası: M3×8 ×4 + M3×10 ×4.
 ⚠ Ekran çerçevesini ön panele bağlayan **4 M3 vida** ön panelden gelir; ön panel henüz
 modellenmediği için boyları belli değil (16–20 mm arası birkaç adet yedek alın, **öneri**).
 Genel toplam bu 4 vidayı içerir. Her kalemden %10 yedek almanız önerilir.
+
+> **M2 ve M2.5 vidaların yerine M3 kullanılamaz.** Sorun basılan parçada değil, kartların kendi
+> montaj deliklerinde:
+>
+> - **Raspberry Pi 5** montaj delikleri yaklaşık **Ø2.7 mm**: M3 (3 mm) geçmez, **M2.5 şart**.
+> - **Camera Module 3** montaj delikleri yaklaşık **Ø2.2 mm**: M3 hiç girmez, **M2 şart**.
+>
+> Kartların deliklerini matkapla büyütmeyin; bakır yollara ve bileşenlere zarar verebilir.
+> Tek tek vida bulmak zorsa hazır kit alın (**öneri**): **"Raspberry Pi M2.5 aralayıcı seti"**
+> (aralayıcı, vida ve somun birlikte gelir; 8 mm dişi–dişi aralayıcı ve M2.5×5 / M2.5×6 vida
+> içerdiğinden emin olun) ve **"M2 vida somun seti"** (M2×6 vida + M2 somun). Robotistan,
+> Direnc.net ve Trendyol'da bulunur.
 
 **Notlardaki diğer satın alma listesi (`docs/proje-notlari.md`, "Açık sorular"):** High Endurance
 microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP çevirici (ya da delikli logic-level
@@ -706,9 +720,9 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
   (21×15×25 mm varsayıldı) çerçeve çentiğine sığması.
 - Arayüz 800×480'e uyarlanmadı (şu an 1280 px).
 - `dtoverlay=pwm,pin=12,func=4` Pi 5 donanımında denenmedi.
-- Tolerans kuponu basıldı ama seçilen paylar bildirilmedi; `Tolerances` varsayılan değerde (delik +0.2, somun +0.2). Birleştirme somun yuvası olarak seçildi (2026-12-11).
+- Tolerans kuponu basıldı ve varsayılan paylar doğrulandı (2026-12-14): delik +0.2 (Ø3.2), somun +0.2 (5.7 mm). Birleştirme somun yuvası olarak seçildi (2026-12-11).
 - Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu kılavuzdakiler öneri.
-- Hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası baskıda doğrulanacak.
+- Tolerans kuponu dışında hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası baskıda doğrulanacak.
 - Elektronik tablası dalı yarım: eski ekrana (Touch Display 2, DSI) göre, ekran çerçevesi ve Waveshare
   değişiklikleri yok, klemens kartı modeli seçilmedi, `main`'e birleştirilmedi.
 - Kasa dış panelleri, bakım kapağı, hazne/IR3 cepleri, arka panel kelepçesi henüz modellenmedi.
