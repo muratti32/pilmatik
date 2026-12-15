@@ -58,6 +58,15 @@ from pilmatik_cad.parts.dome import (
     m2_screw_label,
     m2_screw_reference,
 )
+from pilmatik_cad.parts.electronics import (
+    ELECTRONICS_PART,
+    ElectronicsLayout,
+    pi_screw_label,
+    pi_screw_reference,
+    plate_screw_reference,
+    spacer_label,
+    spacer_reference,
+)
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
 from pilmatik_cad.parts.return_channel import (
     ReturnLayout,
@@ -76,10 +85,15 @@ from pilmatik_cad.parts.skeleton import (
 )
 from pilmatik_cad.parts.tray import TrayLayout
 from pilmatik_cad.references import (
+    active_cooler_proxy,
+    breakout_proxy,
     camera_proxy,
+    capacitor_proxy,
     display_model,
     foam_pad_proxy,
+    fuse_holder_proxy,
     ir_led_proxy,
+    pi5_model,
     servo_horn_proxy,
     servo_proxy,
 )
@@ -88,6 +102,11 @@ IR_EMITTER = "IR break-beam verici (5 mm LED)"
 IR_RECEIVER = "IR break-beam alıcı (5 mm)"
 CAMERA_ITEM = "Raspberry Pi Camera Module 3 (standart)"
 CAMERA_CABLE_ITEM = "Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, 300 mm)"
+PI5_ITEM = "Raspberry Pi 5"
+COOLER_ITEM = "Raspberry Pi Active Cooler"
+BREAKOUT_ITEM = "40 pin GPIO klemens kartı (vidalı klemens, erkek pin başlıklı)"
+FUSE_ITEM = "sigorta yuvası (3–4 A, 5×20 mm) ve sigorta"
+CAPACITOR_ITEM = "elektrolitik kapasitör (470–1000 µF, ≥10 V, Ø10×20 mm)"
 
 
 @dataclass(frozen=True)
@@ -504,6 +523,100 @@ def dome_items(params: Params) -> tuple[Placed, ...]:
     return tuple(items)
 
 
+def electronics_items(params: Params) -> tuple[Placed, ...]:
+    """Elektronik tablası (#26) ve taşıdıkları: Pi 5 + Active Cooler, M2.5 aralayıcılar ve
+    vidalar, klemens kartı + M3 cepleri ve vidaları, IDC şerit kablo, sigorta yuvası, kapasitör,
+    kamera kablosunun kubbe çıkışından Pi'ye giden bölümü ve tablayı iskelete bağlayan M3 vidalar
+    (iskelet cepleri iskelet öğelerinde).
+
+    Tabla iskeletin `elektronik_*` bağlantı noktalarına oturur; kasa montajında mekanizma
+    düzeneğiyle birlikte durur (`kasa_ic`).
+    """
+    lay = ElectronicsLayout(params)
+    e = params.electronics
+    items = [Placed(ELECTRONICS_PART, build_assembled_part(ELECTRONICS_PART, params), True)]
+
+    pi_loc = lay.pi_location
+    items.append(
+        Placed(
+            "pi5",
+            pi5_model(params.pi5).moved(pi_loc),
+            printed=False,
+            hardware=Hardware(PI5_ITEM),
+        )
+    )
+    items.append(
+        Placed(
+            "active_cooler",
+            active_cooler_proxy(params.pi5).moved(pi_loc),
+            printed=False,
+            hardware=Hardware(COOLER_ITEM),
+        )
+    )
+    for k, (x, z) in enumerate(lay.pi_holes(), start=1):
+        items += [
+            Placed(
+                f"pi_aralayici_{k}",
+                spacer_reference(params, lay, x, z),
+                printed=False,
+                hardware=Hardware(spacer_label(params), ELECTRONICS_PART),
+            ),
+            Placed(
+                f"m2_5_vida_tabla_{k}",
+                plate_screw_reference(params, lay, x, z),
+                printed=False,
+                hardware=Hardware(pi_screw_label(params), ELECTRONICS_PART),
+            ),
+            Placed(
+                f"m2_5_vida_pi_{k}",
+                pi_screw_reference(params, lay, x, z),
+                printed=False,
+                hardware=Hardware(pi_screw_label(params), ELECTRONICS_PART),
+            ),
+        ]
+
+    items.append(
+        Placed(
+            "klemens_karti",
+            breakout_proxy(params.breakout).moved(lay.breakout_location),
+            printed=False,
+            hardware=Hardware(BREAKOUT_ITEM),
+        )
+    )
+    for f in lay.breakout_fastenings:
+        items.append(pocket_item(params, f, ELECTRONICS_PART))
+        items.append(screw_item(params, lay.breakout_screw(f), ELECTRONICS_PART))
+
+    ribbon_item = f"40 pin IDC şerit kablo, dişi–dişi ({e.idc_cable_length / 10:g} cm)"
+    items += [
+        Placed("idc_soket_pi", lay.idc_socket(lay.pi_socket_z), False, hardware=Hardware(None)),
+        Placed(
+            "idc_soket_klemens",
+            lay.idc_socket(lay.breakout_socket_z),
+            False,
+            hardware=Hardware(None),
+        ),
+        Placed(
+            "idc_serit_kablo", lay.idc_corridor(), printed=False, hardware=Hardware(ribbon_item)
+        ),
+    ]
+    for s in lay.saddles:
+        cx, cy, cz = lay.saddle_component_center(s)
+        if s.round_section:
+            shape = capacitor_proxy(params.capacitor).moved(Location((cx, cy, cz)))
+            item = CAPACITOR_ITEM
+        else:
+            shape = fuse_holder_proxy(params.fuse_holder).moved(Location((cx, cy, cz)))
+            item = FUSE_ITEM
+        items.append(Placed(s.name, shape, printed=False, hardware=Hardware(item)))
+
+    items.append(
+        Placed("kamera_kablosu_pi", lay.csi_corridor(), printed=False, hardware=Hardware(None))
+    )
+    items += [screw_item(params, lay.mount_screw(f), host) for host, f in lay.mounts]
+    return tuple(items)
+
+
 def mechanism_frame_assembly(params: Params) -> Assembly:
     """Mekanizma düzeneği: çekirdek modüller iç iskelete M3 ile bağlı, bütün vidalarıyla
     (modül koordinatı), üstünde kamera ve LED kubbesi. Menteşe ve tabla mili de M3 vidadır."""
@@ -569,12 +682,22 @@ def display_frame_assembly(params: Params) -> Assembly:
     return Assembly("ekran_cercevesi", display_frame_items(params))
 
 
+def case_interior_assembly(params: Params) -> Assembly:
+    """Kasa iç montajı: mekanizma düzeneği (iskelet, modüller, kubbe) + elektronik tablası ve
+    kartları. Sonraki işler (hazne, ekran, paneller) buraya eklenir."""
+    return Assembly(
+        "kasa_ic",
+        (*mechanism_frame_assembly(params).items, *electronics_items(params)),
+    )
+
+
 ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tolerans_kuponu": tolerance_coupon_assembly,
     "giris_agzi_ray": entry_rail_assembly,
     "tabla_ray": mechanism_assembly,
     "mekanizma_duzenegi": mechanism_frame_assembly,
     "ekran_cercevesi": display_frame_assembly,
+    "kasa_ic": case_interior_assembly,
 }
 
 

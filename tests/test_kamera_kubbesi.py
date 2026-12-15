@@ -379,8 +379,8 @@ def test_kamera_kablosu_keskin_katlanmadan_kubbe_ve_iskeletten_kesintisiz_gecer(
         radius = math.dist(a, b) * math.dist(b, c) * math.dist(a, c) / (2 * area2)
         assert radius >= cam.min_bend_radius - 1e-6, radius
     assert path.min_radius >= cam.min_bend_radius
-    # 300 mm kablonun Pi tarafına en az `min_free_length` kalır.
-    assert path.length + cam.min_free_length <= cam.cable_length
+    # 300 mm kablo, kubbe çıkışından Pi'ye giden gerçek yolun (#26) tamamını taşır.
+    assert path.length <= cam.cable_length
 
     # Süpürme: kablo hacmi kubbeye, iskelete, kameraya, LED'e, vidalara ve difüzöre değmez.
     cable = s.asm.shape("kamera_kablosu")
@@ -419,7 +419,7 @@ def test_kablo_cikis_noktasi_kubbenin_arka_yuzunde_arayuz_olarak_verilir(s: Setu
     exit_ = s.layout.cable_exit
     assert exit_.direction == (0.0, 1.0, 0.0)
     assert exit_.position[1] == pytest.approx(s.dome.bounding_box().max.Y)
-    assert exit_.inside_length + s.params.camera.min_free_length <= s.params.camera.cable_length
+    assert exit_.inside_length <= s.params.camera.cable_length
     # Çıkış noktasının önü (kablo yönünde) boş: dışarıya devam eden şerit için çentik açık.
     probe = Part(
         Box(s.params.camera.ribbon_width, 20.0, s.params.camera.corridor_thickness).moved(
