@@ -723,29 +723,35 @@ class Pi5:
 
 @dataclass(frozen=True)
 class Breakout:
-    """40 pin GPIO klemens kartı (breakout): vidalı klemensler + erkek pin başlıklı (⚠ ölçü
-    bilinmiyor, vekil).
+    """GPIO klemens kartı: 3×7 cm çift yüzlü delikli plaket (pertinaks, 2.54 mm adım) üstüne
+    lehimlenen 2×20 erkek pin başlık + 5.08 mm adımlı vidalı klemensler (karar 2026-12-15).
+
+    Plaket 63.5×30 mm'ye kesilir (3×7 cm plaketten 25 sütun; sol uç iskeletin arka çubuğuna, sağ
+    uç sigorta yuvasına dayandığı için daha geniş kart sığmaz); köşelerine `hole_inset` merkezli
+    Ø3.2 delik delinir (plaketin kendi köşe delikleri M3'e uymayabilir). Tabladaki yer 30 mm'den
+    yüksek kartı almaz.
 
     Kart koordinatı: `u` genişlik, `v` yükseklik (Pi'ye bakan kenar v = 0, uzaklaştıkça artar);
     IDC şerit kablonun erkek başlığı Pi'ye bakan kenara yakındır, vidalı klemensler karşı uçtadır.
     """
 
-    length: float = 60.0
-    height: float = 26.0
+    length: float = 63.5
+    height: float = 30.0
     thickness: float = 1.6
-    # Montaj delikleri (M3): köşelerden uzaklık.
+    # Montaj delikleri (M3, plakete delinir): köşelerden uzaklık.
     hole_inset: float = 3.5
     # IDC başlığı (2×20): orta çizgisinin Pi'ye bakan kenardan uzaklığı (montaj deliklerinin
     # üstünden geçmesin diye deliklerden uzakta), uzunluk, genişlik, taban yüksekliği.
     header_from_edge: float = 11.0
-    # Başlığın orta çizgisinin kartın sol kenarından uzaklığı (başlık kartta ortalı değil: sol
-    # taşıyıcı delik oluk duvarının ucundan uzakta kalsın diye kart sola taşar).
+    # Başlığın orta çizgisinin kartın sol kenarından uzaklığı (sol köşe vidalarının ucu iskeletin
+    # arka çubuğuna, sağ ucu sigorta yuvasına değmesin diye).
     header_u_center: float = 32.0
     header_length: float = 50.8
     header_width: float = 5.08
     header_base_height: float = 2.5
-    # Vidalı klemens sırası: kartın uzak ucunda, boyut, yükseklik ve uzak kenardan uzaklığı.
-    terminal_length: float = 40.0
+    # Vidalı klemens sırası (5.08 mm adım, ~10 kutup; köşe vidalarının başına değmez): kartın
+    # uzak ucunda, boyut, yükseklik ve uzak kenardan uzaklığı.
+    terminal_length: float = 50.0
     terminal_depth: float = 7.0
     terminal_height: float = 10.0
     terminal_from_far_edge: float = 2.0

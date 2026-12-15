@@ -117,9 +117,14 @@ Elektronik tablasıyla ilgili uyarılar:
   tablayı iskelete bağlayan vidalar **M3×10 → M3×18** (somundan tam geçen en kısa standart boy).
   Klemens vidasının ucu levhanın arka yüzünden ~0.9 mm taşar; arkada parça yok, sorun değil.
   Somun sayısı değişmedi (klemens için 4).
-- Klemens kartının modeli **henüz seçilmedi**, delik yerleri ve ölçüleri vekil (⚠). Kart seçilip
-  ölçüleri `params.py` → `Breakout`'a girilmeden basılan tablada klemens delikleri tutmayabilir;
-  bu yüzden tablayı kart seçildikten sonra basın (ya da deneme baskısı olarak görün).
+- **Klemens kartı = delikli plaket (karar 2026-12-15).** Hazır kart yerine 3×7 cm çift yüzlü
+  delikli plaket kullanılır: plaketi **63.5 × 30 mm**'ye kesin (2.54 mm adımla 25 sütun × ~12
+  sıra), dört köşesine kenarlardan **3.5 mm** içeride **Ø3.2** delik delin (delik merkezleri
+  arası **56.5 × 23 mm**; plaketin kendi köşe delikleri genelde M3'e küçüktür). 2×20 erkek pin
+  başlığı Pi'ye bakan uzun kenara, kenardan 11 mm (başlık ortası) içeriye, sol kenardan 32 mm
+  ortalanacak şekilde lehimleyin; vidalı klemensleri karşı uzun kenara dizin (~50 mm, 5.08 mm
+  adımla ~10 kutup: 5 V, GND, servo, LED, buzzer, kapak sensörü, IR'ler). Daha geniş/yüksek
+  kart tabloya sığmaz: sol uç iskeletin arka çubuğuna, sağ uç sigorta yuvasına dayanır.
 - Tablanın kodu eski ekrana (Touch Display 2) göre yazılmıştı: `electronics.py` hâlâ bir DSI kablo
   çıkışı (boş tutulan hacim) tanımlıyor. Bu yalnız boş hacimdir, levhanın şeklini değiştirmez;
   Waveshare ekran micro-HDMI ile bağlanır (ekran çerçevesi bölümü).
@@ -234,7 +239,7 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | Öğe | Adet |
 |---|---:|
 | Raspberry Pi 5 + Raspberry Pi Active Cooler | 1 + 1 |
-| 40 pin GPIO klemens kartı (vidalı klemens, erkek pin başlıklı) ⚠ model seçilmedi | 1 |
+| GPIO klemens kartı: 3×7 cm çift yüzlü delikli plaket (pertinaks) + 2×20 erkek pin başlık + 5.08 mm adımlı vidalı klemens (~10 kutup) | 1 + 1 + ~5 adet 2'li klemens |
 | 40 pin IDC şerit kablo, dişi–dişi (15 cm) | 1 |
 | M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) + M2.5×5 vida | 4 + 8 |
 | Ek M3 somun | +4 (toplam 88, ekran çerçevesi hariç) |
@@ -736,8 +741,9 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
 - Tolerans kuponu basıldı ve varsayılan paylar doğrulandı (2026-12-14): delik +0.2 (Ø3.2), somun +0.2 (5.7 mm). Birleştirme somun yuvası olarak seçildi (2026-12-11).
 - Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu kılavuzdakiler öneri.
 - Tolerans kuponu dışında hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası baskıda doğrulanacak.
-- Elektronik tablası `main`'e birleştirildi ve somun yuvasıyla üretiliyor (2026-12-15), ama klemens
-  kartı modeli seçilmedi (delikler vekil) ve kodda eski ekranın DSI kablo çıkışı hacmi duruyor.
+- Elektronik tablası `main`'e birleştirildi ve somun yuvasıyla üretiliyor (2026-12-15), klemens
+  kartı delikli plakettir (63.5×30 mm, kesilip delinir); kodda eski ekranın DSI kablo çıkışı hacmi
+  duruyor (yalnız boş hacim).
 - Kasa dış panelleri, bakım kapağı, hazne/IR3 cepleri, arka panel kelepçesi henüz modellenmedi.
 - Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla ölçülecek; kova ölçüsü
   (Ø130×180) varsayım.

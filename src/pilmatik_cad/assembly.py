@@ -104,7 +104,10 @@ CAMERA_ITEM = "Raspberry Pi Camera Module 3 (standart)"
 CAMERA_CABLE_ITEM = "Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, 300 mm)"
 PI5_ITEM = "Raspberry Pi 5"
 COOLER_ITEM = "Raspberry Pi Active Cooler"
-BREAKOUT_ITEM = "40 pin GPIO klemens kartı (vidalı klemens, erkek pin başlıklı)"
+BREAKOUT_ITEM = (
+    "GPIO klemens kartı: 3×7 cm delikli plaket (63.5×30 mm kesilir, 4 köşe Ø3.2 delinir) + "
+    "2×20 erkek pin başlık + 5.08 mm vidalı klemens (~10 kutup)"
+)
 FUSE_ITEM = "sigorta yuvası (3–4 A, 5×20 mm) ve sigorta"
 CAPACITOR_ITEM = "elektrolitik kapasitör (470–1000 µF, ≥10 V, Ø10×20 mm)"
 
