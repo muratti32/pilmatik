@@ -1,11 +1,11 @@
 # Pilmatik — Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)
 
-Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11; tolerans kuponu doğrulandı ve M2/M2.5 vida uyarısı eklendi, 2026-12-14). Kaynaklar:
+Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11; tolerans kuponu doğrulandı ve M2/M2.5 vida uyarısı eklendi, 2026-12-14; elektronik tablası `main`'e birleştirildi ve somun yuvasıyla yeniden üretildi, 2026-12-15). Kaynaklar:
 
 - **`main` dalı** (GitHub'a gönderilmiş): yazılım v1 (`src/pilmatik`), CAD paketi (`src/pilmatik_cad`),
   `README.md`, `docs/proje-notlari.md`, `docs/research/`, `GLOSSARY.md`, `pyproject.toml`.
-- **`wip/26-elektronik-tablasi` dalı** (yerel, gönderilmemiş): elektronik tablası
-  (`src/pilmatik_cad/parts/electronics.py`) ve `kasa_ic` montajı.
+- Elektronik tablası (`src/pilmatik_cad/parts/electronics.py`) ve `kasa_ic` montajı: önce yerel
+  `wip/26-elektronik-tablasi` dalındaydı, 2026-12-15'te `main`'e birleştirildi.
 - **`feat/yazilim-v1` dalı** (yerel, birleştirilmemiş): paralel, alternatif bir yazılım denemesi.
 
 Kılavuzdaki işaretler:
@@ -59,7 +59,8 @@ Kılavuzdaki işaretler:
      `5inch-hdmi-lcd-sku10563_asm.stp`) ve `vendor/raspberry-pi-5.step` (Waveshare wiki:
      `RaspberryPi5-step.zip`) dosyalarını koyun. `vendor/` ve `build/` git'e girmez.
 
-Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti.
+Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya** üretir
+(`elektronik_tablasi.stl/.step`, `montaj_kasa_ic.step`, `liste_kasa_ic.csv/.md` eklendi).
 
 ### 1.3 Basılacak parçalar
 
@@ -101,29 +102,32 @@ Notlar:
 - Kasa dış panelleri (ön/yan/arka panel, bakım kapağı, hazne, arka panel kelepçesi) **henüz
   modellenmedi** (notlarda #28/#29 olarak geçiyor); bu listede yoklar.
 
-#### `wip/26-elektronik-tablasi` dalı (gönderilmemiş, yarım)
+#### Elektronik tablası (`main`, 2026-12-15'te birleştirildi)
 
-Bu dal `main`'den **daha eski** bir noktadan ayrıldı. Ek olarak şunu üretir:
+Yerel `wip/26-elektronik-tablasi` dalı güncel `main`'e birleştirildi; tabla artık birleştirme
+yöntemini (`Params.joining`, varsayılan somun yuvası) izler. Ek olarak şunu üretir:
 
 | Dosya adı (`.stl`) | Ne | Adet | Malzeme | M3 somun yuvası | Baskı yönü / destek |
 |---|---|---:|---|---:|---|
-| `elektronik_tablasi` | Pi 5, 40 pin klemens kartı, sigorta yuvası ve servo kapasitörünü taşıyan havalandırmalı dikey levha; iskeletin arka kenarına M3 ile bağlanır | 1 | **PETG** (ısıya dayansın diye) | 4 | Arka yüz tablada, her şey yukarı büyür. Desteksiz (yalnız kısa köprüler). |
+| `elektronik_tablasi` | Pi 5, 40 pin klemens kartı, sigorta yuvası ve servo kapasitörünü taşıyan havalandırmalı dikey levha; iskeletin arka kenarına M3 ile bağlanır | 1 | **PETG** (ısıya dayansın diye) | 4 | Arka yüz tablada, her şey yukarı büyür. Klemens kartının 4 somun yuvası arka yüzden (tabla tarafından) açılır; somun baskıdan sonra arkadan takılır. Desteksiz (yalnız kısa köprüler). |
 
-Bu dalla ilgili uyarılar:
+Elektronik tablasıyla ilgili uyarılar:
 
-- Bu dalda **`ekran_cercevesi` yok** (display_frame.py `main`'e sonradan girdi) ve **Waveshare
-  değişiklikleri yok**: dalın `params.py`/`electronics.py` dosyaları hâlâ eski ekrana
-  (Raspberry Pi Touch Display 2, DSI kablosu) göre yazılmış, `docs/proje-notlari.md` dosyası da
-  eski sürüm (Touch Display 2). Yani elektronik tablasındaki DSI kablo çıkışı artık geçersiz;
-  yerine micro-HDMI kablosu gelecek. Dal `main` ile birleştirilip yeniden düzenlenmeden
-  **`elektronik_tablasi` basılmamalı**.
-- Dalın commit mesajı: "klemens kartı yerleşimi ürün kararı bekliyor" — klemens kartının modeli
-  henüz seçilmedi, ölçüleri vekil (⚠).
-- Bu dalda `montaj_ekran_cercevesi` yerine `montaj_kasa_ic.step` ve `liste_kasa_ic.*` üretilir.
-- Dalın `docs/proje-notlari.md` dosyası değiştirilmemiş; elektronik yerleşimi yalnızca
-  `electronics.py` açıklamasında ve `params.py` → `Electronics`/`Pi5` sınıflarında anlatılıyor.
+- **Somun yuvasına geçince vida boyları değişti:** klemens kartı vidaları **M3×8 → M3×14**,
+  tablayı iskelete bağlayan vidalar **M3×10 → M3×18** (somundan tam geçen en kısa standart boy).
+  Klemens vidasının ucu levhanın arka yüzünden ~0.9 mm taşar; arkada parça yok, sorun değil.
+  Somun sayısı değişmedi (klemens için 4).
+- Klemens kartının modeli **henüz seçilmedi**, delik yerleri ve ölçüleri vekil (⚠). Kart seçilip
+  ölçüleri `params.py` → `Breakout`'a girilmeden basılan tablada klemens delikleri tutmayabilir;
+  bu yüzden tablayı kart seçildikten sonra basın (ya da deneme baskısı olarak görün).
+- Tablanın kodu eski ekrana (Touch Display 2) göre yazılmıştı: `electronics.py` hâlâ bir DSI kablo
+  çıkışı (boş tutulan hacim) tanımlıyor. Bu yalnız boş hacimdir, levhanın şeklini değiştirmez;
+  Waveshare ekran micro-HDMI ile bağlanır (ekran çerçevesi bölümü).
+- `ekran_cercevesi` montajının yanında `montaj_kasa_ic.step` ve `liste_kasa_ic.*` de üretilir.
+- `docs/proje-notlari.md` elektronik yerleşimini anlatmıyor; yerleşim yalnızca `electronics.py`
+  açıklamasında ve `params.py` → `Electronics`/`Pi5` sınıflarında.
 
-Elektronik yerleşimi (dalın `electronics.py` açıklamasından, özet):
+Elektronik yerleşimi (`electronics.py` açıklamasından, özet):
 
 - Pi 5 yatay durur, bağlantı kenarı (USB-C, micro-HDMI, CSI) yukarıda, 40 pin başlık aşağıda.
 - Pi, **4 × M2.5 dişi–dişi altıgen aralayıcı (8 mm)** üzerine oturur; aralayıcılar levhaya arkadan
@@ -225,7 +229,7 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | M2.5×6 vida (DIN 912) + M2.5 somun (DIN 934) | 4 + 4 |
 | M3 somun (DIN 934) | 4 |
 
-**Elektronik tablası ile gelen ekler (`liste_kasa_ic.md`, yalnız `wip/26-elektronik-tablasi`):**
+**Elektronik tablası ile gelen ekler (`liste_kasa_ic.md` ile `liste_mekanizma_duzenegi.md` farkı):**
 
 | Öğe | Adet |
 |---|---:|
@@ -234,29 +238,27 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | 40 pin IDC şerit kablo, dişi–dişi (15 cm) | 1 |
 | M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) + M2.5×5 vida | 4 + 8 |
 | Ek M3 somun | +4 (toplam 88, ekran çerçevesi hariç) |
-| Ek M3×8 / M3×10 vida | +4 / +4 |
+| Ek M3×14 vida (klemens kartı → tabla) / ek M3×18 vida (tabla → iskelet) | +4 / +4 |
 | Elektrolitik kapasitör (470–1000 µF, ≥ 10 V, Ø10×20 mm) | 1 |
 | Sigorta yuvası (3–4 A, 5×20 mm) ve sigorta | 1 |
 
 Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası): **92** — yedekle birlikte
 100'lük paket alın (**öneri**). Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
 vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek en kısa standart
-boydur. Elektronik tablası dalı somun yuvasına göre yeniden üretilince oradaki vida boyları
-değişebilir.
+boydur. Elektronik tablası somun yuvasına göre yeniden üretildi (2026-12-15): heat-set'teki
+M3×8 / M3×10 vidalar M3×14 / M3×18 oldu.
 
 #### Vida ve somun alışveriş listesi (boy boy)
 
 Her boy ayrı satırdadır; alışverişte bu tabloyu kullanın. Vidalar DIN 912 (silindir başlı imbus),
 somunlar DIN 934 (altıgen).
 
-| Ölçü | Nerede | `main` (mekanizma + ekran çerçevesi) | + elektronik tablası (`wip`) | Toplam |
+| Ölçü | Nerede | Mekanizma + ekran çerçevesi | + elektronik tablası | Toplam |
 |---|---|---:|---:|---:|
-| **M3×8** vida | Elektronik tablası | – | 4 | **4** |
-| **M3×10** vida | Elektronik tablası | – | 4 | **4** |
 | **M3×12** vida | Mekanizma | 4 | – | **4** |
-| **M3×14** vida | Mekanizma | 8 | – | **8** |
+| **M3×14** vida | Mekanizma; klemens kartı → elektronik tablası | 8 | 4 | **12** |
 | **M3×16** vida | Mekanizma | 22 | – | **22** |
-| **M3×18** vida | Mekanizma | 16 | – | **16** |
+| **M3×18** vida | Mekanizma; elektronik tablası → iskelet | 16 | 4 | **20** |
 | **M3×20** vida | Mekanizma | 1 | – | **1** |
 | **M3×22** vida | Mekanizma | 8 | – | **8** |
 | **M3×50** vida | İade kanalı tavanı | 4 | – | **4** |
@@ -452,7 +454,7 @@ Kaynaklar: LED (GPIO23), buzzer (GPIO24), servo (GPIO12), kapak sensörü (GPIO2
 `main` dalındaki `docs/proje-notlari.md`'den. **IR1/IR2/IR3 için GPIO17/27/22 yalnızca
 `docs/research/pi5-donanim-eksikler.md` §9.2 tablosunda geçiyor**; notlarda IR pin numarası
 yazmıyor, bu yüzden bu üç pin araştırma önerisi olarak kabul edilmeli (⚠ kesin karar değil). `wip/26-elektronik-tablasi`
-dalında pin planı değişmemiş (o dalın notları daha eski). **Yazılımda hiçbir pin sabiti yok**
+dalından gelen elektronik tablası pin planını değiştirmedi. **Yazılımda hiçbir pin sabiti yok**
 (gerçek donanım adaptörü yazılmadı).
 
 | Sinyal | GPIO | Fiziksel pin | Yön | Notlar |
@@ -734,8 +736,8 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
 - Tolerans kuponu basıldı ve varsayılan paylar doğrulandı (2026-12-14): delik +0.2 (Ø3.2), somun +0.2 (5.7 mm). Birleştirme somun yuvası olarak seçildi (2026-12-11).
 - Baskı ayarları (katman, doluluk, duvar, sıcaklık) repoda yok; bu kılavuzdakiler öneri.
 - Tolerans kuponu dışında hiçbir parça henüz basılıp doğrulanmadı; desteksiz baskı iddiası baskıda doğrulanacak.
-- Elektronik tablası dalı yarım: eski ekrana (Touch Display 2, DSI) göre, ekran çerçevesi ve Waveshare
-  değişiklikleri yok, klemens kartı modeli seçilmedi, `main`'e birleştirilmedi.
+- Elektronik tablası `main`'e birleştirildi ve somun yuvasıyla üretiliyor (2026-12-15), ama klemens
+  kartı modeli seçilmedi (delikler vekil) ve kodda eski ekranın DSI kablo çıkışı hacmi duruyor.
 - Kasa dış panelleri, bakım kapağı, hazne/IR3 cepleri, arka panel kelepçesi henüz modellenmedi.
 - Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla ölçülecek; kova ölçüsü
   (Ø130×180) varsayım.
