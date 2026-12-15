@@ -848,20 +848,22 @@ dönmez). Yarık sayesinde aynı tutucu IR1'de ve IR2'de kartı farklı
 derinlikte tutar: <strong>kartı yarıkta, LED uçları duvar deliğinin
 içinde ve iç yüzden ~1 mm geride kalacak şekilde ileri itin</strong>,
 sonra vidayı sıkın. LED'ler iç yüze taşarsa tabla onlara çarpar.</li>
-<li><strong>⚠ Ölçüler fotoğraftan kestirildi:</strong> iki LED arası
-<strong>6.4 mm</strong>, LED ucunun kart kenarından <strong>7.8
-mm</strong>, montaj deliğinin pin kenarından <strong>7.0 mm</strong>
-(kart 31.3 × 14.2 mm, satıcı ölçüsü). Modülünüzü kumpasla ölçün;
-farklıysa <code>params.py</code> → <code>IRModule</code> değerlerini
-düzeltip yeniden üretin. LED'ler hafifçe eğilerek deliklere
-uydurulabilir.</li>
+<li><strong>Ölçüler kumpasla ölçüldü (2026-12-15):</strong> kart
+<strong>32 × 14.5 mm</strong>, LED'ler ve pinlerle toplam <strong>45
+mm</strong>; LED ucu kart kenarından <strong>9 mm</strong>; montaj
+deliği LED tarafındaki kenardan <strong>24.3 mm</strong>, genişlikte
+ortada; iki LED gövdesi arası <strong>2 mm</strong> (merkezden merkeze 7
+mm, duvardaki iki delik arasında ~1.8 mm et kalır). Bileşen yüksekliği
+(6.6 mm) satıcı ölçüsü. Başka bir partiden modül alırsanız ölçüleri
+<code>params.py</code> → <code>IRModule</code>'de düzeltip yeniden
+üretin.</li>
 <li><strong>Karşı duvar:</strong> tabla yatağı zaten mat siyah. Oluğu
 mümkünse <strong>mat siyah</strong> basın (öneri): beyaz/parlak karşı
 duvar yansıyıp sensörü sürekli tetikleyebilir. Karşı duvardaki delikler
 ışık tuzağıdır, kapatmayın.</li>
 <li><strong>Kasa için not:</strong> modülün pinleri ve dişi jumper
-başlığı iskeletin sol dış yüzünden ~<strong>47 mm</strong> dışarı taşar
-(IR1'de x ≈ −104 mm'ye kadar; iskelet dış yüzü x = −57). Sol yan panel
+başlığı iskeletin sol dış yüzünden ~<strong>44 mm</strong> dışarı taşar
+(IR1'de x ≈ −101 mm'ye kadar; iskelet dış yüzü x = −57). Sol yan panel
 (#28) bu boşluğu bırakmalı. Yer darsa pinleri 90° bükün ya da 90° açılı
 jumper kullanın (öneri).</li>
 <li><strong>IR3</strong> için aynı tutucudan bir tane daha basın; yeri
@@ -2133,9 +2135,7 @@ yuvasıyla üretiliyor (2026-12-15), klemens kartı delikli plakettir
 duruyor (yalnız boş hacim).</li>
 <li>Kasa dış panelleri, bakım kapağı, hazne/IR3 yeri, arka panel
 kelepçesi henüz modellenmedi. Sol yan panel, IR modüllerinin iskeletten
-~47 mm taşan jumper başlıklarına yer bırakmalı.</li>
-<li>FC-51 ölçüleri (LED aralığı 6.4, LED uzunluğu 7.8, delik konumu 7.0
-mm) fotoğraftan kestirildi, kumpasla doğrulanacak.</li>
+~44 mm taşan jumper başlıklarına yer bırakmalı.</li>
 <li>Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla
 ölçülecek; kova ölçüsü (Ø130×180) varsayım.</li>
 <li>Kamera sabit odağı (<code>LensPosition≈8.0</code>) ve alan derinliği

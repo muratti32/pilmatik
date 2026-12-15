@@ -174,15 +174,16 @@ Nasıl takılır (`src/pilmatik_cad/parts/ir_sensor.py`):
   IR2'de kartı farklı derinlikte tutar: **kartı yarıkta, LED uçları duvar deliğinin içinde ve iç
   yüzden ~1 mm geride kalacak şekilde ileri itin**, sonra vidayı sıkın. LED'ler iç yüze taşarsa
   tabla onlara çarpar.
-- **⚠ Ölçüler fotoğraftan kestirildi:** iki LED arası **6.4 mm**, LED ucunun kart kenarından
-  **7.8 mm**, montaj deliğinin pin kenarından **7.0 mm** (kart 31.3 × 14.2 mm, satıcı ölçüsü).
-  Modülünüzü kumpasla ölçün; farklıysa `params.py` → `IRModule` değerlerini düzeltip yeniden
-  üretin. LED'ler hafifçe eğilerek deliklere uydurulabilir.
+- **Ölçüler kumpasla ölçüldü (2026-12-15):** kart **32 × 14.5 mm**, LED'ler ve pinlerle toplam
+  **45 mm**; LED ucu kart kenarından **9 mm**; montaj deliği LED tarafındaki kenardan **24.3 mm**,
+  genişlikte ortada; iki LED gövdesi arası **2 mm** (merkezden merkeze 7 mm, duvardaki iki delik
+  arasında ~1.8 mm et kalır). Bileşen yüksekliği (6.6 mm) satıcı ölçüsü. Başka bir partiden modül
+  alırsanız ölçüleri `params.py` → `IRModule`'de düzeltip yeniden üretin.
 - **Karşı duvar:** tabla yatağı zaten mat siyah. Oluğu mümkünse **mat siyah** basın (öneri):
   beyaz/parlak karşı duvar yansıyıp sensörü sürekli tetikleyebilir. Karşı duvardaki delikler
   ışık tuzağıdır, kapatmayın.
-- **Kasa için not:** modülün pinleri ve dişi jumper başlığı iskeletin sol dış yüzünden ~**47 mm**
-  dışarı taşar (IR1'de x ≈ −104 mm'ye kadar; iskelet dış yüzü x = −57). Sol yan panel (#28) bu
+- **Kasa için not:** modülün pinleri ve dişi jumper başlığı iskeletin sol dış yüzünden ~**44 mm**
+  dışarı taşar (IR1'de x ≈ −101 mm'ye kadar; iskelet dış yüzü x = −57). Sol yan panel (#28) bu
   boşluğu bırakmalı. Yer darsa pinleri 90° bükün ya da 90° açılı jumper kullanın (öneri).
 - **IR3** için aynı tutucudan bir tane daha basın; yeri ve bağlantı delikleri hazne (#25)
   modellenince belirlenecek (öneri: kova ağzının üstünde, aşağı bakan; trimpotla ~3–4 cm eşik).
@@ -807,9 +808,7 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
   kartı delikli plakettir (63.5×30 mm, kesilip delinir); kodda eski ekranın DSI kablo çıkışı hacmi
   duruyor (yalnız boş hacim).
 - Kasa dış panelleri, bakım kapağı, hazne/IR3 yeri, arka panel kelepçesi henüz modellenmedi. Sol
-  yan panel, IR modüllerinin iskeletten ~47 mm taşan jumper başlıklarına yer bırakmalı.
-- FC-51 ölçüleri (LED aralığı 6.4, LED uzunluğu 7.8, delik konumu 7.0 mm) fotoğraftan kestirildi,
-  kumpasla doğrulanacak.
+  yan panel, IR modüllerinin iskeletten ~44 mm taşan jumper başlıklarına yer bırakmalı.
 - Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla ölçülecek; kova ölçüsü
   (Ø130×180) varsayım.
 - Kamera sabit odağı (`LensPosition≈8.0`) ve alan derinliği prototipte kontrol edilecek; 22→15 kablo

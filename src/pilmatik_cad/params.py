@@ -330,32 +330,33 @@ class IRModule:
     """FC-51 / MH-B IR engel sensörü modülü (karar 2026-12-15; LM393, 3-pin OUT-GND-VCC).
 
     Yansımalı: şeffaf IR LED ışık yollar, siyah fotodiyot yansıyanı görür; eşik trimpotla
-    ayarlanır, OUT nesne varken LOW. Kart 31.3 × 14.2 mm, en yüksek bileşen karttan 6.6 mm (satıcı
-    ölçüsü). LED'ler kartın ön kenarından kart düzlemine paralel uzanır; montaj deliği (Ø3) arka
-    (pin) kenarına yakın, ortada. ⚠ `led_pitch`, `led_reach`, `hole_from_back` fotoğraftan
-    kestirildi; kumpasla doğrulanacak.
+    ayarlanır, OUT nesne varken LOW. Kullanıcı kumpasla ölçtü (2026-12-15): kart 32 × 14.5 mm,
+    LED ve pinlerle toplam boy 45 mm, LED ucu kart kenarından 9 mm, montaj deliği (Ø3) LED
+    tarafındaki kenardan 24.3 mm (genişlikte ortada), iki LED gövdesi arası 2 mm (merkezler 7 mm).
+    En yüksek bileşen karttan 6.6 mm (satıcı ölçüsü, ölçülmedi). LED'ler kartın ön kenarından kart
+    düzlemine paralel uzanır.
 
     Modül yerel koordinatı: x' LED ekseni (algılama yönü, kanala doğru), y' iki LED'in dizildiği
     yön, z' kart normali (bileşen yüzü). Orijin: kartın ön kenarı, iki LED ekseninin ortası.
     """
 
-    board_length: float = 31.3
-    board_width: float = 14.2
+    board_length: float = 32.0
+    board_width: float = 14.5
     board_thickness: float = 1.6
     # Kartın alt yüzünden en yüksek bileşene (trimpot, LED üstü).
     height: float = 6.6
     led_diameter: float = 5.0
     # LED tabanındaki kenar (flanş) çapı; ⚠ yaklaşık.
     flange_diameter: float = 5.8
-    led_pitch: float = 6.4
+    led_pitch: float = 7.0
     # LED ekseninin kartın üst yüzünden yüksekliği (LED kartın üstüne yatık oturur).
     led_axis_above_board: float = 2.5
     # LED ucunun (mercek) kartın ön kenarından uzaklığı.
-    led_reach: float = 7.8
+    led_reach: float = 9.0
     hole_diameter: float = 3.0
-    hole_from_back: float = 7.0
+    hole_from_back: float = 7.7
     # Arka kenardan çıkan 3 pin (düz) ve dişi jumper başlığı: boy, genişlik, yükseklik.
-    pin_length: float = 8.5
+    pin_length: float = 4.0
     connector_length: float = 14.0
     connector_width: float = 8.6
     connector_height: float = 2.6
