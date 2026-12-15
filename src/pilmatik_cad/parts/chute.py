@@ -4,8 +4,9 @@ Koordinat: giriş ağzı + ray modülüyle aynı modül koordinatı. Oluk tabla 
 arasına girer ve tablanın +Y ucunda başlar (`parts.channel.exit_frame`): tabanı tabla beşiğinin
 yüzünün devamıdır, `Channel.floor_drop` aşağıda; pil tablayı terk edince doğrudan oluğa kayar.
 
-`oluk` tek parça: düz taban, iki duvar. Duvarlarda IR2 verici/alıcı cepleri karşılıklı (eş
-eksenli, ışın oluğun içinden geçer, tabandan `Chute.ir2_beam_height` yukarıda) ve dış yüzde iç
+`oluk` tek parça: düz taban, iki duvar. Sol duvarda IR2 (FC-51 yansımalı modül) için kayma
+yönünde dizili iki LED deliği (tabandan `Chute.ir2_beam_height` yukarıda; sağ duvardaki eşleri
+ışık tuzağı) ve dış yüzde iç
 iskelete M3 bağlanma noktaları (#23) vardır. Işın yüksekliği AAA çapından (10.5) düşük olduğu için
 yatay yatan AAA oluğun neresinde ve nasıl dönmüş olursa olsun ışını keser; D pil (boy 61.5)
 oluğa sığar (iç genişlik = D boyu + 2 × `Channel.side_clearance`).
@@ -14,7 +15,7 @@ Hazne arayüzü (#25): `ChuteLayout.outlet` taban ucunun üst kenarının orta n
 yönünü ve iç genişliği verir; kova ağzı pilin oluk ucundan düşeceği yere göre yerleştirilir.
 
 Baskı yönü: taban tablada, duvarlar dik. Katman çizgileri pilin kayma yönüne paraleldir. Desteksiz:
-bütün yüzler dik ya da yatay; Ø5.2 IR cebi ve Ø4 heat-set cepleri yatay silindir (kısa köprü).
+bütün yüzler dik ya da yatay; Ø5.2 IR delikleri ve Ø4 heat-set cepleri yatay silindir (kısa köprü).
 İstisna yok.
 """
 
@@ -112,15 +113,21 @@ def chute_assembled(params: Params) -> Part:
         -w.inner_half,
         w.inner_half,
     )
-    by, bz = lay.beam_point
-    ir_hole = cylinder(
-        (-w.outer_half - OVERRUN, by, bz),
-        (1.0, 0.0, 0.0),
-        (params.ir.led_diameter + params.tolerances.fit_clearance) / 2,
-        2 * w.outer_half + 2 * OVERRUN,
-    )
+    # IR2: FC-51 modülünün iki LED deliği sol duvarda; aynı delikler sağ duvarda ışık tuzağı.
+    r = (params.ir.led_diameter + params.tolerances.fit_clearance) / 2
+    h = params.ir.led_pitch / 2
+    (by, bz), (dy, dz) = lay.beam_point, frame.direction
+    ir_holes = [
+        cylinder(
+            (-w.outer_half - OVERRUN, by + k * h * dy, bz + k * h * dz),
+            (1.0, 0.0, 0.0),
+            r,
+            2 * w.outer_half + 2 * OVERRUN,
+        )
+        for k in (-1.0, 1.0)
+    ]
     cuts = [
-        ir_hole,
+        *ir_holes,
         *(joint_cut(params, f, params.entry_module.heat_set_depth_extra) for f in lay.fastenings()),
     ]
     return as_part(outer.cut(hollow).cut(*cuts).clean())

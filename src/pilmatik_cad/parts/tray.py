@@ -15,11 +15,12 @@ Parçalar:
   mil ucu yüzü korna yüzüyle aynı düzlemde; milin ucu tablanın yüzüyle aynı hizada biter.
 - `tabla_yatagi`: iki yan plaka + ped duvarı + kapalı huni (çatı) + servo oturağı tek parça.
   Baskı yönü: ters (montajın üstü tablaya), plakalar dik durur. Servo gövdesi sağ plakanın
-  dışındadır, içeri yalnızca mil girer (üst yüz iç yüzle aynı düzlemde). IR1 cepleri iki plakada,
-  tabla dönüş alanının dışındadır. Huni, tabla dönüş dairesinden `Tray.roof_clearance` uzakta,
-  iki yana inen çatıdır: tabla uçlarından düşen para/vida çatıda ±Y'ye kayar (hazne/iade
-  tarafı). Yan etek işlevini yan plakalar ve çatı birlikte görür; tablaya ayrı etek eklenmedi
-  (tablanın altına sarkan etek, düz tabanlı baskıda yatay köprü olurdu).
+  dışındadır, içeri yalnızca mil girer (üst yüz iç yüzle aynı düzlemde). IR1: sol plakada FC-51
+  modülünün iki LED deliği, sağ oturakta ışık tuzağı deliği; tabla dönüş alanının dışındadır.
+  Huni, tabla dönüş dairesinden `Tray.roof_clearance` uzakta, iki yana inen çatıdır: tabla
+  uçlarından düşen para/vida çatıda ±Y'ye kayar (hazne/iade tarafı). Yan etek işlevini yan
+  plakalar ve çatı birlikte görür; tablaya ayrı etek eklenmedi (tablanın altına sarkan etek,
+  düz tabanlı baskıda yatay köprü olurdu).
 - `servo_kelepcesi`: servo flanşına bastıran plaka (2 × M3). Servo flanş delikleri
   kullanılmaz; flanş yuvada kıstırılır.
 
@@ -403,6 +404,13 @@ def _window_polygon(lay: TrayLayout) -> list[Pt]:
     return [(y0, z_top), (y1, z_top), (y1, z_bot), ((y0 + y1) / 2, apex), (y0, z_bot)]
 
 
+def ir_site_tray(params: Params, lay: TrayLayout) -> Pt:
+    """IR1 LED eksenlerinin ortası (y, z): mil ekseninin üstünde, beşik dibinden
+    `Tray.ir1_beam_height` yukarıda."""
+    py, pz = lay.pivot
+    return (py, pz + lay.beam_z_rel)
+
+
 def cradle_assembled(params: Params) -> Part:
     """Tabla yatağı (modül koordinatı): plakalar + ped duvarı + huni + servo oturağı."""
     lay = TrayLayout(params)
@@ -489,7 +497,12 @@ def cradle_assembled(params: Params) -> Part:
     ir_r = (params.ir.led_diameter + fit) / 2
     beam = pz + lay.beam_z_rel
     cuts.append(cylinder((wx - 1.0, py, beam), (1.0, 0.0, 0.0), ir_r, seat + 2.0))
-    cuts.append(cylinder((-(wx + tp) - 1.0, py, beam), (1.0, 0.0, 0.0), ir_r, tp + 2.0))
+    # Sol plakada IR1 modülünün iki LED deliği (FC-51); sağ oturaktaki tek delik ışık tuzağı.
+    ir1 = ir_site_tray(params, lay)
+    for y in (-params.ir.led_pitch / 2, params.ir.led_pitch / 2):
+        cuts.append(
+            cylinder((-(wx + tp) - 1.0, ir1[0] + y, ir1[1]), (1.0, 0.0, 0.0), ir_r, tp + 2.0)
+        )
     axle_r = (params.fasteners.m3 + tol.hole_clearance) / 2
     cuts.append(cylinder((-(wx + tp) - 1.0, py, pz), (1.0, 0.0, 0.0), axle_r, tp + 2.0))
     cuts.append(

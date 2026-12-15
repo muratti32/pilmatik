@@ -16,7 +16,7 @@ from pilmatik_cad.params import (
     Capacitor,
     Display,
     FuseHolder,
-    IRBreakBeam,
+    IRModule,
     Pi5,
     ServoSpec,
 )
@@ -94,16 +94,39 @@ def servo_horn_proxy(spec: ServoSpec) -> Part:
     return as_part(arms.fuse(hub).cut(spline))
 
 
-def ir_led_proxy(ir: IRBreakBeam) -> Part:
-    """Break-beam LED vekili: uç (lens) x=0'da, gövde +X'e, flanş gövdenin sonunda."""
-    barrel = cylinder((0.0, 0.0, 0.0), (1.0, 0.0, 0.0), ir.led_diameter / 2, ir.barrel_length)
-    flange = cylinder(
-        (ir.barrel_length, 0.0, 0.0),
-        (1.0, 0.0, 0.0),
-        ir.flange_diameter / 2,
-        ir.flange_thickness,
+def ir_module_proxy(ir: IRModule) -> Part:
+    """FC-51 modül vekili (modül yerel koordinatı, `IRModule`): kart, iki LED, bileşen bloğu.
+
+    Bileşen bloğu (trimpot + LM393) montaj deliğinin önünde kalır; vida başı ona değmez."""
+    a, t, length, w = ir.led_axis_above_board, ir.board_thickness, ir.board_length, ir.board_width
+    board = Box(length, w, t).moved(Location((-length / 2, 0.0, -a - t / 2)))
+    top = -a - t + ir.height
+    comp_x0 = -length + ir.hole_from_back + 4.0
+    comp_x1 = -length + ir.hole_from_back + 12.0
+    parts = [
+        board,
+        Box(comp_x1 - comp_x0, w - 1.0, top + a).moved(
+            Location(((comp_x0 + comp_x1) / 2, 0.0, (top - a) / 2))
+        ),
+    ]
+    base = 4.0  # LED gövdesinin kartın üstündeki kısmı (ön kenardan geriye)
+    for y in (-ir.led_pitch / 2, ir.led_pitch / 2):
+        parts.append(
+            cylinder((-base, y, 0.0), (1.0, 0.0, 0.0), ir.led_diameter / 2, base + ir.led_reach)
+        )
+        parts.append(cylinder((-base, y, 0.0), (1.0, 0.0, 0.0), ir.flange_diameter / 2, 1.0))
+    first, *rest = parts
+    return as_part(first.fuse(*rest).clean())
+
+
+def ir_connector_proxy(ir: IRModule) -> Part:
+    """Modülün arka kenarındaki 3 pin ve dişi jumper başlığının kapladığı hacim (yerel)."""
+    a, t = ir.led_axis_above_board, ir.board_thickness
+    length = ir.pin_length + ir.connector_length
+    z_mid = -a - t / 2
+    return Box(length, ir.connector_width, ir.connector_height).moved(
+        Location((-ir.board_length - length / 2, 0.0, z_mid))
     )
-    return as_part(barrel.fuse(flange))
 
 
 def foam_pad_proxy(width: float, height: float, thickness: float) -> Part:

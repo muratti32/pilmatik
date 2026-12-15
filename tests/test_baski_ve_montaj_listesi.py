@@ -86,9 +86,8 @@ def test_birlestirme_yontemi_listeyi_degistirir() -> None:
 def test_servo_ir_ve_ped_satin_alinacaklar_listesinde(asm: Assembly) -> None:
     items = {row.item: row.count for row in bill_of_materials(asm).purchased}
     assert sum(c for i, c in items.items() if "servo" in i.lower()) == 1
-    # IR1 ve IR2: iki verici, iki alıcı.
-    assert sum(c for i, c in items.items() if "IR" in i and "verici" in i) == 2
-    assert sum(c for i, c in items.items() if "IR" in i and "alıcı" in i) == 2
+    # IR1 ve IR2: iki FC-51 modülü (IR3 hazneyle gelir).
+    assert sum(c for i, c in items.items() if "IR" in i and "FC-51" in i) == 2
     assert any("ped" in i for i in items)
 
 

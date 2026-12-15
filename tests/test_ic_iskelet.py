@@ -36,6 +36,7 @@ from pilmatik_cad.parts import part_spec
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.entry_rail import HingeLayout
 from pilmatik_cad.parts.entry_rail import mount_points as entry_mount_points
+from pilmatik_cad.parts.ir_sensor import IR_HOLDER_PART
 from pilmatik_cad.parts.return_channel import ReturnLayout
 from pilmatik_cad.parts.skeleton import (
     SKELETON_PARTS,
@@ -80,7 +81,7 @@ class Setup:
 
     def new_items(self) -> list[Placed]:
         """Bu işin eklediği öğeler: iskelet parçaları, vidalar ve iskeletteki cepler."""
-        hosts = set(SKELETON_PARTS)
+        hosts = {*SKELETON_PARTS, IR_HOLDER_PART}
         return [
             i
             for i in self.asm.items
@@ -120,6 +121,11 @@ def _near(a: AnyShape, b: AnyShape, margin: float = 0.0) -> bool:
     )
 
 
+def _board_screw_in_module(a: str, b: str) -> bool:
+    """Kart vidası FC-51 kartının deliğinden geçer; modül vekilinde delik yok."""
+    return any({a, b} == {f"m3_vida_{site}_kart", f"{site}_modul"} for site in ("ir1", "ir2"))
+
+
 def _assert_clear(shape: AnyShape, others: Iterable[Placed], what: str) -> None:
     for item in others:
         if _near(shape, item.shape):
@@ -140,6 +146,8 @@ def test_duzenek_montajinda_cakisma_yok(s: Setup) -> None:
             if b.name == a.name or (b.name in new_names and b.name < a.name):
                 continue
             if b.name in FLEXIBLE_REFERENCES or HORN in (a.name, b.name):
+                continue
+            if _board_screw_in_module(a.name, b.name):
                 continue
             if not _near(a.shape, b.shape):
                 continue
@@ -321,18 +329,27 @@ def test_servo_ve_kablosu_iskeletteki_pencereden_disari_cikar(s: Setup) -> None:
     assert s.asm.shape("servo").bounding_box().min.X + travel > skeleton_outer - 50
 
 
-@pytest.mark.parametrize("name", ["ir1_verici", "ir1_alici", "ir2_verici", "ir2_alici"])
-def test_ir_kablosu_iskeletin_disina_cikar(s: Setup, name: str) -> None:
-    """IR LED'inin arkasından dışarıya, LED ekseni boyunca flanş çapında kablo yolu boştur."""
-    led = s.asm.shape(name).bounding_box()
-    sign = 1.0 if led.center().X > 0 else -1.0
-    back = led.max.X if sign > 0 else led.min.X
-    outer = max(abs(i.shape.bounding_box().max.X) for i in s.skeleton()) + 5.0
-    radius = s.params.ir.flange_diameter / 2
-    plane = Plane(origin=(back, led.center().Y, led.center().Z), z_dir=(sign, 0, 0))
-    cable = Part([Solid.make_cylinder(radius, outer - abs(back), plane)])
-    others = [i for i in s.asm.printed() if i.name != name]
-    _assert_clear(cable, others, f"{name} kablo yolu")
+@pytest.mark.parametrize("site", ["ir1", "ir2"])
+def test_ir_modulu_tutucuda_iskeletin_penceresinden_gecer(s: Setup, site: str) -> None:
+    """FC-51 kartı ve jumper başlığı hiçbir basılan parçaya değmez (LED'ler kendi deliğinde);
+    tutucu iskeletin dış yüzüne yaslanır, kart yatağın raylarına oturur, başlık iskelet dışında."""
+    module = s.asm.shape(f"{site}_modul")
+    connector = s.asm.shape(f"{site}_konnektor")
+    holder = s.asm.shape(f"{IR_HOLDER_PART}_{site}")
+    for item in s.asm.printed():
+        for shape, what in ((module, "modül"), (connector, "başlık")):
+            if _near(shape, item.shape):
+                assert overlap_volume(shape, item.shape) <= NOISE, f"{site} {what} / {item.name}"
+    assert min_distance(module, holder) == pytest.approx(0, abs=1e-3)
+    frames = [i.shape for i in s.skeleton() if i.name.startswith("iskelet_sol")]
+    assert min(min_distance(holder, f) for f in frames) == pytest.approx(0, abs=1e-3)
+    outer = max(abs(i.shape.bounding_box().min.X) for i in s.skeleton())
+    assert connector.bounding_box().max.X < -outer
+    # Kart vidası kartın deliğinden yatağın yarığına girer; somun kanalda.
+    screw, nut = s.asm.shape(f"m3_vida_{site}_kart"), s.asm.shape(f"m3_somun_{site}_kart")
+    assert overlap_volume(screw, holder) <= NOISE
+    assert overlap_volume(nut, holder) <= NOISE
+    assert overlap_volume(screw, nut) <= NOISE
 
 
 # --- Kasaya bağlanma noktaları ------------------------------------------------------------

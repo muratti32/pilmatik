@@ -34,6 +34,7 @@ from pilmatik_cad.params import (
 from pilmatik_cad.parts import part_spec
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.chute import mount_points as chute_mount_points
+from pilmatik_cad.parts.ir_sensor import IrSite, ir_sites
 from pilmatik_cad.parts.return_channel import ReturnLayout
 from pilmatik_cad.parts.return_channel import mount_points as return_mount_points
 from pilmatik_cad.parts.tray import TrayLayout
@@ -171,41 +172,56 @@ def test_tabladan_kayan_butun_piller_olugun_boyunca_carpmadan_iner(s: Setup, til
         _assert_clear(swept, others, f"{battery.name} @ {tilt}°")
 
 
+def _site(s: Setup) -> IrSite:
+    return next(x for x in ir_sites(s.params) if x.name == "ir2")
+
+
 def _beam(s: Setup) -> tuple[AnyShape, float]:
-    """IR2 ışını: verici ile alıcının mercekleri arası ince silindir, uzunluk."""
-    tx, rx = s.asm.shape("ir2_verici").bounding_box(), s.asm.shape("ir2_alici").bounding_box()
-    length = rx.min.X - tx.max.X
+    """IR2 algılama çizgisi: iki LED ekseninin ortasında, sol duvarın iç yüzünden karşı duvarın
+    iç yüzüne."""
+    site = _site(s)
+    x1 = ChuteLayout(s.params).widths.inner_half - 0.5
+    x0 = -x1
+    length = x1 - x0
     probe = Rot(Y=90) * Cylinder(PROBE_RADIUS, length)
-    return probe.moved(Location(((rx.min.X + tx.max.X) / 2, tx.center().Y, tx.center().Z))), length
+    return probe.moved(Location(((x0 + x1) / 2, *site.center))), length
 
 
-def test_ir2_cepleri_es_eksenli_ve_karsilikli(s: Setup) -> None:
-    tx, rx = s.asm.shape("ir2_verici").bounding_box(), s.asm.shape("ir2_alici").bounding_box()
-    assert tx.center().X < 0 < rx.center().X
-    assert tx.center().Y == pytest.approx(rx.center().Y, abs=0.05)
-    assert tx.center().Z == pytest.approx(rx.center().Z, abs=0.05)
-    assert tx.center().X == pytest.approx(-rx.center().X, abs=0.05)
-    chute = s.asm.shape(CHUTE)
-    for name in ("ir2_verici", "ir2_alici"):
-        led = s.asm.shape(name)
-        assert overlap_volume(led, chute) <= NOISE
-        # LED kendi cebinde: yuvanın payı kadar uzak, duvara bitişik.
-        assert min_distance(led, chute) == pytest.approx(0, abs=0.2 + 1e-6)
+def test_ir2_modulu_sol_duvarin_deliklerinde_mercek_duvarin_icinde(s: Setup) -> None:
+    site, chute = _site(s), s.asm.shape(CHUTE)
+    module = s.asm.shape("ir2_modul")
+    widths = ChuteLayout(s.params).widths
+    inner = widths.inner_half
+    assert overlap_volume(module, chute) <= NOISE
+    # LED'ler kendi deliğinde: yuvanın payı kadar uzak, duvara bitişik.
+    assert min_distance(module, chute) == pytest.approx(0, abs=0.2 + 1e-6)
+    lens = module.bounding_box().max.X
+    assert lens == pytest.approx(site.lens_x(s.params), abs=1e-3)
+    # Mercek duvar deliğinin içinde, iç yüzden en az `lens_recess` geride.
+    assert -widths.outer_half < lens <= -inner - s.params.ir.lens_recess + 1e-6
+    # İki LED kayma yönünde dizili, ikisi de tabandan aynı yükseklikte.
+    (y0, z0), (y1, z1) = site.led_centers(s.params)
+    frame = ChuteLayout(s.params).frame
+    n = frame.normal
+    h0 = (y0 - frame.start[0]) * n[0] + (z0 - frame.start[1]) * n[1]
+    h1 = (y1 - frame.start[0]) * n[0] + (z1 - frame.start[1]) * n[1]
+    assert h0 == pytest.approx(s.params.chute.ir2_beam_height, abs=1e-6)
+    assert h1 == pytest.approx(h0, abs=1e-6)
 
 
-def test_ir2_cepleri_olugun_iki_yaninda_isin_olugun_icinden_gecer(s: Setup) -> None:
+def test_ir2_algilama_cizgisi_olugun_icinden_gecer(s: Setup) -> None:
     probe, length = _beam(s)
     chute = s.asm.shape(CHUTE)
     inner = ChuteLayout(s.params).widths.inner_half
-    # Işın iki duvarın arasında, tek bir engele değmeden geçer.
-    assert length > 2 * inner - 2 * s.params.ir.barrel_length  # mercekler duvar içinde
+    # Çizgi iki duvarın arasında, tek bir engele değmeden geçer.
+    assert length == pytest.approx(2 * inner - 1.0, abs=1e-6)
     box = probe.bounding_box()
     assert box.min.X > -inner - 6.0 and box.max.X < inner + 6.0
     assert overlap_volume(probe, chute) <= NOISE
     for item in s.obstacles():
         if _near(probe, item.shape, 0.0):
             assert overlap_volume(probe, item.shape) <= NOISE, item.name
-    # Işın oluğun içinden geçer: tabanın hemen üstünde, duvarların arasında.
+    # Çizgi oluğun içinden geçer: tabanın hemen üstünde, duvarların arasında.
     floor_gap = min_distance(probe, chute)
     assert 0 < floor_gap <= s.params.chute.ir2_beam_height
 

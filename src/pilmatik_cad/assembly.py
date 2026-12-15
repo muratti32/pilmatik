@@ -23,6 +23,7 @@ from pilmatik_cad.fasteners import (
     Screw,
     choose_screw,
     cylinder,
+    hex_prism,
     insert_label,
     joint_reference,
     reference_name,
@@ -32,7 +33,7 @@ from pilmatik_cad.fasteners import (
     screw_tip_distance,
 )
 from pilmatik_cad.geometry import AnyShape
-from pilmatik_cad.params import Params, ReturnMouthLightBlock
+from pilmatik_cad.params import JoiningMethod, Params, ReturnMouthLightBlock
 from pilmatik_cad.parts import build_assembled_part, build_part
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.coupon import GROOVE_BLOCK_LENGTH, CouponLayout, m3_nut
@@ -68,6 +69,15 @@ from pilmatik_cad.parts.electronics import (
     spacer_reference,
 )
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
+from pilmatik_cad.parts.ir_sensor import (
+    IR_BOARD_SCREW_LENGTH,
+    IR_HOLDER_PART,
+    IR_MODULE_ITEM,
+    IrSite,
+    board_screw_axis,
+    holder_assembled,
+    ir_sites,
+)
 from pilmatik_cad.parts.return_channel import (
     ReturnLayout,
     brush_seal_reference,
@@ -92,14 +102,13 @@ from pilmatik_cad.references import (
     display_model,
     foam_pad_proxy,
     fuse_holder_proxy,
-    ir_led_proxy,
+    ir_connector_proxy,
+    ir_module_proxy,
     pi5_model,
     servo_horn_proxy,
     servo_proxy,
 )
 
-IR_EMITTER = "IR break-beam verici (5 mm LED)"
-IR_RECEIVER = "IR break-beam alıcı (5 mm)"
 CAMERA_ITEM = "Raspberry Pi Camera Module 3 (standart)"
 CAMERA_CABLE_ITEM = "Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, 300 mm)"
 PI5_ITEM = "Raspberry Pi 5"
@@ -252,8 +261,6 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
     tp = params.tray.plate_thickness
     servo = lay.servo
     wx = lay.wall_x
-    ir = params.ir
-    beam_z = pz + lay.beam_z_rel
     foam_t = params.tray.pad_foam_thickness
     foam_h = lay.pad_top_z - lay.pad_bottom_z - 2 * foam_t
 
@@ -261,7 +268,6 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
         Placed(name, build_assembled_part(name, params), printed=True)
         for name in ("tabla", "tabla_yatagi", "servo_kelepcesi")
     )
-    led = ir_led_proxy(ir)
     axle = next(f for f in lay.tray_fastenings() if f.name == "tabla_mil")
     axle_start = -(wx + tp)
     axle_length = -lay.x_end + screw_tip_distance(params, axle) - axle_start
@@ -277,18 +283,6 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
             servo_horn_proxy(servo).moved(Location((lay.x_end, py, pz))),
             printed=False,
             hardware=Hardware(None),
-        ),
-        Placed(
-            "ir1_alici",
-            led.moved(Location((wx + lay.seat_thickness - ir.barrel_length, py, beam_z))),
-            printed=False,
-            hardware=Hardware(IR_RECEIVER),
-        ),
-        Placed(
-            "ir1_verici",
-            led.mirror(Plane.YZ).moved(Location((-(wx + tp) + ir.barrel_length, py, beam_z))),
-            printed=False,
-            hardware=Hardware(IR_EMITTER),
         ),
         Placed(
             "ped",
@@ -313,8 +307,32 @@ def tray_items(params: Params) -> tuple[Placed, ...]:
             hardware=Hardware(None),
         ),
     ]
+    references += ir_module_items(params, _site(params, "ir1"))
     pockets = (pocket_item(params, f, host) for host, f in tray_joints(params))
     return (*printed, *references, *pockets)
+
+
+def _site(params: Params, name: str) -> IrSite:
+    return next(s for s in ir_sites(params) if s.name == name)
+
+
+def ir_module_items(params: Params, site: IrSite) -> list[Placed]:
+    """FC-51 modülü (LED'leri sol duvarın deliklerinde) ve arka kenarındaki pin + jumper başlığı."""
+    loc = site.module_location(params)
+    return [
+        Placed(
+            f"{site.name}_modul",
+            ir_module_proxy(params.ir).moved(loc),
+            printed=False,
+            hardware=Hardware(IR_MODULE_ITEM),
+        ),
+        Placed(
+            f"{site.name}_konnektor",
+            ir_connector_proxy(params.ir).moved(loc),
+            printed=False,
+            hardware=Hardware(None),
+        ),
+    ]
 
 
 def tray_joints(params: Params) -> tuple[tuple[str, Fastening], ...]:
@@ -343,27 +361,11 @@ FLEXIBLE_REFERENCES = ("iade_firca_conta", "iade_kece_perde")
 
 
 def chute_items(params: Params) -> tuple[Placed, ...]:
-    """Oluk modülünün öğeleri (modül koordinatı): oluk, IR2 verici/alıcı, bağlantı referansları."""
+    """Oluk modülünün öğeleri (modül koordinatı): oluk, IR2 modülü, bağlantı referansları."""
     lay = ChuteLayout(params)
-    w = lay.widths
-    by, bz = lay.beam_point
-    ir = params.ir
-    led = ir_led_proxy(ir)
-    # Flanş dış yüzde, mercek duvar içinde: IR1 ile aynı düzen.
     items = [
         Placed("oluk", build_assembled_part("oluk", params), printed=True),
-        Placed(
-            "ir2_alici",
-            led.moved(Location((w.outer_half - ir.barrel_length, by, bz))),
-            printed=False,
-            hardware=Hardware(IR_RECEIVER),
-        ),
-        Placed(
-            "ir2_verici",
-            led.mirror(Plane.YZ).moved(Location((-w.outer_half + ir.barrel_length, by, bz))),
-            printed=False,
-            hardware=Hardware(IR_EMITTER),
-        ),
+        *ir_module_items(params, _site(params, "ir2")),
     ]
     items += [pocket_item(params, f, "oluk") for f in lay.fastenings()]
     return tuple(items)
@@ -449,7 +451,69 @@ def skeleton_items(params: Params) -> tuple[Placed, ...]:
     screws = [screw_item(params, j.screw, j.host) for j in lay.joints]
     pockets = [pocket_item(params, j.fastening, j.host) for j in lay.joints if j.host in hosts]
     pockets += [pocket_item(params, f, host) for host, f in lay.case_fastenings()]
-    return (*printed, *screws, *pockets)
+    return (*printed, *screws, *pockets, *ir_holder_items(params, lay))
+
+
+def ir_holder_items(params: Params, lay: SkeletonLayout) -> list[Placed]:
+    """IR tutucuları (iskeletin sol dış yüzünde), flanş vidaları + çerçevedeki cepleri, kart
+    vidası ve yatağın altındaki somun."""
+    items: list[Placed] = []
+    fs = params.fasteners
+    for site in ir_sites(params):
+        items.append(
+            Placed(
+                f"{IR_HOLDER_PART}_{site.name}",
+                holder_assembled(params, site, lay.outer_x),
+                True,
+                part=IR_HOLDER_PART,
+            )
+        )
+        start, axis = board_screw_axis(params, site, lay.outer_x)
+        head = cylinder(
+            tuple(start[k] - axis[k] * fs.m3_head_height for k in range(3)),  # type: ignore[arg-type]
+            axis,
+            fs.m3_head_diameter / 2,
+            fs.m3_head_height,
+        )
+        shank = cylinder(start, axis, fs.m3 / 2, IR_BOARD_SCREW_LENGTH)
+        items.append(
+            Placed(
+                f"m3_vida_{site.name}_kart",
+                head.fuse(shank),
+                printed=False,
+                hardware=Hardware(f"M3×{IR_BOARD_SCREW_LENGTH:g} vida (DIN 912)", IR_HOLDER_PART),
+            )
+        )
+        items.append(
+            Placed(
+                f"m3_somun_{site.name}_kart",
+                _board_nut(params, start, axis),
+                printed=False,
+                hardware=Hardware(
+                    insert_label(params)
+                    if params.joining is JoiningMethod.NUT_TRAP
+                    else "IR kartı için M3 somun (DIN 934)",
+                    IR_HOLDER_PART,
+                ),
+            )
+        )
+    for host, f in lay.ir_holder_fastenings:
+        items.append(screw_item(params, choose_screw(params, f, f.grip or 0.0), host))
+        items.append(pocket_item(params, f, host))
+    return items
+
+
+def _board_nut(
+    params: Params, start: tuple[float, float, float], axis: tuple[float, float, float]
+) -> AnyShape:
+    """Kart vidasının somunu: yatağın altındaki kanalın tavanına dayanır."""
+    ir, h, fs = params.ir, params.ir_holder, params.fasteners
+    # Vida başı kartın üstünde; somunun üst yüzü yatağın altından kanal derinliği kadar yukarıda.
+    depth = ir.board_thickness + h.rail_height + h.bed_thickness - (fs.m3_nut_thickness + 0.4)
+    f = Fastening("kart", start, axis, depth + fs.m3_nut_thickness)
+    nut = hex_prism(f, depth, fs.m3_nut_thickness, fs.m3_nut_across_flats)
+    hole = cylinder(start, axis, fs.m3 / 2, depth + fs.m3_nut_thickness + 1.0)
+    return nut.cut(hole)
 
 
 def dome_items(params: Params) -> tuple[Placed, ...]:

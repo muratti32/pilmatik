@@ -23,6 +23,7 @@ from pilmatik_cad.assembly import Assembly, Placed, build_assembly, moves_with_t
 from pilmatik_cad.geometry import AnyShape, min_distance, overlap_volume, rotation_poses, sweep
 from pilmatik_cad.params import DEFAULT, Battery, JoiningMethod, Params, ServoType
 from pilmatik_cad.parts import part_spec
+from pilmatik_cad.parts.ir_sensor import IrSite, ir_sites
 from pilmatik_cad.parts.tray import TrayLayout
 from pilmatik_cad.references import battery_proxy, long_bar
 from pilmatik_cad.travel import (
@@ -338,12 +339,14 @@ def test_ped_altinda_d_pilin_gececegi_bosluk_var(s: Setup) -> None:
 # --- IR1 -----------------------------------------------------------------------------------
 
 
+def _site(s: Setup) -> IrSite:
+    return next(x for x in ir_sites(s.params) if x.name == "ir1")
+
+
 def _beam(s: Setup) -> tuple[float, float, float, float]:
-    """Verici ve alıcının lens (uç) merkezi: (y, z) ve X konumları."""
-    tx, rx = s.asm.shape("ir1_verici").bounding_box(), s.asm.shape("ir1_alici").bounding_box()
-    assert tx.center().Y == pytest.approx(rx.center().Y, abs=1e-6)
-    assert tx.center().Z == pytest.approx(rx.center().Z, abs=1e-6)
-    return tx.center().Y, tx.center().Z, tx.max.X, rx.min.X
+    """IR1 algılama çizgisi: LED eksenlerinin ortası (y, z), sol ve sağ plakanın iç yüzü."""
+    site = _site(s)
+    return site.center[0], site.center[1], -s.lay.wall_x, s.lay.wall_x
 
 
 def test_ir1_isin_beşik_dibinden_5mm_yukarida(s: Setup) -> None:
@@ -352,26 +355,25 @@ def test_ir1_isin_beşik_dibinden_5mm_yukarida(s: Setup) -> None:
     assert height == pytest.approx(s.params.tray.ir1_beam_height, abs=0.1)
 
 
-def test_ir1_cepleri_es_eksenli_ve_karsilikli(s: Setup) -> None:
-    tx, rx = s.asm.shape("ir1_verici").bounding_box(), s.asm.shape("ir1_alici").bounding_box()
-    assert tx.center().X < 0 < rx.center().X
-    assert tx.center().Y == pytest.approx(rx.center().Y, abs=0.05)
-    assert tx.center().Z == pytest.approx(rx.center().Z, abs=0.05)
-    # İki LED de kendi cebinde: yatak plakasıyla çakışmaz, cep deliği LED gövdesini sarar.
+def test_ir1_modulu_sol_plakanin_deliklerinde(s: Setup) -> None:
+    module = s.asm.shape("ir1_modul")
     frame = s.asm.shape(CRADLE)
-    for name in ("ir1_verici", "ir1_alici"):
-        led = s.asm.shape(name)
-        assert overlap_volume(led, frame) <= NOISE
-        assert min_distance(led, frame) == pytest.approx(0, abs=0.2 + 1e-6)
+    # LED'ler kendi deliğinde: yatak plakasıyla çakışmaz, delik LED gövdesini sarar.
+    assert overlap_volume(module, frame) <= NOISE
+    assert min_distance(module, frame) == pytest.approx(0, abs=0.2 + 1e-6)
+    box = module.bounding_box()
+    assert box.max.X == pytest.approx(-(s.lay.wall_x + s.params.ir.lens_recess), abs=1e-3)
+    # İki LED tablanın ekseni boyunca (Y) dizili, aynı yükseklikte.
+    (y0, z0), (y1, z1) = _site(s).led_centers(s.params)
+    assert z0 == pytest.approx(z1) and y1 - y0 == pytest.approx(s.params.ir.led_pitch)
 
 
-def test_ir1_cepleri_tablanin_donus_alani_disinda(s: Setup) -> None:
+def test_ir1_modulu_tablanin_donus_alani_disinda(s: Setup) -> None:
     angles = [-45.0 + 90.0 * i / SWEEP_STEPS for i in range(SWEEP_STEPS + 1)]
-    for name in ("ir1_verici", "ir1_alici"):
-        led = s.asm.shape(name)
-        assert abs(led.bounding_box().center().X) > s.lay.x_end + s.lay.wall_gap
-        for deg in angles:
-            assert overlap_volume(led, s.asm.shape(TRAY).moved(s.tilt(deg))) == 0.0, name
+    module = s.asm.shape("ir1_modul")
+    assert abs(module.bounding_box().max.X) > s.lay.x_end + s.lay.wall_gap
+    for deg in angles:
+        assert overlap_volume(module, s.asm.shape(TRAY).moved(s.tilt(deg))) == 0.0, deg
 
 
 def test_ir1_isini_engelsiz_gecer_ve_butun_pilleri_keser(s: Setup) -> None:
@@ -410,7 +412,14 @@ def test_servo_yuvaya_oturur_cakismaz_ve_kelepce_flansa_basar(s: Setup) -> None:
 
 
 def test_servo_pencere_flans_ve_ir_cebi_birbirine_girmez(s: Setup) -> None:
-    receiver, servo, clamp = s.asm.shape("ir1_alici"), s.asm.shape("servo"), s.asm.shape(CLAMP)
+    servo, clamp = s.asm.shape("servo"), s.asm.shape(CLAMP)
+    # Sağ oturaktaki ışık tuzağı deliği (eski IR1 alıcı cebi).
+    r = (s.params.ir.led_diameter + s.params.tolerances.fit_clearance) / 2
+    _, beam_z, _, _ = _beam(s)
+    receiver = Rot(Y=90) * Cylinder(r, s.lay.seat_thickness)
+    receiver = receiver.moved(
+        Location((s.lay.wall_x + s.lay.seat_thickness / 2, s.lay.pivot[0], beam_z))
+    )
     assert overlap_volume(receiver, servo) <= NOISE
     assert overlap_volume(receiver, clamp) <= NOISE
     # IR cebi ile servo yuvası arasında et kalır (flanş plakasından daha uzak).

@@ -326,14 +326,68 @@ class Servos:
 
 
 @dataclass(frozen=True)
-class IRBreakBeam:
-    """5 mm LED'li IR break-beam çifti (verici/alıcı aynı gövde; ⚠ yaklaşık ölçü)."""
+class IRModule:
+    """FC-51 / MH-B IR engel sensörü modülü (karar 2026-12-15; LM393, 3-pin OUT-GND-VCC).
 
+    Yansımalı: şeffaf IR LED ışık yollar, siyah fotodiyot yansıyanı görür; eşik trimpotla
+    ayarlanır, OUT nesne varken LOW. Kart 31.3 × 14.2 mm, en yüksek bileşen karttan 6.6 mm (satıcı
+    ölçüsü). LED'ler kartın ön kenarından kart düzlemine paralel uzanır; montaj deliği (Ø3) arka
+    (pin) kenarına yakın, ortada. ⚠ `led_pitch`, `led_reach`, `hole_from_back` fotoğraftan
+    kestirildi; kumpasla doğrulanacak.
+
+    Modül yerel koordinatı: x' LED ekseni (algılama yönü, kanala doğru), y' iki LED'in dizildiği
+    yön, z' kart normali (bileşen yüzü). Orijin: kartın ön kenarı, iki LED ekseninin ortası.
+    """
+
+    board_length: float = 31.3
+    board_width: float = 14.2
+    board_thickness: float = 1.6
+    # Kartın alt yüzünden en yüksek bileşene (trimpot, LED üstü).
+    height: float = 6.6
     led_diameter: float = 5.0
-    # Uç (lens) ile flanşın tabanı arası.
-    barrel_length: float = 5.8
+    # LED tabanındaki kenar (flanş) çapı; ⚠ yaklaşık.
     flange_diameter: float = 5.8
-    flange_thickness: float = 1.0
+    led_pitch: float = 6.4
+    # LED ekseninin kartın üst yüzünden yüksekliği (LED kartın üstüne yatık oturur).
+    led_axis_above_board: float = 2.5
+    # LED ucunun (mercek) kartın ön kenarından uzaklığı.
+    led_reach: float = 7.8
+    hole_diameter: float = 3.0
+    hole_from_back: float = 7.0
+    # Arka kenardan çıkan 3 pin (düz) ve dişi jumper başlığı: boy, genişlik, yükseklik.
+    pin_length: float = 8.5
+    connector_length: float = 14.0
+    connector_width: float = 8.6
+    connector_height: float = 2.6
+    # Merceğin kanal iç yüzünden geride durduğu boy (LED duvar deliğinin içinde, korunur) ve kart
+    # ön kenarının duvar dış yüzüne en az uzaklığı.
+    lens_recess: float = 1.0
+    wall_gap: float = 0.5
+
+
+@dataclass(frozen=True)
+class IRHolder:
+    """IR modül tutucusu: iskeletin dış yüzüne iki M3 ile bağlanan L braket (flanş + yatak).
+
+    Kart yatağın üstündeki iki rayda durur (alttaki lehim uçları yatağa değmez), montaj
+    deliğinden M3 vidayla yatağa bağlanır; vida yataktaki yarıktan geçer, somun alttaki altıgen
+    kanalda kayar ama dönmez. Yarık, aynı tutucunun IR1 (tabla) ve IR2 (oluk) yerinde kartı
+    farklı derinlikte tutmasını sağlar (tek parça, iki yer).
+    """
+
+    flange_thickness: float = 4.0
+    bed_thickness: float = 4.0
+    # Kartın yatak üstünden yüksekliği (ray yüksekliği) ve ray genişliği (kartın kenar altında).
+    rail_height: float = 2.0
+    rail_width: float = 1.2
+    # Kartın iki yanındaki dudaklar: boşluk ve kalınlık.
+    side_clearance: float = 0.3
+    lip_thickness: float = 1.6
+    # Flanş ve iskelet penceresinin kart kesitinin çevresinde bıraktığı pay.
+    window_margin: float = 0.8
+    # Yatağın kartın arka kenarından taşan boyu; yarık uçlarının ek payı.
+    bed_overhang: float = 1.0
+    slot_margin: float = 0.5
 
 
 @dataclass(frozen=True)
@@ -528,9 +582,8 @@ class Skeleton:
     # (modül vidalarının başlarına `counterbore_clearance` kala daraltılır).
     splice_thickness: float = 6.0
     splice_width: float = 40.0
-    # Kablo erişimi: IR LED'lerinin arkasında çerçeve açıklığı; servo penceresi payı; servonun
-    # pencereden dışarı çekilebildiği yol.
-    ir_opening_diameter: float = 10.0
+    # Servo penceresi payı; servonun pencereden dışarı çekilebildiği yol. (IR modül pencereleri
+    # `IRHolder` ölçülerinden türetilir.)
     servo_window_clearance: float = 3.0
     servo_access_travel: float = 30.0
     # Kasa bağlantı noktalarının kenar boyunca yerleri (oran).
@@ -1001,7 +1054,8 @@ class Params:
     return_channel: ReturnChannel = field(default_factory=ReturnChannel)
     light_block: LightBlock = field(default_factory=LightBlock)
     servos: Servos = field(default_factory=Servos)
-    ir: IRBreakBeam = field(default_factory=IRBreakBeam)
+    ir: IRModule = field(default_factory=IRModule)
+    ir_holder: IRHolder = field(default_factory=IRHolder)
     camera: Camera = field(default_factory=Camera)
     dome: Dome = field(default_factory=Dome)
     pi5: Pi5 = field(default_factory=Pi5)

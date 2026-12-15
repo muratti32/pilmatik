@@ -27,7 +27,7 @@ Ayrıntılı araştırmalar ve kaynaklar:
 | Kasa | Her şey 3D modellenip Zaxe yazıcıda basılacak |
 | Pil girişi | Yarık ağız, eğimli ray ve üç konumlu devrilen tabla (ayrıntı: 3D tasarım bölümü) |
 | Aydınlatma | Pil bölmesi LED ile aydınlatılacak |
-| Algılama | IR sensör (break-beam önerildi) |
+| Algılama | IR sensör: **FC-51 / MH-B IR engel modülü** (yansımalı, LM393, OUT nesne varken LOW), 3 adet: IR1 tabla, IR2 oluk, IR3 hazne dolu. **3.3 V ile beslenir** (OUT kartta VCC'ye çekili; 5 V GPIO'yu yakar). Karar 2026-12-15; break-beam önerisinin yerine. |
 | Güç | 220 V şebekeye takılı çalışır, pille/powerbank ile çalışmaz. Pi + ekran resmi 27 W USB-C adaptörden, servo + LED ayrı 5 V adaptörden beslenir. |
 | Veri | SQLite, SD kartta. Harici disk (NVMe) yok. |
 | Dil | Python |

@@ -1,6 +1,6 @@
 # Pilmatik — Kurulum Kılavuzu (3D baskı, Raspberry Pi 5, uygulama)
 
-Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11; tolerans kuponu doğrulandı ve M2/M2.5 vida uyarısı eklendi, 2026-12-14; elektronik tablası `main`'e birleştirildi ve somun yuvasıyla yeniden üretildi, 2026-12-15). Kaynaklar:
+Bu kılavuz `muratti32/pilmatik` deposundan derlendi (2026-12-08; birleştirme heat-set'ten M3 somun yuvasına geçirildi, 2026-12-11; tolerans kuponu doğrulandı ve M2/M2.5 vida uyarısı eklendi, 2026-12-14; elektronik tablası `main`'e birleştirildi ve somun yuvasıyla yeniden üretildi, 2026-12-15; IR sensörü olarak FC-51 / MH-B modülü seçildi, tutucusu ve iskelet pencereleri eklendi, 2026-12-15). Kaynaklar:
 
 - **`main` dalı** (GitHub'a gönderilmiş): yazılım v1 (`src/pilmatik`), CAD paketi (`src/pilmatik_cad`),
   `README.md`, `docs/proje-notlari.md`, `docs/research/`, `GLOSSARY.md`, `pyproject.toml`.
@@ -59,8 +59,8 @@ Kılavuzdaki işaretler:
      `5inch-hdmi-lcd-sku10563_asm.stp`) ve `vendor/raspberry-pi-5.step` (Waveshare wiki:
      `RaspberryPi5-step.zip`) dosyalarını koyun. `vendor/` ve `build/` git'e girmez.
 
-Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya** üretir
-(`elektronik_tablasi.stl/.step`, `montaj_kasa_ic.step`, `liste_kasa_ic.csv/.md` eklendi).
+Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya**, IR sensör tutucusu eklendikten sonra **58 dosya** üretir
+(`elektronik_tablasi.stl/.step`, `montaj_kasa_ic.step`, `liste_kasa_ic.csv/.md`, `ir_sensor_tutucu.stl/.step` eklendi).
 
 ### 1.3 Basılacak parçalar
 
@@ -78,20 +78,21 @@ Kaynak: `src/pilmatik_cad/parts/__init__.py` (`PARTS`), adetler/malzeme/renk `li
 | 5 | `ray_ust` | Rayın üst bölümü (U kanal) | 1 | PLA / serbest | 0 | Ray yüzeyi tablada yatay (katman çizgileri kayma yönüne paralel). Desteksiz. |
 | 6 | `ray_son` | Rayın son, daha yatık bölümü | 1 | PLA / serbest | 0 | `ray_ust` ile aynı. |
 | 7 | `tabla` | V-beşikli devrilen tabla | 1 | PLA / **mat siyah** | 3 | Düz taban tablada, beşik yukarı. Desteksiz. |
-| 8 | `tabla_yatagi` | Yan plakalar + ped duvarı + kapalı huni + servo oturağı (tek parça) | 1 | PLA / **mat siyah** | 8 | **Ters** basılır (montajın üstü tablada). Desteksiz. |
+| 8 | `tabla_yatagi` | Yan plakalar + ped duvarı + kapalı huni + servo oturağı (tek parça); sol plakada IR1'in iki LED deliği | 1 | PLA / **mat siyah** | 8 | **Ters** basılır (montajın üstü tablada). Desteksiz. |
 | 9 | `servo_kelepcesi` | Servo flanşına bastıran plaka (2 × M3) | 1 | PLA / serbest | 0 | Desteksiz. |
-| 10 | `oluk` | Tabladan hazneye inen dar oluk (IR2 ışını içinden geçer) | 1 | PLA / serbest | 4 | Taban tablada, duvarlar dik. Desteksiz. |
+| 10 | `oluk` | Tabladan hazneye inen dar oluk; sol duvarda IR2'nin iki LED deliği (sağdakiler ışık tuzağı) | 1 | PLA / serbest | 4 | Taban tablada, duvarlar dik. Desteksiz. |
 | 11 | `iade_kanali` | İade ağzına inen kanal | 1 | PLA / serbest | 8 | Taban tablada, duvarlar dik. Desteksiz. |
 | 12 | `iade_kanali_tavani` | İade kanalının tünel tavanı | 1 | PLA / serbest | 0 | Düz yatar, iç yüzü yukarı. Desteksiz. |
 | 13 | `ekran_cercevesi` | Waveshare 5" HDMI LCD'yi yatay tutan çerçeve | 1 | PLA / serbest | 4 | Ön yüz tablada, arka yüz yukarı. Desteksiz. |
 | 14 | `iskelet_sol_on` | İç iskelet, sol ön çerçeve | 1 | PLA / serbest | 6 | Dış yüz tablada. Desteksiz. |
 | 15 | `iskelet_sag_on` | İç iskelet, sağ ön çerçeve | 1 | PLA / serbest | 6 | Dış yüz tablada. Desteksiz. |
-| 16 | `iskelet_sol_arka` | İç iskelet, sol arka çerçeve | 1 | PLA / serbest | 10 | Dış yüz tablada. Desteksiz. |
+| 16 | `iskelet_sol_arka` | İç iskelet, sol arka çerçeve (IR1 ve IR2 kart pencereleri + tutucu pedleri) | 1 | PLA / serbest | 14 | Dış yüz tablada. Desteksiz. |
 | 17 | `iskelet_sag_arka` | İç iskelet, sağ arka çerçeve (servo penceresi) | 1 | PLA / serbest | 10 | Dış yüz tablada. Desteksiz. |
 | 18 | `iskelet_kirisi` | Sol ve sağ çerçeveyi bağlayan kiriş | **2** | PLA / serbest | 16 (toplam) | Gövde tablada, flanşlar dik. Desteksiz. |
 | 19 | `iskelet_ek_levhasi` | Ön ve arka çerçeveyi birleştiren ek levhası | **2** | PLA / serbest | 0 | Havşalı yüz yukarı. Desteksiz. |
 | 20 | `kamera_kubbesi` | Camera Module 3 + LED kubbesi | 1 | PLA / **mat siyah** | 0 (M2 somun yuvaları var) | **Ters** basılır (kamera plakası tablada, açık yüz üstte). Desteksiz. |
 | 21 | `kubbe_difuzoru` | LED önündeki ince ışık dağıtıcı plaka (0.8 mm) | **2** | PLA / **beyaz** | 0 | Düz yatar. İnce ve beyaz basılmalı; kubbedeki oyuğa yapıştırılır. |
+| 22 | `ir_sensor_tutucu` | FC-51 IR modülünü iskeletin sol dış yüzünde tutan L braket (IR1 ve IR2 için aynı parça) | **2** (+1 IR3 için, öneri) | PLA / serbest | 1 (kart somunu, kanalda) | Yatağın alt yüzü tablada, flanş dik. Somun kanalı alttan açık. Desteksiz. |
 
 Notlar:
 
@@ -123,7 +124,8 @@ Elektronik tablasıyla ilgili uyarılar:
   arası **56.5 × 23 mm**; plaketin kendi köşe delikleri genelde M3'e küçüktür). 2×20 erkek pin
   başlığı Pi'ye bakan uzun kenara, kenardan 11 mm (başlık ortası) içeriye, sol kenardan 32 mm
   ortalanacak şekilde lehimleyin; vidalı klemensleri karşı uzun kenara dizin (~50 mm, 5.08 mm
-  adımla ~10 kutup: 5 V, GND, servo, LED, buzzer, kapak sensörü, IR'ler). Daha geniş/yüksek
+  adımla ~10 kutup: 5 V, 3.3 V, GND, servo, LED, buzzer, kapak sensörü, IR1/IR2/IR3 `OUT`; IR
+  modüllerinin `VCC`'si 3.3 V kutbuna, `GND`'si GND kutbuna). Daha geniş/yüksek
   kart tabloya sığmaz: sol uç iskeletin arka çubuğuna, sağ uç sigorta yuvasına dayanır.
 - Tablanın kodu eski ekrana (Touch Display 2) göre yazılmıştı: `electronics.py` hâlâ bir DSI kablo
   çıkışı (boş tutulan hacim) tanımlıyor. Bu yalnız boş hacimdir, levhanın şeklini değiştirmez;
@@ -144,6 +146,51 @@ Elektronik yerleşimi (`electronics.py` açıklamasından, özet):
 - Havalandırma: altta giriş yarıkları (9 yarık, ≥ 400 mm²), çıkış üstte arka panelde.
 - Kamera kablosu kubbeden çıkıp levhanın üstünden yayla CSI konnektörüne iner. Hesaplanan kablo
   yolu **≈ 181 mm** (konnektöre giriş payları dahil) → 200 mm kablo gergin kalır, **300 mm** alınır.
+
+#### IR sensörleri: FC-51 / MH-B modülü (2026-12-15)
+
+Seçilen sensör, fotoğraftaki **FC-51 / MH-B IR engel sensörü modülü** (LM393 karşılaştırıcı, mavi
+trimpot, 3 pin `OUT GND VCC`, şeffaf IR LED + siyah alıcı). **3 adet gerekir:**
+
+| Sensör | Yeri | Ne algılar | CAD'de |
+|---|---|---|---|
+| **IR1** | Tabla yatağının sol plakası | Tablaya nesne geldi (AI'ı başlatır) | Var |
+| **IR2** | Oluğun sol duvarı | Pil hazneye düştü (puan bunu görünce yazılır) | Var |
+| **IR3** | Hazne (kova ağzının üstü) | Hazne dolu (3–5 sn kesintisiz engel) | Hazne (#25) modellenince |
+
+Yedek olarak 1 tane fazla alın (**öneri**): toplam **4**. Bu modüller genelde 5'li/10'lu paketle satılır.
+
+Nasıl takılır (`src/pilmatik_cad/parts/ir_sensor.py`):
+
+- Modül yansımalıdır (break-beam değil): iki LED de aynı kartta, kanalın **sol (−X) duvarındaki iki
+  Ø5.2 delikten** içeri bakar. Deliklerin arası ~1.2 mm duvar etidir; vericinin ışığı duvarın
+  içinden alıcıya sızmasın diye **iki ayrı delik** bırakıldı (tek oval delik açmayın).
+- Kart LED'lere paraleldir; duvardan dışarı, iskeletin sol arka çerçevesindeki **dikdörtgen
+  pencereden** geçer ve iskeletin dış yüzüne **2 × M3×12** ile bağlanan `ir_sensor_tutucu`'da
+  durur (somunlar çerçevenin iç yüzündeki yuvalarda).
+- Kart, tutucunun iki rayına oturur (alttaki lehim uçları yatağa değmez) ve kendi montaj
+  deliğinden **M3×8** vidayla bağlanır; vida yataktaki **yarıktan** geçer, **M3 somun** yatağın
+  altındaki altıgen kanala girer (kanalda kayar ama dönmez). Yarık sayesinde aynı tutucu IR1'de ve
+  IR2'de kartı farklı derinlikte tutar: **kartı yarıkta, LED uçları duvar deliğinin içinde ve iç
+  yüzden ~1 mm geride kalacak şekilde ileri itin**, sonra vidayı sıkın. LED'ler iç yüze taşarsa
+  tabla onlara çarpar.
+- **⚠ Ölçüler fotoğraftan kestirildi:** iki LED arası **6.4 mm**, LED ucunun kart kenarından
+  **7.8 mm**, montaj deliğinin pin kenarından **7.0 mm** (kart 31.3 × 14.2 mm, satıcı ölçüsü).
+  Modülünüzü kumpasla ölçün; farklıysa `params.py` → `IRModule` değerlerini düzeltip yeniden
+  üretin. LED'ler hafifçe eğilerek deliklere uydurulabilir.
+- **Karşı duvar:** tabla yatağı zaten mat siyah. Oluğu mümkünse **mat siyah** basın (öneri):
+  beyaz/parlak karşı duvar yansıyıp sensörü sürekli tetikleyebilir. Karşı duvardaki delikler
+  ışık tuzağıdır, kapatmayın.
+- **Kasa için not:** modülün pinleri ve dişi jumper başlığı iskeletin sol dış yüzünden ~**47 mm**
+  dışarı taşar (IR1'de x ≈ −104 mm'ye kadar; iskelet dış yüzü x = −57). Sol yan panel (#28) bu
+  boşluğu bırakmalı. Yer darsa pinleri 90° bükün ya da 90° açılı jumper kullanın (öneri).
+- **IR3** için aynı tutucudan bir tane daha basın; yeri ve bağlantı delikleri hazne (#25)
+  modellenince belirlenecek (öneri: kova ağzının üstünde, aşağı bakan; trimpotla ~3–4 cm eşik).
+
+Ayar (trimpot, kurulumda; **öneri**): modülü 3.3 V'la besleyin, kanal boşken trimpotu yeşil "çıkış"
+LED'i sönene kadar çevirin, sonra biraz daha geri alın. Tabladaki/oluktaki en küçük pil (AAA) ve
+**siyah gövdeli bir pil** ile deneyin: ikisinde de yeşil LED yanmalı. Siyah pil yakalanmıyorsa
+eşiği hassaslaştırın; boş kanalda yanıyorsa karşı duvar yansıyordur (siyah boya/bant).
 
 ### 1.4 Önce tolerans kuponu, sonuçları `params.py`'ye işlemek
 
@@ -206,8 +253,9 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 
 | Öğe | Adet |
 |---|---:|
-| M3 somun (DIN 934, anahtar ağzı 5.5 mm, kalınlık 2.4 mm) | 84 |
-| M3×12 vida (DIN 912, silindir başlı imbus) | 4 |
+| M3 somun (DIN 934, anahtar ağzı 5.5 mm, kalınlık 2.4 mm) | 90 |
+| M3×8 vida (DIN 912) — IR kartı → tutucu | 2 |
+| M3×12 vida (DIN 912, silindir başlı imbus) | 8 |
 | M3×14 vida (DIN 912) | 8 |
 | M3×16 vida (DIN 912) | 22 |
 | M3×18 vida (DIN 912) | 16 |
@@ -219,7 +267,7 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | MG90S servo | 1 |
 | Raspberry Pi Camera Module 3 (standart) | 1 |
 | Raspberry Pi 5 kamera kablosu (Standard–Mini, 22→15 pin, **300 mm**) | 1 |
-| IR break-beam verici (5 mm LED) + alıcı (5 mm) | 2 + 2 (IR1, IR2) |
+| IR engel sensörü modülü (FC-51 / MH-B, LM393, 3.3–5 V) | 2 (IR1, IR2; IR3 hazneyle +1) |
 | 5 V LED şerit (8 mm geniş, 50 mm'ye kesilir) | 2 |
 | Fırça conta şeridi (iade ağzı) | 1 |
 | Köpük ped (EVA, 60×22×3 mm) | 1 |
@@ -242,13 +290,13 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | GPIO klemens kartı: 3×7 cm çift yüzlü delikli plaket (pertinaks) + 2×20 erkek pin başlık + 5.08 mm adımlı vidalı klemens (~10 kutup) | 1 + 1 + ~5 adet 2'li klemens |
 | 40 pin IDC şerit kablo, dişi–dişi (15 cm) | 1 |
 | M2.5 altıgen aralayıcı (dişi–dişi, 8 mm) + M2.5×5 vida | 4 + 8 |
-| Ek M3 somun | +4 (toplam 88, ekran çerçevesi hariç) |
+| Ek M3 somun | +4 (toplam 94, ekran çerçevesi hariç) |
 | Ek M3×14 vida (klemens kartı → tabla) / ek M3×18 vida (tabla → iskelet) | +4 / +4 |
 | Elektrolitik kapasitör (470–1000 µF, ≥ 10 V, Ø10×20 mm) | 1 |
 | Sigorta yuvası (3–4 A, 5×20 mm) ve sigorta | 1 |
 
-Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası): **92** — yedekle birlikte
-100'lük paket alın (**öneri**). Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
+Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası): **98** — yedekle birlikte
+100'lük paket alın (**öneri**); IR3 tutucusunun somunlarıyla ~101 olacağı için birkaç yedek somun ekleyin. Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
 vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek en kısa standart
 boydur. Elektronik tablası somun yuvasına göre yeniden üretildi (2026-12-15): heat-set'teki
 M3×8 / M3×10 vidalar M3×14 / M3×18 oldu.
@@ -260,7 +308,8 @@ somunlar DIN 934 (altıgen).
 
 | Ölçü | Nerede | Mekanizma + ekran çerçevesi | + elektronik tablası | Toplam |
 |---|---|---:|---:|---:|
-| **M3×12** vida | Mekanizma | 4 | – | **4** |
+| **M3×8** vida | IR kartı → tutucu (IR1, IR2) | 2 | – | **2** |
+| **M3×12** vida | Mekanizma; IR tutucu → iskelet (4) | 8 | – | **8** |
 | **M3×14** vida | Mekanizma; klemens kartı → elektronik tablası | 8 | 4 | **12** |
 | **M3×16** vida | Mekanizma | 22 | – | **22** |
 | **M3×18** vida | Mekanizma; elektronik tablası → iskelet | 16 | 4 | **20** |
@@ -269,8 +318,8 @@ somunlar DIN 934 (altıgen).
 | **M3×50** vida | İade kanalı tavanı | 4 | – | **4** |
 | **M3×90** vida | Giriş kapağı menteşe mili | 1 | – | **1** |
 | **M3** vida, boy belli değil ⚠ (16–20 mm alın) | Ekran çerçevesi → ön panel | 4 | – | **4** |
-| *M3 vida toplamı* | | *68* | *8* | ***76*** |
-| **M3 somun** (anahtar ağzı 5.5 mm, 2.4 mm kalın) | Mekanizma 84 + ekran çerçevesi 4 | 88 | 4 | **92** |
+| *M3 vida toplamı* | | *74* | *8* | ***82*** |
+| **M3 somun** (anahtar ağzı 5.5 mm, 2.4 mm kalın) | Mekanizma 90 (IR tutucu 6 dahil) + ekran çerçevesi 4 | 94 | 4 | **98** |
 | **M2.5×5** vida | Pi 5 → aralayıcı (havşalı, levha arkasından) | – | 8 | **8** |
 | **M2.5×6** vida | Ekran (Waveshare) → çerçeve | 4 | – | **4** |
 | **M2.5 somun** | Ekran (Waveshare) | 4 | – | **4** |
@@ -280,7 +329,9 @@ somunlar DIN 934 (altıgen).
 
 ⚠ Ekran çerçevesini ön panele bağlayan **4 M3 vida** ön panelden gelir; ön panel henüz
 modellenmediği için boyları belli değil (16–20 mm arası birkaç adet yedek alın, **öneri**).
-Genel toplam bu 4 vidayı içerir. Her kalemden %10 yedek almanız önerilir.
+Genel toplam bu 4 vidayı içerir. IR3 tutucusu (hazneyle gelecek) için ayrıca 1 × M3×8 + ~2 × M3×12 +
+3 somun ayırın (**öneri**; hazneye bağlanan vidaların boyu hazne modellenince belli olur).
+Her kalemden %10 yedek almanız önerilir.
 
 > **M2 ve M2.5 vidaların yerine M3 kullanılamaz.** Sorun basılan parçada değil, kartların kendi
 > montaj deliklerinde:
@@ -298,8 +349,9 @@ Genel toplam bu 4 vidayı içerir. Her kalemden %10 yedek almanız önerilir.
 microSD, 470–1000 µF kapasitör, AO3400A MOSFET + SOT-23→DIP çevirici (ya da delikli logic-level
 MOSFET), BC547/2N2222 NPN, 1N4148 diyot, dirençler (10 kΩ en az 6 adet; 220–330 Ω; 1 kΩ), kısa
 USB-A uzatma, metal kova (Ø130×180 mm varsayıldı ⚠), anahtarlı çoklu priz, Raspberry Pi RTC
-Battery (ML2020, JST), açık kollektör çıkışlı kablolu IR break-beam çifti **×3** (IR1, IR2, IR3;
-CAD listesinde yalnız 2 çift var çünkü IR3 cepleri hazne ile gelecek), panel DC jak 5.5×2.1 mm,
+Battery (ML2020, JST), **FC-51 / MH-B IR engel sensörü modülü ×3** (IR1, IR2, IR3; 2026-12-15 kararı, break-beam'in
+yerine; CAD listesinde 2 tane var çünkü IR3 hazneyle gelecek) + her biri için **3 telli dişi–dişi
+jumper** (klemens kartına; uzunluk kablo yoluna göre, ~20–30 cm **öneri**), panel DC jak 5.5×2.1 mm,
 5 V hattı için sigorta + yuva (3–4 A), aktif 5 V buzzer, bakım kapağı mikro anahtarı, anahtarlı
 kamlı kilit, resmi 27 W USB-C adaptör, 5 V 3 A yardımcı adaptör.
 
@@ -458,15 +510,17 @@ Kamera odağı notlara göre otomatik odak kapalı, `LensPosition≈8.0` dioptri
 Kaynaklar: LED (GPIO23), buzzer (GPIO24), servo (GPIO12), kapak sensörü (GPIO25) ve ekran pinleri
 `main` dalındaki `docs/proje-notlari.md`'den. **IR1/IR2/IR3 için GPIO17/27/22 yalnızca
 `docs/research/pi5-donanim-eksikler.md` §9.2 tablosunda geçiyor**; notlarda IR pin numarası
-yazmıyor, bu yüzden bu üç pin araştırma önerisi olarak kabul edilmeli (⚠ kesin karar değil). `wip/26-elektronik-tablasi`
+yazmıyor, bu yüzden bu üç pin araştırma önerisi olarak kabul edilmeli (⚠ kesin karar değil).
+IR sensörü 2026-12-15'te **FC-51 / MH-B modülü** oldu (break-beam değil); aşağıdaki IR satırları
+buna göre. `wip/26-elektronik-tablasi`
 dalından gelen elektronik tablası pin planını değiştirmedi. **Yazılımda hiçbir pin sabiti yok**
 (gerçek donanım adaptörü yazılmadı).
 
 | Sinyal | GPIO | Fiziksel pin | Yön | Notlar |
 |---|---|---:|---|---|
-| IR1 — tablanın üstü (nesne geldi) | GPIO17 | 11 | Giriş | Açık kollektör break-beam alıcı. **3.3 V'a harici 4.7–10 kΩ pull-up.** Servo dönerken yok sayılır. |
-| IR2 — hazneye düşüş | GPIO27 | 13 | Giriş | Aynı pull-up. ~10 ms düşüş: yazılımda polling değil **kenar kesmesi**. Puan yalnızca bunu görünce. |
-| IR3 — hazne dolu | GPIO22 | 15 | Giriş | Aynı pull-up. 3–5 sn kesintisiz engel = "dolu" (yazılımda varsayılan 4 sn). |
+| IR1 — tablanın üstü (nesne geldi) | GPIO17 | 11 | Giriş | FC-51 `OUT`. Nesne varken **LOW**. Modülün kendi 10 kΩ pull-up'ı VCC'ye (3.3 V) bağlı: **harici pull-up gerekmez.** Servo dönerken yok sayılır. |
+| IR2 — hazneye düşüş | GPIO27 | 13 | Giriş | FC-51 `OUT`, nesne varken LOW. ~10 ms düşüş: yazılımda polling değil **kenar kesmesi** (düşen kenar). Puan yalnızca bunu görünce. |
+| IR3 — hazne dolu | GPIO22 | 15 | Giriş | FC-51 `OUT`, nesne varken LOW. 3–5 sn kesintisiz LOW = "dolu" (yazılımda varsayılan 4 sn; düşen pilin anlık geçişi sayılmaz). |
 | Servo sinyali (MG90S) | GPIO12 | 32 | Çıkış, donanım PWM0 | `dtoverlay=pwm,pin=12,func=4`. GPIO12–GND arası **10 kΩ pull-down**. Servo besleme yardımcı 5 V'tan; klemens yanında 470–1000 µF ≥ 10 V kapasitör. |
 | LED MOSFET gate (AO3400A) | GPIO23 | 16 | Çıkış | GPIO23–Gate **220–330 Ω** seri, Gate–GND **10 kΩ** pull-down. LED tam açık, PWM ile kısılmaz. |
 | Buzzer (aktif 5 V) | GPIO24 | 18 | Çıkış | BC547/2N2222 NPN + **1 kΩ** baz direnci. Buzzer 5 V'u yardımcı 5 V hattından; uçlarına ters 1N4148. |
@@ -474,15 +528,19 @@ dalından gelen elektronik tablası pin planını değiştirmedi. **Yazılımda 
 | Ekran dokunmatik IRQ | GPIO26 | 37 | Giriş | `penirq=26`, `penirq_pull=2` (overlay iç pull-up). |
 | Ekran dokunmatik SPI | GPIO10 / 9 / 11 / 7 | 19 / 21 / 23 / 26 | SPI0 | MOSI / MISO / SCLK / CE1. |
 | Ekran 5 V / GND / 3.3 V | — | 2 / 6 / 1 | Güç | Jumper ile klemens kartından. |
-| IR vericiler (TX) beslemesi | — | 5 V (ör. pin 4) | Güç | Pi'nin 5 V'undan (servo hattından değil). Pin 4 araştırma dosyasında öneri. |
-| Pull-up'lar için 3.3 V | — | 1 / 17 | Güç | Pin 1 ekranla paylaşılır. |
+| IR modülleri `VCC` | — | **3.3 V** (pin 17) | Güç | Üç modülün VCC'si klemens kartında 3.3 V kutbunda birleşir. **Asla 5 V'a bağlamayın** (OUT da 5 V olur, GPIO yanar). `GND` ortak GND'ye. |
+| 3.3 V (pull-up'lar, IR modülleri) | — | 1 / 17 | Güç | Pin 1 ekranla paylaşılır; IR modülleri pin 17'den (öneri). |
 | GND | — | 9, 14, 20, 25, 30, 34, 39 | — | Yardımcı 5 V adaptörün GND'si Pi GND'sine **ortak** bağlanır. |
 
 Önemli kurallar:
 
-- **Pi 5 GPIO pinleri 5 V'a dayanıklı değil.** IR alıcı pull-up'ları yalnız 3.3 V'a. LM393'lü
-  hazır IR modülleri alınmaz (pull-up'ı 5 V'a bağlı olabilir). Bağlamadan önce alıcı çıkışını
-  multimetreyle ölçün: boşta ≤ 3.3 V olmalı.
+- **Pi 5 GPIO pinleri 5 V'a dayanıklı değil.** FC-51'in `OUT` ucu kendi kartındaki 10 kΩ ile
+  `VCC`'ye çekilir; bu yüzden modül **yalnız 3.3 V ile beslenir** (modül 3.3–5 V çalışır). Önceki
+  "LM393'lü modül alınmaz" uyarısının yerine geçer: 3.3 V beslemeyle güvenlidir. Bağlamadan önce
+  `OUT`'u multimetreyle ölçün: boşta ≈ 3.3 V, elinizi yaklaştırınca ≈ 0 V olmalı; 3.3 V'u aşarsa
+  bağlamayın.
+- Akım: modül başına ~10–20 mA (IR LED + iki gösterge LED'i; **varsayım**, ölçün). Üçü birlikte
+  ~60 mA'in altında kalır.
 - Ayrılan diğer pinler (araştırma dosyası, öneri): GPIO2/3 (I²C, olası PCA9685), GPIO13 (yedek PWM),
   GPIO18–21 (olası I²S ses) boş bırakılır. SPI0 açılınca GPIO8 (pin 24, CE0) de SPI'ye geçer; planda
   kullanılmıyor.
@@ -491,14 +549,18 @@ Bulunan çelişkiler / dikkat:
 
 1. **GPIO25 çakışması:** Waveshare varsayılan TP_IRQ = GPIO25 = kapak sensörü. Çözüm: IRQ teli pin 37
    (GPIO26), `penirq=26`. Ekran Pi'ye doğrudan takılırsa bu çakışma geri gelir — takılmamalı.
-2. **Pull-up:** `docs/research/` §9.2 IR girişleri için "dahili pull-up" diyor; güncel notlar **harici
-   4.7–10 kΩ** diyor (Pi'nin iç pull-up'ı ~50 kΩ, servo paraziti yanlış tetikler). Harici olanı uygulayın.
+2. **Pull-up:** `docs/research/` §9.2 IR girişleri için "dahili pull-up", eski notlar **harici
+   4.7–10 kΩ** diyordu (break-beam için). FC-51'in kartında 10 kΩ pull-up zaten var; IR girişlerine
+   ayrıca direnç takmayın. Pi'nin iç pull-up'ını kapalı (ya da açık, fark etmez) bırakabilirsiniz.
 3. **LED gate direnci:** araştırma dosyası 100 Ω / 100 kΩ, güncel notlar 220–330 Ω / 10 kΩ. Notları uygulayın.
 4. **Buzzer sürücüsü:** araştırma dosyası MOSFET, güncel notlar NPN (BC547/2N2222). Notları uygulayın.
 5. **Servo sigortası:** araştırma dosyası 2 A, güncel notlar 3–4 A (adaptör 5 V 3 A). Notları uygulayın.
 6. **PWM overlay:** araştırma `pwm-2chan`, güncel notlar `pwm,pin=12,func=4`.
 7. **Pin 1 (3.3 V)** hem ekrana hem pull-up'lara gidiyor; klemens kartında 3.3 V'u pin 17'den de alın (öneri).
-8. **CAD listesi 2 IR çifti** (IR1, IR2) sayıyor; notlar 3 çift istiyor — IR3 hazne modeliyle gelecek.
+8. **CAD listesi 2 IR modülü** (IR1, IR2) sayıyor; notlar 3 istiyor — IR3 hazne modeliyle gelecek.
+9. **Algılama türü:** araştırma dosyası (§5) düşen küçük pil için break-beam önermişti; FC-51
+   yansımalıdır. Siyah gövdeli piller daha az yansıtır, trimpot ayarı ve mat siyah karşı duvar
+   önemlidir. Prototipte AAA ve siyah pil ile denenecek (⚠).
 
 ### 2.7 Güç
 
@@ -507,7 +569,7 @@ Kasanın içine 220 V girmez.
 
 | Hat | Kaynak | Ne besler |
 |---|---|---|
-| Pi hattı | **Resmi Raspberry Pi 27 W USB-C adaptör (5.1 V / 5 A)** | Pi 5, ekran (GPIO 5 V'tan, ~235 mA), kamera, IR vericiler, USB bellek |
+| Pi hattı | **Resmi Raspberry Pi 27 W USB-C adaptör (5.1 V / 5 A)** | Pi 5, ekran (GPIO 5 V'tan, ~235 mA), kamera, IR modülleri (3.3 V'tan), USB bellek |
 | Yardımcı hat | **5 V 3 A** hazır kapalı kasalı adaptör, panel DC jak 5.5×2.1 mm, **3–4 A sigorta** | Servo, LED şerit, buzzer |
 
 - "Pi 5 için 5 V 5 A USB-C" gereksinimi ile notlar uyumlu: resmi 27 W adaptör tam olarak 5.1 V 5 A
@@ -744,12 +806,16 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
 - Elektronik tablası `main`'e birleştirildi ve somun yuvasıyla üretiliyor (2026-12-15), klemens
   kartı delikli plakettir (63.5×30 mm, kesilip delinir); kodda eski ekranın DSI kablo çıkışı hacmi
   duruyor (yalnız boş hacim).
-- Kasa dış panelleri, bakım kapağı, hazne/IR3 cepleri, arka panel kelepçesi henüz modellenmedi.
+- Kasa dış panelleri, bakım kapağı, hazne/IR3 yeri, arka panel kelepçesi henüz modellenmedi. Sol
+  yan panel, IR modüllerinin iskeletten ~47 mm taşan jumper başlıklarına yer bırakmalı.
+- FC-51 ölçüleri (LED aralığı 6.4, LED uzunluğu 7.8, delik konumu 7.0 mm) fotoğraftan kestirildi,
+  kumpasla doğrulanacak.
 - Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla ölçülecek; kova ölçüsü
   (Ø130×180) varsayım.
 - Kamera sabit odağı (`LensPosition≈8.0`) ve alan derinliği prototipte kontrol edilecek; 22→15 kablo
   pin farkı birincil kaynakta doğrulanmadı.
-- Prototip soruları: break-beam oluktan kayan AAA'yı yakalıyor mu; 9V/AAA 40–45° rayda kayıyor mu;
+- Prototip soruları: FC-51 oluktan kayan AAA'yı ve siyah gövdeli pili yakalıyor mu, boş kanalda
+  karşı duvardan yanlış tetikleniyor mu; 9V/AAA 40–45° rayda kayıyor mu;
   D pil sekiyor mu; giriş kapağı ve iade ağzı ışık kesme seçeneği.
 - KVKK: saklama süresi ve veri sorumlusu okul yönetimine sorulacak.
 - Mock saat ayarı yeniden başlatmada kayboluyor (OS saati kullanılır).

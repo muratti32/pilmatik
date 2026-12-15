@@ -61,6 +61,7 @@ from pilmatik_cad.params import Params
 from pilmatik_cad.parts.channel import ChannelFrame
 from pilmatik_cad.parts.chute import ChuteLayout
 from pilmatik_cad.parts.entry_rail import MountPoint, all_fastenings
+from pilmatik_cad.parts.ir_sensor import holder_fastenings, holder_part, ir_sites, window_rect
 from pilmatik_cad.parts.return_channel import ReturnLayout
 from pilmatik_cad.parts.tray import TrayLayout
 
@@ -153,7 +154,7 @@ def _rect_hits_circle(r: Rect, center: Pt, radius: float) -> bool:
 
 @dataclass(frozen=True)
 class Openings:
-    """Çerçevedeki açıklıklar: IR kablo delikleri (daire) ve servo penceresi (dikdörtgen)."""
+    """Çerçevedeki açıklıklar: daireler ve dikdörtgenler (servo penceresi, IR kart pencereleri)."""
 
     circles: tuple[tuple[Pt, float], ...]
     rects: tuple[Rect, ...]
@@ -425,16 +426,28 @@ class SkeletonLayout:
             max(pz + half_z, beam_top) + c,
         )
 
-    def ir_openings(self, piece: str) -> tuple[tuple[Pt, float], ...]:
-        lay = self.tray
-        py, pz = lay.pivot
-        r = self.params.skeleton.ir_opening_diameter / 2
-        centers = [(py, pz + lay.beam_z_rel), ChuteLayout(self.params).beam_point]
-        return tuple((c, r) for c in centers if self.piece_of(c[0]) == piece)
+    def ir_windows(self, side: str, piece: str) -> tuple[Rect, ...]:
+        """IR modüllerinin (sol duvarda) kartının geçtiği pencereler."""
+        if side != "sol":
+            return ()
+        return tuple(
+            window_rect(self.params, s)
+            for s in ir_sites(self.params)
+            if self.piece_of(s.center[0]) == piece
+        )
+
+    @cached_property
+    def ir_holder_fastenings(self) -> tuple[tuple[str, Fastening], ...]:
+        """IR tutucularının flanş vidalarının çerçevedeki cepleri: (çerçeve adı, bağlantı)."""
+        out = []
+        for site in ir_sites(self.params):
+            for f in holder_fastenings(self.params, site, self.outer_x):
+                out.append((frame_name("sol", self.piece_of(f.position[1])), f))
+        return tuple(out)
 
     def openings(self, side: str, piece: str) -> Openings:
         rects = (self.servo_window,) if (side == "sag" and piece == REAR) else ()
-        return Openings(self.ir_openings(piece), rects)
+        return Openings((), (*rects, *self.ir_windows(side, piece)))
 
     # --- Kirişler ve ek levhası ----------------------------------------------------------------
 
@@ -604,6 +617,11 @@ class SkeletonLayout:
             mid_x = sign * (self.inner_x + self.ft / 2)
             avoid = {
                 piece: [j.yz for j in self.joints if j.side == side and j.piece == piece]
+                + [
+                    (f.position[1], f.position[2])
+                    for host, f in self.ir_holder_fastenings
+                    if host == frame_name(side, piece)
+                ]
                 for piece in (FRONT, REAR)
             }
             for name, piece, start, end, fractions, axis in edges:
@@ -743,6 +761,17 @@ def frame_assembled(params: Params, side: str, piece: str) -> Part:
         bar = _bar_to_rim(outline, (y, z), half, lay.rim, openings)
         if bar is not None:
             rects.append(bar)
+    name = frame_name(side, piece)
+    ir_fastenings = [f for host, f in lay.ir_holder_fastenings if host == name]
+    for f in ir_fastenings:
+        y, z = f.position[1], f.position[2]
+        pad = (y - half, y + half, z - half, z + half)
+        if not all(_inside(outline, c) for c in _rect_poly(pad)):
+            raise ValueError(f"{f.name}: IR tutucu pedi çerçeve çizgisinin dışında")
+        rects.append(pad)
+        bar = _bar_to_rim(outline, (y, z), half, lay.rim, openings)
+        if bar is not None:
+            rects.append(bar)
     solids = [prism_x(_rect_poly(r), x0, x1) for r in rects]
     for j in joints:
         if j.boss_length > 1e-6:
@@ -788,8 +817,8 @@ def frame_assembled(params: Params, side: str, piece: str) -> Part:
                     j.counterbore + CUT_OVERRUN,
                 )
             )
-    name = frame_name(side, piece)
     extra = params.entry_module.heat_set_depth_extra
+    cuts += [joint_cut(params, f, extra) for f in ir_fastenings]
     for j in lay.joints:
         if j.host == name:
             cuts.append(joint_cut(params, j.fastening, extra))
@@ -874,6 +903,11 @@ def splice_part(params: Params) -> Part:
     return print_pose(splice_assembled(params, "sag"), Axis.Y, -90.0)
 
 
+def ir_holder_part(params: Params) -> Part:
+    """IR modül tutucusu, baskı yönünde (iskeletin dış yüzüne göre çizilir)."""
+    return holder_part(params, SkeletonLayout(params).outer_x)
+
+
 # --- Arayüzler -----------------------------------------------------------------------------------
 
 
@@ -904,6 +938,7 @@ __all__ = [
     "frame_assembled",
     "frame_name",
     "frame_part",
+    "ir_holder_part",
     "mount_points",
     "reserved_volumes",
     "splice_assembled",

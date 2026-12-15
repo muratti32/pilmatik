@@ -43,6 +43,7 @@ from pilmatik_cad.parts.entry_rail import (
     rail_segment_assembled,
     rail_upper,
 )
+from pilmatik_cad.parts.ir_sensor import IR_HOLDER_PART
 from pilmatik_cad.parts.return_channel import (
     return_channel,
     return_channel_assembled,
@@ -57,6 +58,7 @@ from pilmatik_cad.parts.skeleton import (
     frame_assembled,
     frame_name,
     frame_part,
+    ir_holder_part,
     splice_part,
 )
 from pilmatik_cad.parts.tray import (
@@ -113,6 +115,8 @@ PARTS: tuple[PartSpec, ...] = (
     # Kiriş ve ek levhası montajda iki yerde (ön/arka, sol/sağ) aynı parçadır.
     PartSpec(BEAM_PART, beam_part, count=2),
     PartSpec(SPLICE_PART, splice_part, count=2),
+    # IR modül tutucusu: IR1 (tabla) ve IR2 (oluk) için aynı parça; IR3'ünki hazneyle (#25) gelir.
+    PartSpec(IR_HOLDER_PART, ir_holder_part, count=2),
     # Kubbe: iç yüzeyleri mat siyah; ters basılır (plaka tablada). Difüzör ayrı ince beyaz plaka.
     PartSpec(DOME_PART, dome, build_assembled=dome_assembled, finish=Finish.MATTE_BLACK),
     PartSpec(
