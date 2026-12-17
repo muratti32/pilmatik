@@ -10,7 +10,7 @@ Parçalar:
   (M3 heat-set) vardır. Baskı: ön yüz tablaya, yanaklar yukarı büyür.
 - `giris_kapagi`: üstten menteşeli, içe açılan hafif kapak. Ağırlık merkezi menteşe milinin
   arkasında olduğundan kapak kendi ağırlığıyla plakaya doğru asılı kalır (kapanır). Baskı: arka
-  yüz tablaya. Ön yüzünde (ağızdan görünen) kazıma yazı vardır (`EntryModule.flap_text_lines`).
+  yüz tablaya. Ön yüzünde (ağızdan görünen) kabartma yazı vardır (`EntryModule.flap_text_lines`).
 - `ray_ust`, `ray_son`: duvarlı U kanallar; kanalın tabanı ray yüzeyidir. Her biri ayrı
   parçadır ve ray yüzeyi tablaya yatay yatacak şekilde basılır: katman çizgileri pilin kayma
   yönüne paraleldir, basamak yoktur. Düz tabanı tabla olduğundan ve eğim montajda oluştuğundan
@@ -342,7 +342,7 @@ class FlapTextLine:
 
 @dataclass(frozen=True)
 class FlapTextLayout:
-    """Giriş kapağının ön yüzüne kazınan yazının yerleşimi (modül koordinatı).
+    """Giriş kapağının ön yüzündeki kabartma yazının yerleşimi (modül koordinatı).
 
     Yazı yalnız ağızdan görünen bölgeye yerleşir: yarığın iç kenarlarından `flap_text_margin`
     içeride, kapağın alt kenarının üstünde. Satırlar ortalanır; sığmayan satır küçültülür.
@@ -396,8 +396,8 @@ class FlapTextLayout:
             top -= h + em.flap_text_line_gap
         return tuple(out)
 
-    def cutter(self) -> Part | None:
-        """Kazıma kesicisi: harfler ön yüzden `flap_text_depth` içeri (+Y), dışa taşmalı."""
+    def relief(self) -> Part | None:
+        """Kabartma harfler: ön yüzden `flap_text_height` dışa (−Y), kapağın içine biraz girer."""
         em = self.params.entry_module
         solids: list[Solid] = []
         for line in self.lines:
@@ -406,10 +406,10 @@ class FlapTextLayout:
                 origin=(0.0, self.front_y, 0.0), x_dir=(1.0, 0.0, 0.0), z_dir=(0.0, -1.0, 0.0)
             )
             glyphs = extrude(
-                self._sketch(line.text, line.size), amount=em.flap_text_depth + CUT_OVERRUN
+                self._sketch(line.text, line.size), amount=em.flap_text_height + CUT_OVERRUN
             )
             # Yazı sketch'inin merkezi bounding box merkezidir; satır merkezine taşınır.
-            placed = Location((0.0, line.center_z, -em.flap_text_depth)) * glyphs
+            placed = Location((0.0, line.center_z, -CUT_OVERRUN)) * glyphs
             solids += (plane.location * placed).solids()
         if not solids:
             return None
@@ -443,11 +443,11 @@ def entry_flap_assembled(params: Params) -> Part:
         (params.fasteners.m3 + params.tolerances.hole_clearance) / 2,
         2 * half + 2 * CUT_OVERRUN,
     )
-    cuts = [hole]
-    text = FlapTextLayout(params).cutter()
+    adds = [barrel]
+    text = FlapTextLayout(params).relief()
     if text is not None:
-        cuts.append(text)
-    return as_part(plate.fuse(barrel).cut(*cuts).clean())
+        adds.append(text)
+    return as_part(plate.fuse(*adds).cut(hole).clean())
 
 
 def hinge_pin(params: Params) -> Part:
