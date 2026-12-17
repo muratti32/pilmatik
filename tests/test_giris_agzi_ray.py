@@ -12,7 +12,7 @@ from pilmatik_cad.assembly import Assembly, Placed, build_assembly
 from pilmatik_cad.geometry import AnyShape, min_distance, overlap_volume, rotation_poses, sweep
 from pilmatik_cad.params import DEFAULT, Box3, JoiningMethod
 from pilmatik_cad.parts import part_spec
-from pilmatik_cad.parts.entry_rail import mount_points
+from pilmatik_cad.parts.entry_rail import FlapTextLayout, entry_flap_assembled, mount_points
 from pilmatik_cad.references import battery_proxy, long_bar
 from pilmatik_cad.travel import rolling_poses, sliding_poses
 
@@ -288,3 +288,39 @@ def test_govde_baski_yonunde_destek_gerektiren_duz_yuz_icermez(method: JoiningMe
         narrow = min(size.X, size.Y, size.Z)
         assert n.Z <= -math.cos(math.radians(30)) + 1e-6, f"eğimli sarkma: normal.Z={n.Z:.3f}"
         assert narrow <= 6.5, f"uzun köprü: {size}"
+
+
+# --- Giriş kapağı yazısı ---------------------------------------------------------------------
+
+
+def test_giris_kapagi_yazisi_uc_satir_buyuk_harf_ve_agizdan_gorunur() -> None:
+    lay = FlapTextLayout(DEFAULT)
+    lines = lay.lines
+    assert [line.text for line in lines] == [
+        "ISPARTA BIST MTAL",
+        "BİLİŞİM TEKNOLOJİLERİ ALANI",
+        "MURAT ULUG",
+    ]
+    x0, x1, z0, z1 = lay.window
+    for line in lines:
+        assert line.text == line.text.upper()
+        assert line.width <= x1 - x0 + 1e-6
+        assert z0 - 1e-6 <= line.center_z - line.height / 2
+        assert line.center_z + line.height / 2 <= z1 + 1e-6
+        # FDM'de okunur kalsın: en küçük satır bile ≥ 4 mm font boyu.
+        assert line.size >= 4.0
+
+
+def test_giris_kapagi_yazisi_on_yuze_kazinir_ve_zarfi_degistirmez() -> None:
+    em = DEFAULT.entry_module
+    plain = replace(DEFAULT, entry_module=replace(em, flap_text_lines=(), flap_text_sizes=()))
+    flap, bare = entry_flap_assembled(DEFAULT), entry_flap_assembled(plain)
+    assert flap.is_valid and len(flap.solids()) == 1
+    assert flap.volume < bare.volume - 50.0
+    a, b = flap.bounding_box(), bare.bounding_box()
+    assert (a.min - b.min).length < 1e-3 and (a.max - b.max).length < 1e-3
+    cutter = FlapTextLayout(DEFAULT).cutter()
+    assert cutter is not None
+    front = FlapTextLayout(DEFAULT).front_y
+    assert cutter.bounding_box().max.Y <= front + em.flap_text_depth + 1e-6
+    assert em.flap_text_depth < em.flap_thickness / 2
