@@ -311,16 +311,18 @@ def test_giris_kapagi_yazisi_uc_satir_buyuk_harf_ve_agizdan_gorunur() -> None:
         assert line.size >= 4.0
 
 
-def test_giris_kapagi_yazisi_on_yuze_kazinir_ve_zarfi_degistirmez() -> None:
+def test_giris_kapagi_yazisi_on_yuzde_kabartma(asm: Assembly) -> None:
     em = DEFAULT.entry_module
     plain = replace(DEFAULT, entry_module=replace(em, flap_text_lines=(), flap_text_sizes=()))
     flap, bare = entry_flap_assembled(DEFAULT), entry_flap_assembled(plain)
     assert flap.is_valid and len(flap.solids()) == 1
-    assert flap.volume < bare.volume - 50.0
+    assert flap.volume > bare.volume + 50.0
     a, b = flap.bounding_box(), bare.bounding_box()
     assert (a.min - b.min).length < 1e-3 and (a.max - b.max).length < 1e-3
-    cutter = FlapTextLayout(DEFAULT).cutter()
-    assert cutter is not None
-    front = FlapTextLayout(DEFAULT).front_y
-    assert cutter.bounding_box().max.Y <= front + em.flap_text_depth + 1e-6
-    assert em.flap_text_depth < em.flap_thickness / 2
+    lay = FlapTextLayout(DEFAULT)
+    relief = lay.relief()
+    assert relief is not None
+    # Harfler ön yüzden `flap_text_height` kadar dışa çıkar.
+    assert abs(relief.bounding_box().min.Y - (lay.front_y - em.flap_text_height)) < 1e-3
+    # Kapalı kapağın kabartması ağız plakasına değmez.
+    assert min_distance(relief, asm.shape(BODY)) > 1.0
