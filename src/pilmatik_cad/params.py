@@ -246,6 +246,21 @@ class EntryModule:
     flap_hinge_above_slot: float = 7.0
     flap_floor_clearance: float = 1.0
     flap_open_angle_deg: float = 80.0
+    # Kapağın ön yüzüne (dışa bakan, ağızdan görünen) kazınan yazı: satırlar yukarıdan aşağı,
+    # her satırın en büyük yazı boyu (font boyu, mm). Satır ağız genişliğine sığmazsa boyu
+    # sığacak kadar küçültülür. Kazıma (oyma) seçildi: kapağın dış zarfı değişmez, pil yüzeye
+    # takılmaz, baskıda ön yüz yukarı baktığından oyuklar desteksiz ve temiz çıkar.
+    flap_text_lines: tuple[str, ...] = (
+        "ISPARTA BIST MTAL",
+        "BİLİŞİM TEKNOLOJİLERİ ALANI",
+        "MURAT ULUG",
+    )
+    flap_text_sizes: tuple[float, ...] = (6.5, 6.5, 6.0)
+    flap_text_depth: float = 0.6
+    flap_text_line_gap: float = 3.0
+    # Yazının ağız kenarlarından (yarık iç kenarı) içeride bırakılan pay.
+    flap_text_margin: float = 2.5
+    flap_text_font: str = "Arial"
     # Menteşe kulakları (ağız plakasından içeri uzanan, mili tutan).
     hinge_ear_thickness: float = 8.0
     hinge_ear_half_height: float = 6.0

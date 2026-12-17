@@ -10,7 +10,7 @@ Parçalar:
   (M3 heat-set) vardır. Baskı: ön yüz tablaya, yanaklar yukarı büyür.
 - `giris_kapagi`: üstten menteşeli, içe açılan hafif kapak. Ağırlık merkezi menteşe milinin
   arkasında olduğundan kapak kendi ağırlığıyla plakaya doğru asılı kalır (kapanır). Baskı: arka
-  yüz tablaya.
+  yüz tablaya. Ön yüzünde (ağızdan görünen) kazıma yazı vardır (`EntryModule.flap_text_lines`).
 - `ray_ust`, `ray_son`: duvarlı U kanallar; kanalın tabanı ray yüzeyidir. Her biri ayrı
   parçadır ve ray yüzeyi tablaya yatay yatacak şekilde basılır: katman çizgileri pilin kayma
   yönüne paraleldir, basamak yoktur. Düz tabanı tabla olduğundan ve eğim montajda oluştuğundan
@@ -28,7 +28,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from build123d import Axis, Part
+from build123d import Align, Axis, FontStyle, Location, Part, Plane, Solid, Text, extrude
 
 from pilmatik_cad.fasteners import (
     CUT_OVERRUN,
@@ -329,6 +329,94 @@ def entry_body_assembled(params: Params) -> Part:
     return as_part(body)
 
 
+@dataclass(frozen=True)
+class FlapTextLine:
+    """Kapak yazısının bir satırı: metin, uygulanan font boyu ve satır merkezinin yüksekliği (z)."""
+
+    text: str
+    size: float
+    center_z: float
+    width: float
+    height: float
+
+
+@dataclass(frozen=True)
+class FlapTextLayout:
+    """Giriş kapağının ön yüzüne kazınan yazının yerleşimi (modül koordinatı).
+
+    Yazı yalnız ağızdan görünen bölgeye yerleşir: yarığın iç kenarlarından `flap_text_margin`
+    içeride, kapağın alt kenarının üstünde. Satırlar ortalanır; sığmayan satır küçültülür.
+    """
+
+    params: Params
+
+    @property
+    def front_y(self) -> float:
+        """Kapağın ön (dışa bakan) yüzü."""
+        em, hinge = self.params.entry_module, HingeLayout(self.params)
+        return hinge.axis_y + em.flap_hinge_radius - em.flap_thickness
+
+    @property
+    def window(self) -> tuple[float, float, float, float]:
+        """Yazı alanı (x0, x1, z0, z1): ağızdan görünen kapak yüzü, kenar payı düşülmüş."""
+        em, slot = self.params.entry_module, self.params.entry_slot
+        half = slot.width / 2 - em.flap_text_margin
+        z0 = max(0.0, em.flap_floor_clearance) + em.flap_text_margin
+        return (-half, half, z0, slot.height - em.flap_text_margin)
+
+    def _sketch(self, text: str, size: float) -> Text:
+        return Text(
+            text,
+            size,
+            font=self.params.entry_module.flap_text_font,
+            font_style=FontStyle.BOLD,
+            align=(Align.CENTER, Align.CENTER),
+        )
+
+    @property
+    def lines(self) -> tuple[FlapTextLine, ...]:
+        em = self.params.entry_module
+        if len(em.flap_text_sizes) != len(em.flap_text_lines):
+            raise ValueError("flap_text_sizes ve flap_text_lines aynı sayıda olmalı")
+        x0, x1, z0, z1 = self.window
+        fitted: list[tuple[str, float, float, float]] = []
+        for text, size in zip(em.flap_text_lines, em.flap_text_sizes, strict=True):
+            bb = self._sketch(text, size).bounding_box()
+            if bb.size.X > x1 - x0:
+                size *= (x1 - x0) / bb.size.X
+                bb = self._sketch(text, size).bounding_box()
+            fitted.append((text, size, bb.size.X, bb.size.Y))
+        total = sum(h for *_, h in fitted) + em.flap_text_line_gap * (len(fitted) - 1)
+        if total > z1 - z0:
+            raise ValueError(f"kapak yazısı {total:.1f} mm yüksek, alan {z1 - z0:.1f} mm")
+        top = (z0 + z1) / 2 + total / 2
+        out = []
+        for text, size, w, h in fitted:
+            out.append(FlapTextLine(text, size, top - h / 2, w, h))
+            top -= h + em.flap_text_line_gap
+        return tuple(out)
+
+    def cutter(self) -> Part | None:
+        """Kazıma kesicisi: harfler ön yüzden `flap_text_depth` içeri (+Y), dışa taşmalı."""
+        em = self.params.entry_module
+        solids: list[Solid] = []
+        for line in self.lines:
+            # Plane'in normali dışa (−Y) bakar; yerel +Y dünyada +Z'dir (yazı dik okunur).
+            plane = Plane(
+                origin=(0.0, self.front_y, 0.0), x_dir=(1.0, 0.0, 0.0), z_dir=(0.0, -1.0, 0.0)
+            )
+            glyphs = extrude(
+                self._sketch(line.text, line.size), amount=em.flap_text_depth + CUT_OVERRUN
+            )
+            # Yazı sketch'inin merkezi bounding box merkezidir; satır merkezine taşınır.
+            placed = Location((0.0, line.center_z, -em.flap_text_depth)) * glyphs
+            solids += (plane.location * placed).solids()
+        if not solids:
+            return None
+        first, *rest = solids
+        return as_part(first.fuse(*rest) if rest else first)
+
+
 def entry_flap_assembled(params: Params) -> Part:
     """Giriş kapağı, kapalı konumda (modül koordinatı): plaka + mafsal silindiri."""
     em, hinge = params.entry_module, HingeLayout(params)
@@ -355,7 +443,11 @@ def entry_flap_assembled(params: Params) -> Part:
         (params.fasteners.m3 + params.tolerances.hole_clearance) / 2,
         2 * half + 2 * CUT_OVERRUN,
     )
-    return as_part(plate.fuse(barrel).cut(hole).clean())
+    cuts = [hole]
+    text = FlapTextLayout(params).cutter()
+    if text is not None:
+        cuts.append(text)
+    return as_part(plate.fuse(barrel).cut(*cuts).clean())
 
 
 def hinge_pin(params: Params) -> Part:
