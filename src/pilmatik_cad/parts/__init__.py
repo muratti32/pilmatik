@@ -43,6 +43,16 @@ from pilmatik_cad.parts.entry_rail import (
     rail_segment_assembled,
     rail_upper,
 )
+from pilmatik_cad.parts.front_panel import (
+    CLIP_PART,
+    LOWER_PART,
+    UPPER_PART,
+    clip_part,
+    front_panel,
+    front_panel_assembled,
+)
+from pilmatik_cad.parts.front_panel import SPLICE_PART as PANEL_SPLICE_PART
+from pilmatik_cad.parts.front_panel import splice_part as panel_splice_part
 from pilmatik_cad.parts.ir_sensor import IR_HOLDER_PART
 from pilmatik_cad.parts.return_channel import (
     return_channel,
@@ -111,6 +121,17 @@ PARTS: tuple[PartSpec, ...] = (
     PartSpec("iade_kanali_tavani", return_lid, build_assembled=return_lid_assembled),
     # Ekran çerçevesi: görünen yüzü ön panelin arkasında kalır, rengi serbest.
     PartSpec(DISPLAY_FRAME_PART, display_frame, build_assembled=display_frame_assembled),
+    # Ön panel iki parça; ek levhası ve kanca solda ve sağda aynı parçadır.
+    *(
+        PartSpec(
+            name,
+            partial(front_panel, name=name),
+            build_assembled=partial(front_panel_assembled, name=name),
+        )
+        for name in (LOWER_PART, UPPER_PART)
+    ),
+    PartSpec(PANEL_SPLICE_PART, panel_splice_part, count=2),
+    PartSpec(CLIP_PART, clip_part, count=2),
     *_SKELETON_FRAMES,
     # Kiriş ve ek levhası montajda iki yerde (ön/arka, sol/sağ) aynı parçadır.
     PartSpec(BEAM_PART, beam_part, count=2),

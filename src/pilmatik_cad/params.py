@@ -988,8 +988,8 @@ class DisplayFrame:
     Ekran arkadan yuvaya konur; kart köşe bloklarına oturur, 4 M2.5 vida kartın deliklerinden
     geçip blokların üstündeki somun yuvalarına sıkılır. Yerleşim (modül koordinatı): çerçevenin
     ön yüzü `front_y`'de (ön panelin arka yüzü, iskeletin ön yüzüyle aynı düzlem); alt kenarı
-    giriş kapağı plakasının üstünde `gap_above_entry` boşlukla durur. Gerçek ön panel (#28)
-    gelince bu iki değer panelin yerine göre güncellenir.
+    giriş kapağı plakasının üstünde `gap_above_entry` boşlukla durur. Ön panel (`FrontPanel`)
+    arka yüzünü ve üst kenarını buradan alır.
     """
 
     wall: float = 3.0
@@ -1037,6 +1037,51 @@ class DisplayFrame:
 
 
 @dataclass(frozen=True)
+class FrontPanel:
+    """Ön panel: iskelete bağlanan alt parça + ekranı ve giriş ağzını taşıyan üst parça.
+
+    Arka yüzü `DisplayFrame.front_y` düzleminde. Kalınlık, havşaya gömülen vida başının altında
+    standart vida boylarının somundan taşmadan geçtiği 4 mm et bırakacak kadardır.
+    """
+
+    # Ekran çerçevesinin kulaklarını (±75.8) örter.
+    width: float = 164.0
+    thickness: float = 7.0
+    # Masadan yükseklik ve ekran çerçevesinin üst kenarından taşma.
+    bottom_gap: float = 2.0
+    top_margin: float = 0.5
+    # Ekran açıklığı: çerçeve penceresinden pay ve parmağın kenara ulaşması için 45° pah.
+    display_margin: float = 1.0
+    display_bevel: float = 6.0
+    # Giriş ve iade ağzı açıklıklarının payı ve pahı; giriş açıklığının ağız tabanından yüksekliği.
+    mouth_margin: float = 0.5
+    mouth_bevel: float = 3.0
+    entry_floor_step: float = 0.3
+    # Ek levhası (sağdaki; soldaki aynası): giriş ağzı gövdesinin (±49) yanında. Vidaların levha
+    # merkezinden uzaklıkları.
+    splice_x0: float = 51.0
+    splice_x1: float = 78.0
+    splice_height: float = 44.0
+    splice_thickness: float = 8.0
+    splice_screw_x: float = 6.5
+    splice_screw_z: float = 13.0
+    # Kanca: parmak giriş ağzı plakasının arkasına `clip_reach` girer; menteşe milinin altında,
+    # rayın üstünde durur.
+    clip_center_z: float = 24.0
+    clip_height: float = 22.0
+    clip_thickness: float = 8.0
+    clip_body_width: float = 14.0
+    clip_reach: float = 4.0
+    # Kabartma yazılar (metinler `Texts`): en büyük font boyları, kabartma, kenarlardan pay.
+    brand_size: float = 28.0
+    accepted_size: float = 10.0
+    warning_size: float = 8.0
+    text_height: float = 0.6
+    text_margin: float = 4.0
+    text_font: str = "Arial"
+
+
+@dataclass(frozen=True)
 class Power:
     dc_jack_outer: float = 5.5
     dc_jack_inner: float = 2.1
@@ -1081,6 +1126,7 @@ class Params:
     electronics: Electronics = field(default_factory=Electronics)
     display: Display = field(default_factory=Display)
     display_frame: DisplayFrame = field(default_factory=DisplayFrame)
+    front_panel: FrontPanel = field(default_factory=FrontPanel)
     power: Power = field(default_factory=Power)
     return_mouth_light_block: ReturnMouthLightBlock = ReturnMouthLightBlock.BRUSH_SEAL
     texts: Texts = field(default_factory=Texts)
