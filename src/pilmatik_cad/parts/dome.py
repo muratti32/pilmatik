@@ -20,8 +20,10 @@ Yapı (montaj yönü; açık yüzü aşağıda):
   takılınca yalama yok). Plakanın altında kablo konnektörü için cep vardır.
 - LED yuvası: iki uzun iç yüzde (±X) birer 5 V LED şerit cebi; önünde difüzör oyuğu.
   Difüzör (`kubbe_difuzoru`, 2 adet) ayrı ince beyaz plakadır: şerit ile pil arasında ışığı
-  dağıtır, oyuğa oturur (yapıştırılır). Karar: ayrı parça, çünkü kubbe mat siyah basılır,
-  difüzör ise beyaz ve ince (0.8 mm) olmalıdır.
+  dağıtır, oyuğa oturur (yapıştırılır). Cep duvardan derindir; duvar cebin arkasında dıştan bir
+  kabartmayla kalınlaşır (`Dome.led_back_thickness`), şerit kapalı tabana yapışır, dış ışık
+  girmez. LED teli cebin arka ucundaki delikten dışarı çıkar. Karar: ayrı parça, çünkü kubbe mat
+  siyah basılır, difüzör ise beyaz ve ince (0.8 mm) olmalıdır.
 - Kablo yolu (`CablePath`): CSI şerit kablo kartın konnektöründen +Y'ye çıkar, plakanın
   altındaki oyukta kubbe arka duvarına uzanır, `Camera.bend_radius` yarıçaplı yayla duvar
   boyunca aşağı iner (kamera görüş konisinin dışında), ikinci yayla yatay döner ve duvarın
@@ -34,9 +36,9 @@ filamentle basılır; difüzör beyazdır.
 Baskı yönü ve desteksiz baskı: kubbe ters basılır (kamera plakası tablada, açık yüz üstte):
 plaka tablada düz başlar, duvarlar dışa doğru açılır (dış yüz ≤ 45°, iç yüzler dikeye yakın
 rampa), alt flanş son katmanlardır. Altıgen somun yuvaları tablaya açıktır: tavanları Ø ≤ 5 kısa
-köprüdür. Vida başı yarığının tabanı 6 mm genişliğinde kısa köprüdür; LED/difüzör oyuğunun
-basamağı 3 mm'lik kısa köprüdür. Kablo oyuğu ve çentik açık yüze bakar. İstisna: yok; kubbe eğri
-değil, düz yüzlerden oluşan kesik piramittir.
+köprüdür. Vida başı yarığının tabanı 6 mm genişliğinde kısa köprüdür; LED cebinin tablaya bakan
+tavanı ve dış kabartmanın altı 45° rampadır; difüzör oyuğunun basamağı 1 mm'dir. Kablo oyuğu ve
+çentik açık yüze bakar. İstisna: yok; kubbe eğri değil, düz yüzlerden oluşan kesik piramittir.
 """
 
 from __future__ import annotations
@@ -410,6 +412,74 @@ class DomeLayout:
         center = (ax + n[0] * mid, ay, az + n[2] * mid)
         return as_part(Box(d1 - d0, length, width).moved(Location(center, (0.0, -theta, 0.0))))
 
+    def wall_prism(self, points: list[Pt], length: float) -> Part:
+        """+X iç yüzüne bağlı prizma: `points` (derinlik, eğim boyunca yükseklik) köşeleri
+        `slab` ile aynı eksenlerde, şerit merkezinden ölçülür; Y'de `length`, ortalı."""
+        a = math.radians(self.wall_tilt_deg)
+        ax, ay, az = self.led_anchor
+        corners = [
+            Vector(
+                ax + p * math.cos(a) - q * math.sin(a),
+                ay - length / 2,
+                az + p * math.sin(a) + q * math.cos(a),
+            )
+            for p, q in points
+        ]
+        face = Face(Wire.make_polygon(corners, close=True))
+        return Part([Solid.extrude(face, Vector(0.0, length, 0.0))])
+
+    @property
+    def led_pocket_floor(self) -> float:
+        """LED cebinin tabanı (şeridin yapıştığı yüz): iç yüzden derinlik."""
+        d = self.params.dome
+        return self.rabbet_depth + d.led_strip_thickness + d.led_air_gap
+
+    def _ramp(self, run: float) -> float:
+        """Duvara dik `run` kadar giden, baskıda 45° duran rampanın duvar boyunca boyu."""
+        return run * math.tan(math.radians(45.0 - self.wall_tilt_deg))
+
+    def led_pocket(self) -> Part:
+        """+X yüzdeki LED cebi (kesim). Baskıda tavan olan alt kenarı 45° rampadır."""
+        d = self.params.dome
+        floor, mouth = self.led_pocket_floor, self.rabbet_depth - 0.1
+        top = d.led_strip_width / 2 + d.led_pocket_margin
+        # Rampa şeridin kenarının hemen dışından başlar: difüzörün oturduğu basamak kalır.
+        low = -(d.led_strip_width / 2 + 0.1)
+        return self.wall_prism(
+            [(mouth, top), (floor, top), (floor, low), (mouth, low - self._ramp(floor - mouth))],
+            d.led_strip_length + 2 * d.led_pocket_margin,
+        )
+
+    def led_pad(self) -> Part:
+        """Cebin arkasındaki dış kabartma, +X duvarında; baskıda alta gelen kenarı 45° rampadır."""
+        d = self.params.dome
+        face = self.led_pocket_floor + d.led_back_thickness
+        # Duvarın içinde başlar (iç yüze taşmaz).
+        root = d.wall / 2
+        edge = d.led_strip_width / 2 + d.led_pocket_margin + d.led_back_thickness
+        run = face - root
+        # Duvardan dışa doğru rampa: normalin eğimi yüzünden duvar boyunca `run`dan uzundur.
+        rise = run * math.tan(math.radians(45.0 + self.wall_tilt_deg))
+        return self.wall_prism(
+            [(root, -edge), (face, -edge), (face, edge), (root, edge + rise)],
+            self.plate_length + 2 * d.led_pad_margin,
+        )
+
+    def led_wire_hole(self) -> Part:
+        """LED telinin deliği: cebin arka (+Y) ucunda, difüzörün altından kabartmanın dışına."""
+        d = self.params.dome
+        a = math.radians(self.wall_tilt_deg)
+        n = (math.cos(a), 0.0, math.sin(a))
+        ax, ay, az = self.led_anchor
+        start = self.rabbet_depth - 0.1
+        y = ay + d.led_strip_length / 2 + d.led_pocket_margin
+        return cylinder(
+            (ax + n[0] * start, y, az + n[2] * start),
+            n,
+            d.led_wire_hole / 2,
+            self.led_pocket_floor + d.led_back_thickness - start + 2 * CUT_OVERRUN,
+        )
+
     def diffuser_slab(self) -> Part:
         """Difüzör plakası, +X yüzde oyuğun tabanına oturmuş (montaj koordinatı)."""
         t = self.params.dome.diffuser_thickness
@@ -420,7 +490,7 @@ class DomeLayout:
     def strip_slab(self) -> Part:
         """LED şerit, +X yüzde cebin tabanına oturmuş."""
         d = self.params.dome
-        floor = self.rabbet_depth + d.led_strip_thickness + d.led_air_gap
+        floor = self.led_pocket_floor
         return self.slab(
             floor - d.led_strip_thickness, floor, d.led_strip_length, d.led_strip_width
         )
@@ -511,7 +581,8 @@ def dome_assembled(params: Params) -> Part:
     cavity = _loft(
         [(zb - CUT_OVERRUN, lay.cavity(0.0)), (zb, lay.cavity(0.0)), (zb + h, lay.cavity(h))]
     )
-    body = outer - cavity
+    led_pad = lay.led_pad()
+    body = outer + led_pad + as_part(led_pad.mirror(Plane.YZ)) - cavity
     cuts: list[Part] = []
 
     # İskelet vidaları: dikey delik + üstte yandan açık baş yuvası.
@@ -588,14 +659,7 @@ def dome_assembled(params: Params) -> Part:
     # LED şerit cebi ve difüzör oyuğu (her iki uzun iç yüzde).
     fit = tol.fit_clearance
     rabbet = lay.slab(-0.5, lay.rabbet_depth, lay.plate_length + fit, lay.plate_width + fit)
-    pocket_floor = lay.rabbet_depth + d.led_strip_thickness + d.led_air_gap
-    pocket = lay.slab(
-        lay.rabbet_depth - 0.1,
-        pocket_floor,
-        d.led_strip_length + 2 * d.led_pocket_margin,
-        d.led_strip_width + 2 * d.led_pocket_margin,
-    )
-    for shape in (rabbet, pocket):
+    for shape in (rabbet, lay.led_pocket(), lay.led_wire_hole()):
         cuts += [shape, as_part(shape.mirror(Plane.YZ))]
 
     for cut in cuts:

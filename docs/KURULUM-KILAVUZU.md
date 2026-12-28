@@ -90,7 +90,7 @@ Kaynak: `src/pilmatik_cad/parts/__init__.py` (`PARTS`), adetler/malzeme/renk `li
 | 17 | `iskelet_sag_arka` | İç iskelet, sağ arka çerçeve (servo penceresi) | 1 | PLA / serbest | 10 | Dış yüz tablada. Desteksiz. |
 | 18 | `iskelet_kirisi` | Sol ve sağ çerçeveyi bağlayan kiriş | **2** | PLA / serbest | 16 (toplam) | Gövde tablada, flanşlar dik. Desteksiz. |
 | 19 | `iskelet_ek_levhasi` | Ön ve arka çerçeveyi birleştiren ek levhası | **2** | PLA / serbest | 0 | Havşalı yüz yukarı. Desteksiz. |
-| 20 | `kamera_kubbesi` | Camera Module 3 + LED kubbesi | 1 | PLA / **mat siyah** | 0 (M2 somun yuvaları var) | **Ters** basılır (kamera plakası tablada, açık yüz üstte). Desteksiz. |
+| 20 | `kamera_kubbesi` | Camera Module 3 + LED kubbesi | 1 | PLA / **mat siyah** | 0 (M2 somun yuvaları var) | **Ters** basılır (kamera plakası tablada, açık yüz üstte). Desteksiz. LED teli yan kabartmadaki Ø3 delikten çıkar; difüzörü yapıştırmadan önce geçirin. |
 | 21 | `kubbe_difuzoru` | LED önündeki ince ışık dağıtıcı plaka (0.8 mm) | **2** | PLA / **beyaz** | 0 | Düz yatar. İnce ve beyaz basılmalı; kubbedeki oyuğa yapıştırılır. |
 | 22 | `ir_sensor_tutucu` | FC-51 IR modülünü iskeletin sol dış yüzünde tutan L braket (IR1 ve IR2 için aynı parça) | **2** (+1 IR3 için, öneri) | PLA / serbest | 1 (kart somunu, kanalda) | Yatağın alt yüzü tablada, flanş dik. Somun kanalı alttan açık. Desteksiz. |
 

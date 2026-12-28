@@ -702,6 +702,11 @@ class Dome:
     # (şerit yüzeyi ile difüzör arası).
     led_height_above_base: float = 40.0
     led_air_gap: float = 1.0
+    # Cep yan duvardan derindir: duvar cebin arkasında dıştan bir kabartmayla kalınlaşır. Cep
+    # tabanının arkasında kalan et, kabartmanın cebi çevreleyen payı ve LED telinin çıktığı delik.
+    led_back_thickness: float = 2.0
+    led_pad_margin: float = 1.2
+    led_wire_hole: float = 3.0
     # Difüzör: ince beyaz plaka (PLA), şeridi örter ve iç yüzeyin oyuğuna (rabbet) oturur.
     diffuser_thickness: float = 0.8
     diffuser_overlap: float = 2.0
