@@ -69,6 +69,15 @@ from pilmatik_cad.parts.electronics import (
     spacer_reference,
 )
 from pilmatik_cad.parts.entry_rail import all_fastenings, hinge_pin
+from pilmatik_cad.parts.front_panel import (
+    CLIP_PART,
+    LOWER_PART,
+    UPPER_PART,
+    PanelLayout,
+    clip_assembled,
+)
+from pilmatik_cad.parts.front_panel import SPLICE_PART as PANEL_SPLICE_PART
+from pilmatik_cad.parts.front_panel import splice_assembled as panel_splice_assembled
 from pilmatik_cad.parts.ir_sensor import (
     IR_BOARD_SCREW_LENGTH,
     IR_HOLDER_PART,
@@ -749,6 +758,38 @@ def display_frame_assembly(params: Params) -> Assembly:
     return Assembly("ekran_cercevesi", display_frame_items(params))
 
 
+def front_panel_items(params: Params) -> tuple[Placed, ...]:
+    """Ön panel: iki panel parçası, ek levhaları, kancalar ve panelden geçen bütün M3 vidalar.
+
+    İskeletteki ve ekran çerçevesindeki cepler (somunlar) kendi montajlarında durur; burada yalnız
+    ek levhası ve kancanın somunları vardır.
+    """
+    lay = PanelLayout(params)
+    items = [
+        Placed(name, build_assembled_part(name, params), True) for name in (LOWER_PART, UPPER_PART)
+    ]
+    for side in ("sol", "sag"):
+        items += [
+            Placed(
+                f"{PANEL_SPLICE_PART}_{side}",
+                panel_splice_assembled(params, side),
+                True,
+                part=PANEL_SPLICE_PART,
+            ),
+            Placed(f"{CLIP_PART}_{side}", clip_assembled(params, side), True, part=CLIP_PART),
+        ]
+    for j in lay.joints:
+        if j.host in (PANEL_SPLICE_PART, CLIP_PART):
+            items.append(pocket_item(params, j.fastening, j.host))
+        items.append(screw_item(params, lay.screw(j), j.host))
+    return tuple(items)
+
+
+def front_panel_assembly(params: Params) -> Assembly:
+    """Ön panel, üzerinde ekran çerçevesi ve ekranla (modül koordinatı)."""
+    return Assembly("on_panel", (*front_panel_items(params), *display_frame_items(params)))
+
+
 def case_interior_assembly(params: Params) -> Assembly:
     """Kasa iç montajı: mekanizma düzeneği (iskelet, modüller, kubbe) + elektronik tablası ve
     kartları. Sonraki işler (hazne, ekran, paneller) buraya eklenir."""
@@ -764,6 +805,7 @@ ASSEMBLIES: dict[str, Callable[[Params], Assembly]] = {
     "tabla_ray": mechanism_assembly,
     "mekanizma_duzenegi": mechanism_frame_assembly,
     "ekran_cercevesi": display_frame_assembly,
+    "on_panel": front_panel_assembly,
     "kasa_ic": case_interior_assembly,
 }
 

@@ -159,6 +159,7 @@ Gereken çizimler ve ölçüler:
 - **Kod yeri:** `src` altında ayrı CAD paketi; build123d `cad` bağımlılık grubunda (dizüstünde kurulur, Pi'de değil). ADR: `docs/adr/0002-cad-kodla-build123d.md`.
 - **Çıktılar:** STL/STEP git'e girmez; tek komutla üretilir, çıktı klasörü gitignore'da.
 - **Bölme:** İç modüller + dış paneller. İşlevsel modüller (ağız+ray, tabla, kamera kubbesi, hazne yuvası, elektronik tablası) iç iskelete vidalanır; dış kabuk düz paneller. Mekanizma düzeneği kasaya aynı iç modül olarak girer.
+- **Ön panel (2026-12-28, baskıda denenmedi):** 164 × 379 × 7 mm, baskı sınırı yüzünden iki parça (`on_panel_alt`, `on_panel_ust`), arkadan iki ek levhasıyla birleşir. Alt parça iskelete 4 M3×16, ekran çerçevesi üst parçaya 4 M3×12 ile bağlanır; iki kanca üst parçayı giriş ağzı plakasına tutar (basılmış giriş ağzı gövdesi değişmesin diye). HDMI fişi panelin üst kenarından ~6 mm taşar: üst panel ön kenarda bunu örtmeli. Yan paneller ön panelin arkasına, x = ±82 içine gelir.
 - **Desteksiz baskı:** Sarkma ≤ 45°, kısa köprüler, her parçada düz taban. İstisna olursa o parçanın işinde gerekçelenir. Baskıda doğrulanır.
 - **Yazılar:** Modelde kabartma/gömme: ön panelde "Pilmatik", giriş ağzının yanında "AA · AAA · C · D · 9V", ağzın altında "Li-ion / şişmiş pil atmayın". Metinler parametre.
 - **Giriş ağzı:**

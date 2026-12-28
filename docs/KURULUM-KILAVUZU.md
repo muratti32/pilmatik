@@ -59,8 +59,16 @@ Kılavuzdaki işaretler:
      `5inch-hdmi-lcd-sku10563_asm.stp`) ve `vendor/raspberry-pi-5.step` (Waveshare wiki:
      `RaspberryPi5-step.zip`) dosyalarını koyun. `vendor/` ve `build/` git'e girmez.
 
-Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya**, IR sensör tutucusu eklendikten sonra **58 dosya** üretir
+Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya**, IR sensör tutucusu eklendikten sonra **58 dosya**, ön panel eklendikten sonra **69 dosya** üretir
 (`elektronik_tablasi.stl/.step`, `montaj_kasa_ic.step`, `liste_kasa_ic.csv/.md`, `ir_sensor_tutucu.stl/.step` eklendi).
+
+**3D animasyon:** `docs/pilmatik-atim-animasyonu.html` dosyasını tarayıcıda açın (internet
+gerekmez). Pilin yolunu, ön paneli ve elektronik tablasını gösterir; "Ön panel" ve "yarı saydam"
+kutularıyla içini görebilirsiniz. Model değişince sahneyi yenilemek için:
+
+```bash
+uv run --group cad python scripts/animasyon_guncelle.py
+```
 
 ### 1.3 Basılacak parçalar
 
@@ -93,6 +101,10 @@ Kaynak: `src/pilmatik_cad/parts/__init__.py` (`PARTS`), adetler/malzeme/renk `li
 | 20 | `kamera_kubbesi` | Camera Module 3 + LED kubbesi | 1 | PLA / **mat siyah** | 0 (M2 somun yuvaları var) | **Ters** basılır (kamera plakası tablada, açık yüz üstte). Desteksiz. LED teli yan kabartmadaki Ø3 delikten çıkar; difüzörü yapıştırmadan önce geçirin. |
 | 21 | `kubbe_difuzoru` | LED önündeki ince ışık dağıtıcı plaka (0.8 mm) | **2** | PLA / **beyaz** | 0 | Düz yatar. İnce ve beyaz basılmalı; kubbedeki oyuğa yapıştırılır. |
 | 22 | `ir_sensor_tutucu` | FC-51 IR modülünü iskeletin sol dış yüzünde tutan L braket (IR1 ve IR2 için aynı parça) | **2** (+1 IR3 için, öneri) | PLA / serbest | 1 (kart somunu, kanalda) | Yatağın alt yüzü tablada, flanş dik. Somun kanalı alttan açık. Desteksiz. |
+| 23 | `on_panel_alt` | Ön panelin alt parçası: iade ağzı çentiği, "Pilmatik" yazısı; iskeletin ön kenarına bağlanır | 1 | PLA / serbest | 0 | Arka yüz tablada, yazı yukarı. Desteksiz. |
+| 24 | `on_panel_ust` | Ön panelin üst parçası: ekran penceresi, giriş ağzı, pil ve uyarı yazıları; ekran çerçevesini taşır | 1 | PLA / serbest | 0 | Arka yüz tablada, yazı yukarı. Desteksiz. |
+| 25 | `on_panel_ek_levhasi` | Ön panelin alt ve üst parçasını arkadan birleştiren levha | **2** | PLA / serbest | 8 (toplam) | Somun yuvaları tablada. Desteksiz. |
+| 26 | `on_panel_kancasi` | Ön paneli giriş ağzı plakasının arkasına tutan kanca | **2** | PLA / serbest | 2 (toplam) | Somun yuvası tablada. Desteksiz. |
 
 Notlar:
 
@@ -100,7 +112,7 @@ Notlar:
   köprüler, düz taban; her modülde "İstisna yok" yazıyor). Dilimleyicide **destek kapalı** başlayın;
   doğrulama baskıda yapılacak.
 - Mat siyah parçalar kameranın gördüğü yüzeylerdir (yansımayı azaltmak için).
-- Kasa dış panelleri (ön/yan/arka panel, bakım kapağı, hazne, arka panel kelepçesi) **henüz
+- Ön panel dışındaki kasa panelleri (yan/üst/alt/arka panel, bakım kapağı, hazne, arka panel kelepçesi) **henüz
   modellenmedi** (notlarda #28/#29 olarak geçiyor); bu listede yoklar.
 
 #### Elektronik tablası (`main`, 2026-12-15'te birleştirildi)
@@ -193,6 +205,34 @@ LED'i sönene kadar çevirin, sonra biraz daha geri alın. Tabladaki/oluktaki en
 **siyah gövdeli bir pil** ile deneyin: ikisinde de yeşil LED yanmalı. Siyah pil yakalanmıyorsa
 eşiği hassaslaştırın; boş kanalda yanıyorsa karşı duvar yansıyordur (siyah boya/bant).
 
+#### Ön panel ve LCD'nin sabitlenmesi
+
+Ön panel iki parçadır (birlikte 164 × 379 × 7 mm) ve daha önce basılmış hiçbir parçayı değiştirmez.
+**Baskıda denenmedi.** Panel parçaları tablada 164 × 189.5 mm yer kaplar; etek/brim en çok 5 mm
+olsun. Kabartma yazılar en üstteki 0.6 mm'dir: dilimleyicide **7.0 mm yükseklikte filament
+değiştirirseniz** yazılar farklı renkte çıkar.
+
+Montaj sırası (iç mekanizma toplanmış, yan paneller takılmamışken; bütün vidalar önden girer):
+
+1. LCD'yi çerçeveye arkadan 4 × M2.5×6 vida + somunla bağlayın.
+2. Alt ve üst paneli yüzüstü yan yana koyun; iki ek levhasını birleşim yerinin arkasına 8 × M3×12
+   vida + somunla bağlayın.
+3. Çerçeveyi üst panelin arkasına koyun, 4 × M3×12 vidayı önden geçirip çerçevenin kulaklarındaki
+   4 somuna sıkın.
+4. Paneli mekanizmanın önüne dayayın, iskeletin ön kenarındaki 4 somuna 4 × M3×16 vidayla bağlayın.
+5. İki kancayı giriş ağzı plakasının iki yanından arkaya geçirip önden birer M3×12 vida + somunla
+   sıkın. Kancalar ekrana dokunurken ve panel çekilirken üst parçayı sabit tutar.
+
+HDMI fişinin başı panelin üst kenarından ~6 mm yukarıda kalır; üst panel bunu örtecek şekilde
+çizilecek.
+
+#### Kamera kubbesi düzeltmesi (2026-12-28)
+
+Önceki sürümde LED cebi kubbenin iki yan duvarını deliyordu. Güncel `kamera_kubbesi` dosyasında cebin
+arkası dıştan kabartmayla kapalı (2 mm et) ve LED teli için Ø3 mm delik var. Kubbeyi eski dosyadan
+bastıysanız dışarıdan ışık girmesin diye deliği opak bantla kapatın ya da kubbeyi yeniden basın.
+5–8 mm, yalnız dış brim kullanın (**öneri**; yeni sürüm baskıda denenmedi).
+
 ### 1.4 Önce tolerans kuponu, sonuçları `params.py`'ye işlemek
 
 Notlardaki baskı sırası: **1) Tolerans kuponu → 2) Mekanizma düzeneği (ray + tabla + servo yuvası +
@@ -283,6 +323,14 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | M2.5×6 vida (DIN 912) + M2.5 somun (DIN 934) | 4 + 4 |
 | M3 somun (DIN 934) | 4 |
 
+**Ön panel (`liste_on_panel.md`; bu liste ekran çerçevesinin öğelerini de içerir):**
+
+| Öğe | Adet |
+|---|---:|
+| M3×12 vida (DIN 912): 4 ekran çerçevesi, 8 ek levhası, 2 kanca | 14 |
+| M3×16 vida (DIN 912): iskelet | 4 |
+| Ek M3 somun (DIN 934): 8 ek levhası, 2 kanca | 10 |
+
 **Elektronik tablası ile gelen ekler (`liste_kasa_ic.md` ile `liste_mekanizma_duzenegi.md` farkı):**
 
 | Öğe | Adet |
@@ -296,8 +344,8 @@ Aşağıdaki listeler `uv run python -m pilmatik_cad` çıktısındaki `liste_*.
 | Elektrolitik kapasitör (470–1000 µF, ≥ 10 V, Ø10×20 mm) | 1 |
 | Sigorta yuvası (3–4 A, 5×20 mm) ve sigorta | 1 |
 
-Toplam M3 somun (mekanizma + ekran çerçevesi + elektronik tablası): **98** — yedekle birlikte
-100'lük paket alın (**öneri**); IR3 tutucusunun somunlarıyla ~101 olacağı için birkaç yedek somun ekleyin. Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
+Toplam M3 somun (mekanizma + ekran çerçevesi + ön panel + elektronik tablası): **108**; IR3 tutucusuyla
+~111 olur. 100'lük paket yetmez, yedekle birlikte ~125 somun alın (**öneri**). Somunlar parçanın öbür yüzündeki altıgen yuvaya elle (gerekirse
 vidayla çekerek) oturtulur; havya gerekmez. Vida boyları somundan tam geçecek en kısa standart
 boydur. Elektronik tablası somun yuvasına göre yeniden üretildi (2026-12-15): heat-set'teki
 M3×8 / M3×10 vidalar M3×14 / M3×18 oldu.
@@ -307,20 +355,19 @@ M3×8 / M3×10 vidalar M3×14 / M3×18 oldu.
 Her boy ayrı satırdadır; alışverişte bu tabloyu kullanın. Vidalar DIN 912 (silindir başlı imbus),
 somunlar DIN 934 (altıgen).
 
-| Ölçü | Nerede | Mekanizma + ekran çerçevesi | + elektronik tablası | Toplam |
+| Ölçü | Nerede | Mekanizma + ekran çerçevesi + ön panel | + elektronik tablası | Toplam |
 |---|---|---:|---:|---:|
 | **M3×8** vida | IR kartı → tutucu (IR1, IR2) | 2 | – | **2** |
-| **M3×12** vida | Mekanizma; IR tutucu → iskelet (4) | 8 | – | **8** |
+| **M3×12** vida | Mekanizma (8); IR tutucu → iskelet dahil (4); ön panel (14) | 22 | – | **22** |
 | **M3×14** vida | Mekanizma; klemens kartı → elektronik tablası | 8 | 4 | **12** |
-| **M3×16** vida | Mekanizma | 22 | – | **22** |
+| **M3×16** vida | Mekanizma (22); ön panel → iskelet (4) | 26 | – | **26** |
 | **M3×18** vida | Mekanizma; elektronik tablası → iskelet | 16 | 4 | **20** |
 | **M3×20** vida | Mekanizma | 1 | – | **1** |
 | **M3×22** vida | Mekanizma | 8 | – | **8** |
 | **M3×50** vida | İade kanalı tavanı | 4 | – | **4** |
 | **M3×90** vida | Giriş kapağı menteşe mili | 1 | – | **1** |
-| **M3** vida, boy belli değil ⚠ (16–20 mm alın) | Ekran çerçevesi → ön panel | 4 | – | **4** |
-| *M3 vida toplamı* | | *74* | *8* | ***82*** |
-| **M3 somun** (anahtar ağzı 5.5 mm, 2.4 mm kalın) | Mekanizma 90 (IR tutucu 6 dahil) + ekran çerçevesi 4 | 94 | 4 | **98** |
+| *M3 vida toplamı* | | *88* | *8* | ***96*** |
+| **M3 somun** (anahtar ağzı 5.5 mm, 2.4 mm kalın) | Mekanizma 90 (IR tutucu 6 dahil) + ekran çerçevesi 4 + ön panel 10 | 104 | 4 | **108** |
 | **M2.5×5** vida | Pi 5 → aralayıcı (havşalı, levha arkasından) | – | 8 | **8** |
 | **M2.5×6** vida | Ekran (Waveshare) → çerçeve | 4 | – | **4** |
 | **M2.5 somun** | Ekran (Waveshare) | 4 | – | **4** |
@@ -328,9 +375,7 @@ somunlar DIN 934 (altıgen).
 | **M2×6** vida | Camera Module 3 → kamera kubbesi | 4 | – | **4** |
 | **M2 somun** | Camera Module 3 | 4 | – | **4** |
 
-⚠ Ekran çerçevesini ön panele bağlayan **4 M3 vida** ön panelden gelir; ön panel henüz
-modellenmediği için boyları belli değil (16–20 mm arası birkaç adet yedek alın, **öneri**).
-Genel toplam bu 4 vidayı içerir. IR3 tutucusu (hazneyle gelecek) için ayrıca 1 × M3×8 + ~2 × M3×12 +
+Ekran çerçevesini ön panele bağlayan 4 vida **M3×12**'dir (önceki "16–20 mm" tahmini geçersiz). IR3 tutucusu (hazneyle gelecek) için ayrıca 1 × M3×8 + ~2 × M3×12 +
 3 somun ayırın (**öneri**; hazneye bağlanan vidaların boyu hazne modellenince belli olur).
 Her kalemden %10 yedek almanız önerilir.
 
@@ -807,7 +852,7 @@ kullanıcıyla çalıştırınca geçmeleri beklenir (varsayım). Testlerin bir 
 - Elektronik tablası `main`'e birleştirildi ve somun yuvasıyla üretiliyor (2026-12-15), klemens
   kartı delikli plakettir (63.5×30 mm, kesilip delinir); kodda eski ekranın DSI kablo çıkışı hacmi
   duruyor (yalnız boş hacim).
-- Kasa dış panelleri, bakım kapağı, hazne/IR3 yeri, arka panel kelepçesi henüz modellenmedi. Sol
+- Ön panel modellendi, baskıda denenmedi. Yan/üst/alt/arka paneller, bakım kapağı, hazne/IR3 yeri, arka panel kelepçesi henüz modellenmedi. Sol
   yan panel, IR modüllerinin iskeletten ~44 mm taşan jumper başlıklarına yer bırakmalı.
 - Camera Module 3 delik aralığı (~21×12.5 mm) PDF'ten okundu, kumpasla ölçülecek; kova ölçüsü
   (Ø130×180) varsayım.
