@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 import pytest
@@ -164,11 +165,19 @@ def test_siper_seceneginde_kanal_panelden_gecer() -> None:
 
 def test_yazilar_kabartma_ve_aciklik_ile_vidalardan_uzak(s: Setup) -> None:
     lay, t = s.layout, s.params.texts
-    assert {line.text for line in lay.texts} == {t.brand, t.accepted, t.warning}
+    assert {line.text for line in lay.texts} == {t.brand, t.accepted, t.warning, *t.credits}
     for line in lay.texts:
         panel = s.asm.shape(line.part)
         letters = lay.relief(line)
         assert letters
+        # Vida başlarına en az 2 mm boşluk.
+        head = s.params.fasteners.m3_head_diameter / 2
+        for j in lay.joints:
+            x, _, z = j.fastening.position
+            for box in (letter.bounding_box() for letter in letters):
+                dx = max(box.min.X - x, 0.0, x - box.max.X)
+                dz = max(box.min.Z - z, 0.0, z - box.max.Z)
+                assert math.hypot(dx, dz) >= head + 2.0, f"{line.text} / {j.fastening.name}"
         # Harfin tamamı panelin parçası: açıklık ya da havşa harfi kesmiyor.
         for letter in letters:
             assert overlap_volume(panel, letter) == pytest.approx(letter.volume, rel=1e-3)

@@ -101,7 +101,7 @@ Kaynak: `src/pilmatik_cad/parts/__init__.py` (`PARTS`), adetler/malzeme/renk `li
 | 20 | `kamera_kubbesi` | Camera Module 3 + LED kubbesi | 1 | PLA / **mat siyah** | 0 (M2 somun yuvaları var) | **Ters** basılır (kamera plakası tablada, açık yüz üstte). Desteksiz. LED teli yan kabartmadaki Ø3 delikten çıkar; difüzörü yapıştırmadan önce geçirin. |
 | 21 | `kubbe_difuzoru` | LED önündeki ince ışık dağıtıcı plaka (0.8 mm) | **2** | PLA / **beyaz** | 0 | Düz yatar. İnce ve beyaz basılmalı; kubbedeki oyuğa yapıştırılır. |
 | 22 | `ir_sensor_tutucu` | FC-51 IR modülünü iskeletin sol dış yüzünde tutan L braket (IR1 ve IR2 için aynı parça) | **2** (+1 IR3 için, öneri) | PLA / serbest | 1 (kart somunu, kanalda) | Yatağın alt yüzü tablada, flanş dik. Somun kanalı alttan açık. Desteksiz. |
-| 23 | `on_panel_alt` | Ön panelin alt parçası: iade ağzı çentiği, "Pilmatik" yazısı; iskeletin ön kenarına bağlanır | 1 | PLA / serbest | 0 | Arka yüz tablada, yazı yukarı. Desteksiz. |
+| 23 | `on_panel_alt` | Ön panelin alt parçası: iade ağzı çentiği, "Pilmatik", okul, alan ve isim yazıları; iskeletin ön kenarına bağlanır | 1 | PLA / serbest | 0 | Arka yüz tablada, yazı yukarı. Desteksiz. |
 | 24 | `on_panel_ust` | Ön panelin üst parçası: ekran penceresi, giriş ağzı, pil ve uyarı yazıları; ekran çerçevesini taşır | 1 | PLA / serbest | 0 | Arka yüz tablada, yazı yukarı. Desteksiz. |
 | 25 | `on_panel_ek_levhasi` | Ön panelin alt ve üst parçasını arkadan birleştiren levha | **2** | PLA / serbest | 8 (toplam) | Somun yuvaları tablada. Desteksiz. |
 | 26 | `on_panel_kancasi` | Ön paneli giriş ağzı plakasının arkasına tutan kanca | **2** | PLA / serbest | 2 (toplam) | Somun yuvası tablada. Desteksiz. |
@@ -210,7 +210,7 @@ eşiği hassaslaştırın; boş kanalda yanıyorsa karşı duvar yansıyordur (s
 Ön panel iki parçadır (birlikte 164 × 379 × 7 mm) ve daha önce basılmış hiçbir parçayı değiştirmez.
 **Baskıda denenmedi.** Panel parçaları tablada 164 × 189.5 mm yer kaplar; etek/brim en çok 5 mm
 olsun. Kabartma yazılar en üstteki 0.6 mm'dir: dilimleyicide **7.0 mm yükseklikte filament
-değiştirirseniz** yazılar farklı renkte çıkar.
+değiştirirseniz** yazılar farklı renkte çıkar. Yazı metinleri `params.py` → `Texts` içindedir.
 
 Montaj sırası (iç mekanizma toplanmış, yan paneller takılmamışken; bütün vidalar önden girer):
 
