@@ -249,8 +249,8 @@ class PanelLayout:
 
     @cached_property
     def texts(self) -> tuple[PanelText, ...]:
-        """Marka alt parçada; uyarı giriş ağzının altında, kabul edilen piller üstünde. Alana
-        sığmayan satır küçültülür."""
+        """Marka ve künye alt parçada; uyarı giriş ağzının altında, kabul edilen piller üstünde.
+        Alana sığmayan satır küçültülür."""
         fp, t = self.params.front_panel, self.params.texts
         entry, screen = self.entry_opening, self.display_opening
         above = (entry.z1 + entry.bevel + screen.z0 - screen.bevel) / 2
@@ -259,12 +259,9 @@ class PanelLayout:
         head = self.params.fasteners.m3_head_diameter / 2
         warn_half = inner_screw - head - fp.text_margin
         edge_half = self.half_width - fp.text_margin
-        ret = self.return_opening
-        brand_z = (self.seam_z + ret.z1 + ret.bevel) / 2
         rows = (
             (UPPER_PART, t.accepted, fp.accepted_size, above, edge_half),
             (UPPER_PART, t.warning, fp.warning_size, below, warn_half),
-            (LOWER_PART, t.brand, fp.brand_size, brand_z, edge_half),
         )
         out = []
         for part, text, size, z, half in rows:
@@ -272,6 +269,33 @@ class PanelLayout:
                 continue
             width = self._sketch(text, size).bounding_box().size.X
             out.append(PanelText(part, text, size * min(1.0, 2 * half / width), z))
+        return (*out, *self._lower_texts())
+
+    def _lower_texts(self) -> tuple[PanelText, ...]:
+        """Alt parçanın yazı bloğu: marka, altında künye satırları; birleşim çizgisi ile iade ağzı
+        arasında dikey ortalı."""
+        fp, t = self.params.front_panel, self.params.texts
+        if not len(t.credits) == len(fp.credit_sizes) == len(fp.credit_gaps):
+            raise ValueError("Texts.credits, credit_sizes ve credit_gaps aynı sayıda olmalı")
+        rows = [(t.brand, fp.brand_size, 0.0)]
+        rows += zip(t.credits, fp.credit_sizes, fp.credit_gaps, strict=True)
+        edge = self.half_width - fp.text_margin
+        fitted = []
+        for text, size, gap in rows:
+            box = self._sketch(text, size).bounding_box().size
+            scale = min(1.0, 2 * edge / box.X)
+            fitted.append((text, size * scale, gap, box.Y * scale))
+        ret = self.return_opening
+        z0, z1 = ret.z1 + ret.bevel, self.seam_z
+        total = sum(gap + height for *_, gap, height in fitted)
+        if total > z1 - z0 - 2 * fp.text_margin:
+            raise ValueError(f"alt panel yazısı {total:.1f} mm yüksek, alan {z1 - z0:.1f} mm")
+        top = (z0 + z1 + total) / 2
+        out = []
+        for text, size, gap, height in fitted:
+            top -= gap
+            out.append(PanelText(LOWER_PART, text, size, top - height / 2))
+            top -= height
         return tuple(out)
 
     def _sketch(self, text: str, size: float) -> Text:

@@ -1081,6 +1081,9 @@ class FrontPanel:
     brand_size: float = 28.0
     accepted_size: float = 10.0
     warning_size: float = 8.0
+    # Künye satırlarının (`Texts.credits`) font boyları ve her satırın üstündeki boşluk.
+    credit_sizes: tuple[float, ...] = (14.0, 9.0, 10.0, 10.0)
+    credit_gaps: tuple[float, ...] = (12.0, 6.0, 10.0, 5.0)
     text_height: float = 0.6
     text_margin: float = 4.0
     text_font: str = "Arial"
@@ -1099,6 +1102,13 @@ class Texts:
     brand: str = "Pilmatik"
     accepted: str = "AA · AAA · C · D · 9V"
     warning: str = "Li-ion / şişmiş pil atmayın"
+    # Ön panelin alt parçasında markanın altındaki künye satırları (okul, alan, isimler).
+    credits: tuple[str, ...] = (
+        "ISPARTA BIST MTAL",
+        "BİLİŞİM TEKNOLOJİLERİ ALANI",
+        "Murat Uluğ",
+        "Zeyd Öztaş",
+    )
 
 
 @dataclass(frozen=True)
