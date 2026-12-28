@@ -62,6 +62,14 @@ Kılavuzdaki işaretler:
 Bu kılavuz hazırlanırken komut `main` dalında çalıştırıldı ve **51 dosya** üretti; elektronik tablası birleştirildikten sonra **56 dosya**, IR sensör tutucusu eklendikten sonra **58 dosya**, ön panel eklendikten sonra **69 dosya** üretir
 (`elektronik_tablasi.stl/.step`, `montaj_kasa_ic.step`, `liste_kasa_ic.csv/.md`, `ir_sensor_tutucu.stl/.step` eklendi).
 
+**3D animasyon:** `docs/pilmatik-atim-animasyonu.html` dosyasını tarayıcıda açın (internet
+gerekmez). Pilin yolunu, ön paneli ve elektronik tablasını gösterir; "Ön panel" ve "yarı saydam"
+kutularıyla içini görebilirsiniz. Model değişince sahneyi yenilemek için:
+
+```bash
+uv run --group cad python scripts/animasyon_guncelle.py
+```
+
 ### 1.3 Basılacak parçalar
 
 #### `main` dalı (güncel, birleştirilmiş)
@@ -217,6 +225,13 @@ Montaj sırası (iç mekanizma toplanmış, yan paneller takılmamışken; büt�
 
 HDMI fişinin başı panelin üst kenarından ~6 mm yukarıda kalır; üst panel bunu örtecek şekilde
 çizilecek.
+
+#### Kamera kubbesi düzeltmesi (2026-12-28)
+
+Önceki sürümde LED cebi kubbenin iki yan duvarını deliyordu. Güncel `kamera_kubbesi` dosyasında cebin
+arkası dıştan kabartmayla kapalı (2 mm et) ve LED teli için Ø3 mm delik var. Kubbeyi eski dosyadan
+bastıysanız dışarıdan ışık girmesin diye deliği opak bantla kapatın ya da kubbeyi yeniden basın.
+5–8 mm, yalnız dış brim kullanın (**öneri**; yeni sürüm baskıda denenmedi).
 
 ### 1.4 Önce tolerans kuponu, sonuçları `params.py`'ye işlemek
 

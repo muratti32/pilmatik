@@ -463,6 +463,13 @@ eklendikten sonra <strong>58 dosya</strong>, ön panel eklendikten sonra
 (<code>elektronik_tablasi.stl/.step</code>,
 <code>montaj_kasa_ic.step</code>, <code>liste_kasa_ic.csv/.md</code>,
 <code>ir_sensor_tutucu.stl/.step</code> eklendi).</p>
+<p><strong>3D animasyon:</strong>
+<code>docs/pilmatik-atim-animasyonu.html</code> dosyasını tarayıcıda
+açın (internet gerekmez). Pilin yolunu, ön paneli ve elektronik
+tablasını gösterir; "Ön panel" ve "yarı saydam" kutularıyla içini
+görebilirsiniz. Model değişince sahneyi yenilemek için:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--group</span> cad python scripts/animasyon_guncelle.py</span></code></pre></div>
 <h3 id="13-basılacak-parçalar">1.3 Basılacak parçalar</h3>
 <h4 id="main-dalı-güncel-birleştirilmiş"><code>main</code> dalı (güncel,
 birleştirilmiş)</h4>
@@ -667,8 +674,8 @@ pedleri)</td>
 <td>PLA / <strong>mat siyah</strong></td>
 <td style="text-align: right;">0 (M2 somun yuvaları var)</td>
 <td><strong>Ters</strong> basılır (kamera plakası tablada, açık yüz
-üstte). Desteksiz. LED teli yan kabartmadaki Ø3 delikten çıkar;
-difüzörü yapıştırmadan önce geçirin.</td>
+üstte). Desteksiz. LED teli yan kabartmadaki Ø3 delikten çıkar; difüzörü
+yapıştırmadan önce geçirin.</td>
 </tr>
 <tr class="odd">
 <td>21</td>
@@ -940,6 +947,14 @@ birer M3×12 vida + somunla sıkın. Kancalar ekrana dokunurken ve panel
 </ol>
 <p>HDMI fişinin başı panelin üst kenarından ~6 mm yukarıda kalır; üst
 panel bunu örtecek şekilde çizilecek.</p>
+<h4 id="kamera-kubbesi-düzeltmesi-2026-12-28">Kamera kubbesi düzeltmesi
+(2026-12-28)</h4>
+<p>Önceki sürümde LED cebi kubbenin iki yan duvarını deliyordu. Güncel
+<code>kamera_kubbesi</code> dosyasında cebin arkası dıştan kabartmayla
+kapalı (2 mm et) ve LED teli için Ø3 mm delik var. Kubbeyi eski dosyadan
+bastıysanız dışarıdan ışık girmesin diye deliği opak bantla kapatın ya
+da kubbeyi yeniden basın. 5–8 mm, yalnız dış brim kullanın
+(<strong>öneri</strong>; yeni sürüm baskıda denenmedi).</p>
 <h3 id="14-önce-tolerans-kuponu-sonuçları-paramspyye-işlemek">1.4 Önce
 tolerans kuponu, sonuçları <code>params.py</code>'ye işlemek</h3>
 <p>Notlardaki baskı sırası: <strong>1) Tolerans kuponu → 2) Mekanizma
@@ -966,13 +981,13 @@ düz ve sağlam oturuyor mu, somun yuvaya sıkı ama elle giriyor mu, dil
 yuvada boşluksuz ama zorlamadan kayıyor mu.</li>
 <li>Seçtiğiniz değerleri <code>src/pilmatik_cad/params.py</code> içine
 yazın:
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclass</span>(frozen<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tolerances:</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    hole_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>          <span class="co"># vida deliği payı (mm)</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    fit_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># geçme payı (mm)</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    heat_set_hole_diameter: <span class="bu">float</span> <span class="op">=</span> <span class="fl">4.0</span>  <span class="co"># M3 heat-set delik çapı (mm)</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    nut_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># somun yuvası payı (mm)</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@dataclass</span>(frozen<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Tolerances:</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    hole_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>          <span class="co"># vida deliği payı (mm)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    fit_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># geçme payı (mm)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    heat_set_hole_diameter: <span class="bu">float</span> <span class="op">=</span> <span class="fl">4.0</span>  <span class="co"># M3 heat-set delik çapı (mm)</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    nut_clearance: <span class="bu">float</span> <span class="op">=</span> <span class="fl">0.2</span>           <span class="co"># somun yuvası payı (mm)</span></span></code></pre></div>
 Birleştirme yöntemi <code>Params.joining</code> alanındadır.
 <strong>Karar (2026-12-11): somun yuvası</strong>
 (<code>JoiningMethod.NUT_TRAP</code>, varsayılan). Heat-set insert
@@ -1485,10 +1500,10 @@ dizüstünden SSH ile yapar).</li>
 normal bir HDMI monitörle ya da SSH ile yapmak en kolayıdır
 (<strong>öneri</strong>).</li>
 <li>Güncelleyin:
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt update</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt full-upgrade <span class="at">-y</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> reboot</span></code></pre></div></li>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt update</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt full-upgrade <span class="at">-y</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> reboot</span></code></pre></div></li>
 <li>Saat: Pilmatik okulda <strong>offline</strong> çalışır, NTP yok. Pi
 5'in RTC yuvasına <strong>Raspberry Pi RTC Battery (ML2020)</strong>
 takılır. ML2020'yi şarj ettirmek için <code>config.txt</code>'ye
@@ -1505,21 +1520,21 @@ varken saat NTP ile doğru gelir; sonra RTC tutar. Elle ayar için
 <code>/boot/firmware/config.txt</code></h3>
 <p>Dosyayı açın: <code>sudo nano /boot/firmware/config.txt</code>. En
 sondaki <code>[all]</code> bölümüne ekleyin:</p>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode ini"><code class="sourceCode ini"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[all]</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Kamera (Camera Module 3) — Raspberry Pi OS&#39;ta zaten varsayılan</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="dt">camera_auto_detect</span><span class="ot">=</span><span class="dv">1</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Waveshare 5&quot; HDMI LCD dokunmatiği (XPT2046 / ADS7846, SPI)</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co"># penirq=26: Waveshare&#39;in varsayılanı 25&#39;tir; GPIO25 kapak sensörüne ayrıldığı için 26&#39;ya taşındı</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">spi=on</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">ads7846,cs=1,penirq=26,penirq_pull=2,speed=50000,keep_vref_on=0,swapxy=0,pmax=255,xohms=150,xmin=200,xmax=3900,ymin=200,ymax=3900</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Servo için donanım PWM, GPIO12 (PCA9685 kullanılırsa gerekmez)</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">pwm,pin=12,func=4</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co"># RTC pili (ML2020) şarjı</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">rtc_bbat_vchg=3000000</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode ini"><code class="sourceCode ini"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[all]</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Kamera (Camera Module 3) — Raspberry Pi OS&#39;ta zaten varsayılan</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">camera_auto_detect</span><span class="ot">=</span><span class="dv">1</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Waveshare 5&quot; HDMI LCD dokunmatiği (XPT2046 / ADS7846, SPI)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># penirq=26: Waveshare&#39;in varsayılanı 25&#39;tir; GPIO25 kapak sensörüne ayrıldığı için 26&#39;ya taşındı</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">spi=on</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">ads7846,cs=1,penirq=26,penirq_pull=2,speed=50000,keep_vref_on=0,swapxy=0,pmax=255,xohms=150,xmin=200,xmax=3900,ymin=200,ymax=3900</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co"># Servo için donanım PWM, GPIO12 (PCA9685 kullanılırsa gerekmez)</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="dt">dtoverlay</span><span class="ot">=</span><span class="st">pwm,pin=12,func=4</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="co"># RTC pili (ML2020) şarjı</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="dt">dtparam</span><span class="ot">=</span><span class="st">rtc_bbat_vchg=3000000</span></span></code></pre></div>
 <p>Açıklamalar:</p>
 <ul>
 <li><code>ads7846</code> satırı Waveshare wiki'sindeki satırdır; tek
@@ -1652,11 +1667,11 @@ ekleyin:</p>
 yok). Önce <code>cmdline.txt</code> yöntemini deneyin.</p>
 <h4 id="dokunmatik-testi-ve-kalibrasyon-öneri-repoda-yok">Dokunmatik
 testi ve kalibrasyon (öneri, repoda yok)</h4>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> /dev/spidev0.<span class="pp">*</span>                         <span class="co"># SPI açık mı</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dmesg</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> ads7846                   <span class="co"># sürücü yüklendi mi</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt install <span class="at">-y</span> evtest</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> evtest                               <span class="co"># &quot;ADS7846 Touchscreen&quot; seçin, ekrana dokunun</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ls</span> /dev/spidev0.<span class="pp">*</span>                         <span class="co"># SPI açık mı</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">dmesg</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> ads7846                   <span class="co"># sürücü yüklendi mi</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> apt install <span class="at">-y</span> evtest</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> evtest                               <span class="co"># &quot;ADS7846 Touchscreen&quot; seçin, ekrana dokunun</span></span></code></pre></div>
 <ul>
 <li>Eksenler ters/kaymışsa önce <code>ads7846</code> satırındaki
 <code>swapxy</code>, <code>xmin/xmax/ymin/ymax</code> değerleriyle
@@ -1680,12 +1695,12 @@ hesapladı; 200 mm kablo gergin kalır.</li>
 (varsayılan).</li>
 </ul>
 <p>Test:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">--list-cameras</span>          <span class="co"># imx708 görünmeli (varsayım: CM3 sensör adı)</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">-t</span> 5000                 <span class="co"># 5 sn önizleme</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">-o</span> test.jpg             <span class="co"># fotoğraf</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Notlardaki sabit odak (öneri değerleri: AfMode=Manual, LensPosition≈8.0 ≈ 12.5 cm):</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">--autofocus-mode</span> manual <span class="at">--lens-position</span> 8.0 <span class="at">-o</span> odak.jpg</span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">--list-cameras</span>          <span class="co"># imx708 görünmeli (varsayım: CM3 sensör adı)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-hello</span> <span class="at">-t</span> 5000                 <span class="co"># 5 sn önizleme</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">-o</span> test.jpg             <span class="co"># fotoğraf</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Notlardaki sabit odak (öneri değerleri: AfMode=Manual, LensPosition≈8.0 ≈ 12.5 cm):</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">rpicam-still</span> <span class="at">--autofocus-mode</span> manual <span class="at">--lens-position</span> 8.0 <span class="at">-o</span> odak.jpg</span></code></pre></div>
 <p>Kamera odağı notlara göre otomatik odak kapalı,
 <code>LensPosition≈8.0</code> dioptri; lens–tabla mesafesi 14–15 cm.
 Pozlama ve beyaz dengesi de sabitlenecek. ⚠ Prototipte kontrol
@@ -1945,30 +1960,30 @@ paralel yazılım denemesidir (farklı dosya yapısı:
 <h3 id="32-piye-kurulum">3.2 Pi'ye kurulum</h3>
 <ol type="1">
 <li>uv'yi kurun (uv'nin resmi kurulum betiği; repoda yazmıyor):
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-LsSf</span> https://astral.sh/uv/install.sh <span class="kw">|</span> <span class="fu">sh</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/.bashrc     <span class="co"># ya da yeni terminal açın; uv ~/.local/bin altına kurulur</span></span></code></pre></div></li>
-<li>Depoyu klonlayın:
 <div class="sourceCode" id="cb11"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/muratti32/pilmatik.git</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> pilmatik</span></code></pre></div>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-LsSf</span> https://astral.sh/uv/install.sh <span class="kw">|</span> <span class="fu">sh</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ~/.bashrc     <span class="co"># ya da yeni terminal açın; uv ~/.local/bin altına kurulur</span></span></code></pre></div></li>
+<li>Depoyu klonlayın:
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone https://github.com/muratti32/pilmatik.git</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> pilmatik</span></code></pre></div>
 (Depo özelse önce <code>gh auth login</code> ya da SSH anahtarı gerekir
 — varsayım.)</li>
 <li>Bağımlılıkları <strong>CAD olmadan</strong> kurun:
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--no-default-groups</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> sync <span class="at">--no-default-groups</span></span></code></pre></div>
 Bu yalnızca <code>nicegui</code> kurar (build123d ve dev araçları
 kurulmaz). <code>.python-version</code> 3.12 istediği için uv Python
 3.12'yi indirir (Bookworm'un sistem Python'u 3.11); bu adımda
 <strong>internet gerekir</strong>.</li>
 </ol>
 <h3 id="33-uygulamayı-başlatmak">3.3 Uygulamayı başlatmak</h3>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/pilmatik</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># eşdeğeri:</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> pilmatik</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/pilmatik</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"># eşdeğeri:</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python <span class="at">-m</span> pilmatik</span></code></pre></div>
 <ul>
 <li>Web arayüzü (NiceGUI): <strong>http://localhost:8080</strong>
 (<code>app.py</code>:
@@ -2011,12 +2026,12 @@ değil"</strong> sayılır</td>
 </tbody>
 </table>
 <p>Örnek (veri klasörü önerisi, repoda yok):</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/pilmatik-veri</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_DB</span><span class="op">=</span>~/pilmatik-veri/pilmatik.db <span class="dt">\</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_VERI</span><span class="op">=</span>~/pilmatik-veri/veri <span class="dt">\</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_USB</span><span class="op">=</span>/media/<span class="va">$USER</span>/PILMATIK <span class="dt">\</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/pilmatik-veri</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_DB</span><span class="op">=</span>~/pilmatik-veri/pilmatik.db <span class="dt">\</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_VERI</span><span class="op">=</span>~/pilmatik-veri/veri <span class="dt">\</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="va">PILMATIK_USB</span><span class="op">=</span>/media/<span class="va">$USER</span>/PILMATIK <span class="dt">\</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pilmatik</span></code></pre></div>
 <p><code>PILMATIK_USB</code>'yi Raspberry Pi OS'un USB belleği bağladığı
 klasöre (masaüstünde genelde
 <code>/media/&lt;kullanıcı&gt;/&lt;etiket&gt;</code>) yönlendirirseniz
@@ -2117,8 +2132,8 @@ adaptörü yazılmalı.</p>
 nesnenin bütün atımları aynı nesne kimliğiyle.</p>
 <h3 id="38-model-eğitimi-yalnızca-dizüstü-pide-çalışmaz">3.8 Model
 eğitimi (yalnızca dizüstü, Pi'de çalışmaz)</h3>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> egitim python <span class="at">-m</span> pilmatik.egitim <span class="op">&lt;</span>veri-kök<span class="op">&gt;</span> --cikti egitim-cikti</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--extra</span> egitim python <span class="at">-m</span> pilmatik.egitim <span class="op">&lt;</span>veri-kök<span class="op">&gt;</span> --cikti egitim-cikti</span></code></pre></div>
 <ul>
 <li>Seçenekler: <code>--val-orani</code> (0.2), <code>--tohum</code>
 (0), <code>--epoch</code> (50), <code>--imgsz</code> (224).</li>
@@ -2137,32 +2152,32 @@ dosyası repoda yok. Örnek:</p>
 <ol type="1">
 <li><code>/etc/systemd/system/pilmatik.service</code> (kullanıcı adı
 <code>pilmatik</code> varsayıldı):
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode ini"><code class="sourceCode ini"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[Unit]</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="dt">Description</span><span class="ot">=</span><span class="st">Pilmatik</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="dt">After</span><span class="ot">=</span><span class="st">network.target</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">[Service]</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="dt">User</span><span class="ot">=</span><span class="st">pilmatik</span></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="dt">WorkingDirectory</span><span class="ot">=</span><span class="st">/home/pilmatik/pilmatik</span></span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_DB=/home/pilmatik/pilmatik-veri/pilmatik.db</span></span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_VERI=/home/pilmatik/pilmatik-veri/veri</span></span>
-<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_USB=/media/pilmatik/PILMATIK</span></span>
-<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="dt">ExecStart</span><span class="ot">=</span><span class="st">/home/pilmatik/.local/bin/uv run --no-default-groups pilmatik</span></span>
-<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="dt">Restart</span><span class="ot">=</span><span class="st">on-failure</span></span>
-<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="kw">[Install]</span></span>
-<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="dt">WantedBy</span><span class="ot">=</span><span class="st">multi-user.target</span></span></code></pre></div>
 <div class="sourceCode" id="cb18"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl daemon-reload</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> pilmatik</span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">journalctl</span> <span class="at">-u</span> pilmatik <span class="at">-f</span></span></code></pre></div>
+class="sourceCode ini"><code class="sourceCode ini"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[Unit]</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="dt">Description</span><span class="ot">=</span><span class="st">Pilmatik</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="dt">After</span><span class="ot">=</span><span class="st">network.target</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">[Service]</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="dt">User</span><span class="ot">=</span><span class="st">pilmatik</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="dt">WorkingDirectory</span><span class="ot">=</span><span class="st">/home/pilmatik/pilmatik</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_DB=/home/pilmatik/pilmatik-veri/pilmatik.db</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_VERI=/home/pilmatik/pilmatik-veri/veri</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="dt">Environment</span><span class="ot">=</span><span class="st">PILMATIK_USB=/media/pilmatik/PILMATIK</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="dt">ExecStart</span><span class="ot">=</span><span class="st">/home/pilmatik/.local/bin/uv run --no-default-groups pilmatik</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="dt">Restart</span><span class="ot">=</span><span class="st">on-failure</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="kw">[Install]</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a><span class="dt">WantedBy</span><span class="ot">=</span><span class="st">multi-user.target</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl daemon-reload</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> pilmatik</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">journalctl</span> <span class="at">-u</span> pilmatik <span class="at">-f</span></span></code></pre></div>
 Mock "Kapat" uygulamayı durdurur; <code>Restart=on-failure</code> normal
 çıkışta yeniden başlatmaz.</li>
 <li>Chromium kiosk (Bookworm masaüstü, Wayland/labwc):
 <code>~/.config/labwc/autostart</code> dosyasına:
-<div class="sourceCode" id="cb19"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">chromium-browser</span> <span class="at">--kiosk</span> <span class="at">--noerrdialogs</span> <span class="at">--disable-infobars</span> http://localhost:8080 <span class="kw">&amp;</span></span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">chromium-browser</span> <span class="at">--kiosk</span> <span class="at">--noerrdialogs</span> <span class="at">--disable-infobars</span> http://localhost:8080 <span class="kw">&amp;</span></span></code></pre></div>
 (Eski Wayfire masaüstünde <code>~/.config/wayfire.ini</code> →
 <code>[autostart]</code> kullanılır. Komut adı bazı sürümlerde
 <code>chromium</code>.) Uygulama hazır olmadan tarayıcı açılırsa sayfa
@@ -2173,10 +2188,10 @@ Options → Screen Blanking → No.</li>
 </ol>
 <h3 id="310-kontroller-geliştirici-dizüstünde">3.10 Kontroller
 (geliştirici, dizüstünde)</h3>
-<div class="sourceCode" id="cb20"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ruff check .</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run mypy <span class="at">--strict</span> src</span></code></pre></div>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run ruff check .</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run mypy <span class="at">--strict</span> src</span></code></pre></div>
 <p>Bu kılavuz hazırlanırken <code>main</code> üzerinde (2026-12-08):
 <code>ruff</code> temiz, <code>mypy --strict</code> temiz,
 <code>pytest</code> 791 geçti / 2 kaldı. Kalan iki test
