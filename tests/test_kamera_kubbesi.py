@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 import pytest
-from build123d import Axis, Box, GeomType, Location, Part, ShapeList
+from build123d import Axis, Box, GeomType, Location, Part, Plane, ShapeList
 
 from pilmatik_cad.assembly import (
     CAMERA_CABLE_ITEM,
@@ -359,6 +359,18 @@ def test_led_serit_yuvada_difuzor_onunde_ve_serit_boyunu_orter(s: Setup) -> None
         assert overlap_volume(ray, s.dome) <= 2 * 30.0, "ışık yolu duvara çarpıyor"
 
 
+def test_led_cebinin_arkasi_kapali_ve_tel_deligi_acik(s: Setup) -> None:
+    """Cep yan duvarı delmez: şeridin bütün arkası kubbe etidir (şerit yapışır, dış ışık girmez)."""
+    lay, d = s.layout, s.params.dome
+    floor = lay.led_pocket_floor
+    back = lay.slab(floor, floor + d.led_back_thickness, d.led_strip_length, d.led_strip_width)
+    hole = lay.led_wire_hole()
+    for solid, open_ in ((back, hole), (back.mirror(Plane.YZ), hole.mirror(Plane.YZ))):
+        missing = solid.volume - overlap_volume(solid, s.dome)
+        assert missing <= overlap_volume(solid, open_) + NOISE, "LED cebi duvarı deliyor"
+        assert overlap_volume(open_, s.dome) <= NOISE, "LED tel deliği kapalı"
+
+
 # --- Kablo yolu -------------------------------------------------------------------------------
 
 
@@ -467,6 +479,11 @@ def test_kubbe_parcalari_baskiya_sigar_ve_desteksiz_basilir(
         box = face.bounding_box().size
         assert n.Z <= -math.cos(math.radians(30)) + 1e-6, f"eğimli sarkma: normal.Z={n.Z:.3f}"
         assert min(box.X, box.Y, box.Z) <= 6.5, f"uzun köprü: {box}"
+        # Uzun basamak köprü sayılmaz: duvardan en çok 1.2 mm taşabilir.
+        # Ortalama genişlik alınır; sınır kutusu köşedeki küçük çıkıntıyı da sayar.
+        length = max(box.X, box.Y)
+        if length > 10.0:
+            assert face.area / length <= 1.2, f"uzun ve derin sarkma: {box}"
 
 
 def test_kubbe_yuksekligi_220_mm_baski_yuksekliginin_altinda() -> None:
